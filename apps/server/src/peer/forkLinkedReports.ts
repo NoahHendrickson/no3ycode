@@ -1,4 +1,4 @@
-import { type EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { type EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { forkBotPeers, isForkProjectLead } from "@t3tools/shared/forkBotTags";
 import * as Effect from "effect/Effect";
 import * as FiberMap from "effect/FiberMap";

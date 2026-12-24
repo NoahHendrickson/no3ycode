@@ -4,7 +4,7 @@
  * preferences, as the Snoozed and Settled shelves are.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { mobilePreferencesAtom, saveMobilePreferences } from "../src/state/preferences";
 import { useAtomCommand } from "../src/state/use-atom-command";

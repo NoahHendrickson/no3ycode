@@ -4,10 +4,10 @@
  * its projects' tiles — see `.fork/customizations.yaml#fork-folder-icons`.
  */
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { type ReactNode, useState } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";
-import { ITEM_ROW_CLASSNAME } from "~/components/settings/itemRows";
 import { scopeProjectSettingsGroup } from "~/components/settings/ProjectSettingsPanel.logic";
 import { SettingsSection } from "~/components/settings/settingsLayout";
 import { useSettingsScope } from "~/components/settings/SettingsScopeContext";
@@ -17,14 +17,17 @@ import {
   selectProjectAxis,
   settingsScopeProjectMachines,
 } from "~/components/settings/settingsScopeAxis";
+import { Button } from "~/components/ui/button";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { useRemoveProjectMembers } from "~/hooks/useRemoveProjectMembers";
 import { observeIntersection } from "~/lib/observeIntersection";
 import { cn } from "~/lib/utils";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { useEnvironments } from "~/state/environments";
+import { useEnvironmentsWithScope } from "~/state/session";
 import { textDirection } from "~/textDirection";
 
-import { ChevronRightIcon } from "../icons/lucide-hugeicons";
+import { ChevronRightIcon, Trash2Icon } from "../icons/lucide-hugeicons";
 import { SprintTile } from "../sprints/SprintTile";
 import { CustomIconBadge, hasCustomFolderIcon, useFolderIconSource } from "./folderIcon";
 import { useFolderProjects } from "./folderProjects";
@@ -38,13 +41,21 @@ export function FolderIconList(props: { readonly title: ReactNode }) {
   const { search, groups, selectScope } = useSettingsScope();
   const { environments } = useEnvironments();
   const projectsIn = useFolderProjects();
-  const folders = projectScopeMenuGroups(groups, search).map((group) =>
-    search.machine === undefined
-      ? group
-      : scopeProjectSettingsGroup(
-          group,
-          group.memberProjects.filter((member) => member.environmentId === search.machine),
-        ),
+  const removeProjectMembers = useRemoveProjectMembers();
+  const listed = projectScopeMenuGroups(groups, search).map((group) => {
+    const members = group.memberProjects.filter(
+      (member) => search.machine === undefined || member.environmentId === search.machine,
+    );
+    return {
+      group,
+      members,
+      folder: search.machine === undefined ? group : scopeProjectSettingsGroup(group, members),
+    };
+  });
+  const folders = listed.map(({ folder }) => folder);
+  const editableIds = useEnvironmentsWithScope(
+    folders.flatMap((folder) => folder.memberProjects),
+    AuthOrchestrationOperateScope,
   );
   const nameCounts = countProjectDisplayNames(folders);
   const customCount = folders.filter(hasCustomFolderIcon).length;
@@ -53,7 +64,7 @@ export function FolderIconList(props: { readonly title: ReactNode }) {
       title={props.title}
       description={customCount === 0 ? undefined : `${customCount} with a custom icon`}
     >
-      {folders.map((folder) => (
+      {listed.map(({ group, members, folder }) => (
         <FolderIconListItem
           key={folder.projectKey}
           folder={folder}
@@ -65,6 +76,14 @@ export function FolderIconList(props: { readonly title: ReactNode }) {
           ]}
           projects={projectsIn(folder.memberProjects)}
           onOpen={() => selectScope(selectProjectAxis(search, folder.projectKey))}
+          removeLabel={
+            !members.every((member) => editableIds.has(member.environmentId))
+              ? null
+              : members.length < group.memberProjects.length
+                ? "Remove checkout"
+                : "Remove folder"
+          }
+          onRemove={() => void removeProjectMembers(members, folder, group.memberProjects)}
         />
       ))}
     </SettingsSection>
@@ -77,6 +96,9 @@ function FolderIconListItem(props: {
   readonly notes: ReadonlyArray<string>;
   readonly projects: ReadonlyArray<EnvironmentThreadShell>;
   readonly onOpen: () => void;
+  /** Null when this connection may not remove it. */
+  readonly removeLabel: string | null;
+  readonly onRemove: () => void;
 }) {
   const { folder, projects } = props;
   const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined");
@@ -84,7 +106,7 @@ function FolderIconListItem(props: {
   const detail = [...props.notes, source].join(" · ");
   const more = projects.length - MAX_ROW_TILES;
   const moreNarrow = projects.length - MAX_NARROW_ROW_TILES;
-  return (
+  const row = (
     <button
       type="button"
       // The icon and the tiles are files read from the host, so rows out of view wait.
@@ -99,10 +121,10 @@ function FolderIconListItem(props: {
             }
       }
       className={cn(
-        ITEM_ROW_CLASSNAME,
+        "px-3 py-3 sm:px-4",
         // oxlint-disable-next-line shadcn/no-arbitrary-values -- an off-screen row's placeholder height for content-visibility
         "[contain-intrinsic-size:auto_4rem] [content-visibility:auto]",
-        "flex w-full min-w-0 cursor-pointer items-center gap-3 text-left outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        "flex w-full min-w-0 flex-1 cursor-pointer items-center gap-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
       )}
       onClick={props.onOpen}
     >
@@ -156,5 +178,27 @@ function FolderIconListItem(props: {
       )}
       <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
     </button>
+  );
+  return (
+    <div className="flex items-center overflow-hidden first:rounded-t-xl last:rounded-b-xl hover:bg-accent/50">
+      {row}
+      {props.removeLabel === null ? null : (
+        <span className="flex shrink-0 pe-3">
+          <SharedTooltipTrigger
+            render={
+              <Button
+                size="icon-xs"
+                variant="ghost-destructive"
+                aria-label={`Remove ${folder.displayName}`}
+                onClick={props.onRemove}
+              />
+            }
+            label={props.removeLabel}
+          >
+            <Trash2Icon />
+          </SharedTooltipTrigger>
+        </span>
+      )}
+    </div>
   );
 }

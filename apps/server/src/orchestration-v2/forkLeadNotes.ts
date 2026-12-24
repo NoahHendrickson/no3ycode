@@ -1,13 +1,13 @@
 import {
   isListedThreadLineage,
-  ProviderRequestKind,
   type ForkQuestionDelivery,
   type OrchestrationV2DomainEvent,
   type OrchestrationV2RuntimeRequest,
   type OrchestrationV2Command,
   type OrchestrationV2Run,
   type OrchestrationV2ThreadProjection,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderRequestKind } from "@t3tools/contracts/providerPolicy";
 import { isSlashCommand } from "@t3tools/shared/composerTrigger";
 import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
 import * as Effect from "effect/Effect";

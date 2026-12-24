@@ -4,20 +4,17 @@
  * creation leaves no folder; nothing runs there before the owner's first message.
  */
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
-import {
-  DEFAULT_SERVER_SETTINGS,
-  type ModelSelection,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { DEFAULT_SERVER_SETTINGS } from "@t3tools/contracts/settings";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { FORK_BOT_THREAD_TAG } from "@t3tools/shared/forkBotTags";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import type { AtomRegistry } from "effect/reactivity";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useRouter } from "@tanstack/react-router";
 
-import { scheduledTaskDefaultModel } from "~/components/settings/scheduledTasksSettings.logic";
+import { scheduledTaskDefaultModel } from "@t3tools/client-runtime/scheduled-task-model";
 import { useScratchProject } from "~/hooks/useScratchProject";
 import { newThreadId } from "~/lib/utils";
-import { providerInstanceEntriesFor } from "~/providerInstances";
 import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "~/state/server";
 import { buildThreadRouteParams } from "~/threadRoutes";
 
@@ -41,9 +38,14 @@ export function sprintWorkDefaults(
     registry.get(serverEnvironment.settingsValueAtom(environmentId)) ?? DEFAULT_SERVER_SETTINGS;
   const providers =
     registry.get(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS;
-  const entries = providerInstanceEntriesFor(providers, settings, project.id);
+  const managedPolicy = registry.get(
+    serverEnvironment.configValueAtom(environmentId),
+  )?.managedPolicy;
   // The owner's default for the project, so the work runs where they would start it themselves.
-  return { settings, threadModel: scheduledTaskDefaultModel(settings, project, entries) };
+  return {
+    settings,
+    threadModel: scheduledTaskDefaultModel({ settings, providers, managedPolicy }, project),
+  };
 }
 
 const FAILURE_TITLE = "Could not create the project";

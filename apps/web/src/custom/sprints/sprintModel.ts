@@ -1,7 +1,7 @@
 /**
  * The model a sprint's own conversation runs on — see `.fork/customizations.yaml#fork-sprints`.
  */
-import type { ModelSelection } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 
 import { isProviderInstancePickerReady, type ProviderInstanceEntry } from "~/providerInstances";
 

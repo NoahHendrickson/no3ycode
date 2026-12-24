@@ -4,7 +4,7 @@
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
 import { coordinatorTilePath } from "@t3tools/client-runtime/fork-sprint-tile";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_COORDINATOR_TAG,
@@ -176,8 +176,7 @@ describe("fork guard: fork-coordinator-threads", () => {
     expect(repositoryTile).toContain(
       "get(environmentSession.preparedConnectionValueAtom(project.environmentId))",
     );
-    expect(repositoryTile).toContain("projectFaviconResource(project.cwd, project.faviconPath)");
-    expect(repositoryTile).toContain("environmentId: project.environmentId");
+    expect(repositoryTile).toContain("get(folderIconAssetAtom(project))");
     expect(tile).toContain("repositoryTileAtom(");
     expect(tile).toContain("<SprintTilePicker");
     // One glyph for every coordinator surface: the shared literal (kit icon/coordinator), with

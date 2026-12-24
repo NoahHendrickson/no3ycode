@@ -2,10 +2,7 @@ import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } fr
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
-/* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
-   The header draws no brand link, so upstream's Link import goes with it. */
 import { useLocation, useNavigate } from "@tanstack/react-router";
-/* fork:end fork-sidebar-chrome */
 
 import { useAtomValue } from "@effect/atom-react";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
@@ -38,6 +35,11 @@ import { SidebarThreadUndoNotice } from "./SidebarThreadUndoNotice";
 import { SidebarHostPressureWarning } from "./SidebarHostPressureWarning";
 import { SidebarProviderUpdatePill } from "./SidebarProviderUpdatePill";
 import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from "./SidebarUpdatePill";
+import { observeResize } from "~/lib/observeResize";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
+/* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
+   The header draws no brand link, so upstream's Link import goes with it. */
+/* fork:end fork-sidebar-chrome */
 /* fork:begin fork-music-panel — see .fork/customizations.yaml#fork-music-panel */
 import { SidebarMusicButton } from "../../custom/music/SidebarMusicButton";
 import { SidebarMusicStrip } from "../../custom/music/MusicStrip";
@@ -51,8 +53,6 @@ import { SidebarProviderUpdatesButton } from "~/custom/SidebarProviderUpdatesBut
 /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
 import { SidebarProfileMenu } from "~/custom/sidebarProfile/SidebarProfileMenu";
 /* fork:end fork-sidebar-profiles */
-import { observeResize } from "~/lib/observeResize";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export const SidebarChromeHeader = memo(function SidebarChromeHeader({
   isElectron,
@@ -228,7 +228,8 @@ function SidebarUtilityItem({
   onClick: () => void;
 }) {
   return (
-    <SidebarMenuItem className="shrink-0">
+    // Shrinks only when the footer row runs out of room.
+    <SidebarMenuItem className="min-w-0 *:max-w-full">
       <SharedTooltipTrigger
         render={
           <SidebarMenuButton aria-label={label} onClick={onClick} size="icon">

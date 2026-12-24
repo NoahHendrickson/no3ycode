@@ -6,14 +6,12 @@ import {
 import { FORK_BOT_CREW_FILE, canForkStartSprint } from "@t3tools/shared/forkBotTags";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import { botFolderName } from "../bots/botThreads";
-import { Atom } from "effect/reactivity";
-import type {
-  ForkCreateSprintInput,
-  ThreadId,
-  ModelSelection,
-  OrchestrationV2ThreadShell,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+import * as Atom from "effect/reactivity/Atom";
+import type { ForkCreateSprintInput } from "@t3tools/contracts/rpc";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { sprintPlan, sprintSeedFiles } from "./sprintSeedFiles";
 
 export const sprintConversion = Atom.make<ScopedThreadRef | null>(null).pipe(Atom.keepAlive);

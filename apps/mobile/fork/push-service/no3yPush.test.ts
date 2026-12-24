@@ -1,10 +1,6 @@
-import type { EnvironmentId, ProjectId, RunId, ThreadId } from "@t3tools/contracts";
-import {
-  MessageId,
-  ProviderInstanceId,
-  RuntimeRequestId,
-  ScheduledTaskId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { MessageId, RuntimeRequestId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it, vi } from "vite-plus/test";
 

@@ -70,6 +70,8 @@ import { type SortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "~/components/ui/menu";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
+import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 // Fork-only glyph from the shim's own path (this file is fork-owned).
 import { EllipsisVerticalIcon } from "./icons/lucide-hugeicons";
@@ -126,6 +128,7 @@ export function SidebarV2ProjectGroupHeader(props: {
     | undefined;
 }) {
   const label = props.label ?? UNGROUPED_PROJECT_LABEL;
+  const [cutOffLabel, setCutOffLabel] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [listControlsMenuOpen, setListControlsMenuOpen] = useState(false);
   const anyMenuOpen = menuOpen || listControlsMenuOpen;
@@ -180,19 +183,26 @@ export function SidebarV2ProjectGroupHeader(props: {
             SIDEBAR_V2_CARD_ALIGNMENT.headerGap,
           )}
         >
-          <button
-            type="button"
-            data-testid="sidebar-v2-project-group-collapse"
-            aria-expanded={!props.collapsed}
-            aria-label={props.collapsed ? `Expand ${label}` : `Collapse ${label}`}
-            onClick={props.onToggleCollapsed}
-            {...(props.reorderable ? sortable.listeners : {})}
-            className={cn(
-              "absolute inset-0 z-0 cursor-pointer rounded-(--radius-sidebar-row)",
-              props.reorderable && "cursor-grab active:cursor-grabbing",
-              "outline-none",
-              "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar",
-            )}
+          <SharedTooltipTrigger
+            label={label}
+            align="start"
+            disabled={cutOffLabel !== label}
+            render={
+              <button
+                type="button"
+                data-testid="sidebar-v2-project-group-collapse"
+                aria-expanded={!props.collapsed}
+                aria-label={props.collapsed ? `Expand ${label}` : `Collapse ${label}`}
+                onClick={props.onToggleCollapsed}
+                {...(props.reorderable ? sortable.listeners : {})}
+                className={cn(
+                  "absolute inset-0 z-0 cursor-pointer rounded-(--radius-sidebar-row)",
+                  props.reorderable && "cursor-grab active:cursor-grabbing",
+                  "outline-none",
+                  "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar",
+                )}
+              />
+            }
           />
           {/* The tile, or an open or closed folder without one; chevron on hover
               either way. Stacked in one 16px box, which the wider tile overhangs
@@ -237,6 +247,12 @@ export function SidebarV2ProjectGroupHeader(props: {
           <span
             role="heading"
             aria-level={3}
+            ref={(name) => {
+              if (name === null) return;
+              return observeResize(name, () =>
+                setCutOffLabel(name.scrollWidth > name.clientWidth ? label : null),
+              );
+            }}
             // Regular, 1px under the Sidebar font size, --muted-foreground (368:21364), lifting to
             // foreground with the mark while the row is hovered.
             className="pointer-events-none relative z-1 min-w-0 flex-1 truncate text-sidebar-label font-normal text-muted-foreground group-hover/collapse:text-sidebar-foreground"

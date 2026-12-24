@@ -1,13 +1,11 @@
 import type { EnvironmentShellStatus } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, MessageId, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentId, MessageId, ProjectId } from "@t3tools/contracts/baseSchemas";
 
-import { m, type MessageResolver } from "../i18n/messages";
-/* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
-import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
-/* fork:end no3y-media-attachment-no-chip */
+import { mSource } from "gt-react-native";
+import type { MessageResolver } from "../i18n/messages";
 import {
-  deriveThreadTitleFromPrompt,
   deriveUnsentThreadTitle,
+  deriveThreadTitleFromPrompt,
 } from "../lib/projectThreadStartTurn";
 import {
   isQueuedThreadCreationSendable,
@@ -18,6 +16,9 @@ import {
 import { isNewTaskDraftKey } from "./new-task-draft-key";
 import type { ComposerDraft } from "./use-composer-drafts";
 import { resolveNewTaskDraftWorkspace } from "../features/threads/new-task-context-presentation";
+/* fork:begin no3y-media-attachment-no-chip — see .fork/customizations.yaml#no3y-media-attachment-no-chip */
+import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
+/* fork:end no3y-media-attachment-no-chip */
 
 export type PendingNewTask = PendingQueuedTask | PendingDraftTask;
 
@@ -125,7 +126,7 @@ export function buildPendingNewTasks(
     readonly drafts: Readonly<Record<string, ComposerDraft>>;
     readonly sendGate: ThreadOutboxSendGate;
   },
-  resolve: MessageResolver = m,
+  resolve: MessageResolver = mSource,
 ): ReadonlyArray<PendingNewTask> {
   const tasks: PendingNewTask[] = [];
   for (const message of input.queuedMessages) {

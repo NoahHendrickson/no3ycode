@@ -9,6 +9,7 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
+import { mSource } from "gt-react";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -124,7 +125,7 @@ describe("fork guard: fork-quiet-live-turn", () => {
     );
     expect(rows).toEqual(["ask", "turn-fold:turn-1", "final"]);
     // Citations open the fold the rows draw.
-    expect(timelineTurnFoldRunIdsByEntryId(input).get("step")).toBe("turn-1");
+    expect(timelineTurnFoldRunIdsByEntryId(input, mSource).get("step")).toBe("turn-1");
   });
 
   it("asks from the transcript, except while Find is open or a guest watches", () => {

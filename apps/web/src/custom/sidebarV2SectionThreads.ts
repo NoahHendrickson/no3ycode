@@ -2,7 +2,8 @@
  * What a sidebar list section (Sprints, Coordinators) shows of its threads.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 /** All of them, or while the section is folded the open one alone. */
 export function visibleSectionThreads<

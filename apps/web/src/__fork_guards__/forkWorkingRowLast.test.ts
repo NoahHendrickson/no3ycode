@@ -45,7 +45,7 @@ describe("fork guard: fork-working-row-last", () => {
     );
     expect(rule?.body).toContain("animation: none");
     expect(readSibling("../components/chat/TimelineWorkGroupRows.tsx")).toContain(
-      'active && "live-tool-shine"',
+      'active && "live-tool-shine relative"',
     );
   });
 

@@ -4,7 +4,7 @@
  * grouped for its Threads panel, and what of it needs the owner, for its sidebar card.
  */
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 
 import {
@@ -67,6 +67,7 @@ function attentionStatus(status: ThreadListStatus): BotWorkAttention["status"] |
     case "approval":
       return "approval";
     case "input":
+    case "action":
     case "request":
       return "input";
     case "failed":

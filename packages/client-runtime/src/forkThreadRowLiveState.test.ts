@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import type {
-  OrchestrationV2PendingBackgroundTask,
-  ThreadPullRequestLink,
-} from "@t3tools/contracts";
+import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts/orchestrationV2";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 
 import {
   threadPullRequestStage,

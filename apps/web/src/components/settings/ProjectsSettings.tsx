@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Link } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
 import { FolderOpenIcon, FolderPlusIcon, LayersIcon } from "lucide-react";
@@ -9,9 +9,6 @@ import { Button } from "../ui/button";
 import { ProjectActionsSettings } from "./ProjectActionsSettings";
 import { ProjectSettingsPanel } from "./ProjectSettingsPanel";
 import { useSettingsScope } from "./SettingsScopeContext";
-/* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */
-import { FolderIconList } from "~/custom/folderIcons/FolderIconList";
-/* fork:end fork-folder-icons */
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import {
   ALL_ENVIRONMENTS_VALUE,
@@ -19,6 +16,9 @@ import {
   selectEnvironmentAxis,
 } from "./settingsScopeAxis";
 import { textDirection } from "~/textDirection";
+/* fork:begin fork-folder-icons — see .fork/customizations.yaml#fork-folder-icons */
+import { FolderIconList } from "~/custom/folderIcons/FolderIconList";
+/* fork:end fork-folder-icons */
 
 export function ProjectsSettings() {
   const gt = useGT();

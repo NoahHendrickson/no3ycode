@@ -4,7 +4,7 @@
  * first so what they open shows. `maximized` outlives some closes, so an open panel is required.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { useRightPanelStore } from "~/rightPanelStore";
 

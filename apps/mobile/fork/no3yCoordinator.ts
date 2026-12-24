@@ -19,13 +19,10 @@ import {
   switchCoordinator,
 } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { FORK_COORDINATOR_TAG, isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { AppBarMenuItem } from "../src/components/ui/AppBar.types";
 import { appAtomRegistry } from "../src/state/atom-registry";

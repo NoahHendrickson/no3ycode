@@ -6,8 +6,8 @@ import type {
   OrchestrationV2PendingBackgroundTask,
   OrchestrationV2Run,
   OrchestrationV2Subagent,
-  ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { forkShellCommandParsing as shell } from "@t3tools/client-runtime/work-log/command-label";
 
 import { forkSubagentRowFromAgent, type ForkSubagentTreeRow } from "./forkSubagentTree";
@@ -159,7 +159,7 @@ export function glanceCommandLabel(command: string): string {
   // word there could be quoted text.
   if (label.includes("$(") || label.includes("`")) return label;
   const redirections = new Map<number, boolean>();
-  const tokens = shell.tokenizeShellCommand(label, redirections);
+  const tokens = shell.tokenizeShellCommand(label, { redirections, hasCommandSubstitution: false });
   const start = tokens === null ? null : redirectionTailStart(tokens, redirections);
   if (tokens === null || start === null) return label;
   const kept = JSON.stringify(tokens.slice(0, start));

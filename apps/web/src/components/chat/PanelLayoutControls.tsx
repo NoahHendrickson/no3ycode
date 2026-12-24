@@ -18,7 +18,7 @@ import { useMobileSidebarSheetMounted } from "../ui/sidebar";
 import { Toggle } from "../ui/toggle";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { BotThreadsPanelToggle } from "../../custom/bots/BotThreadsPanelToggle";
 /* fork:end fork-bot-work-threads */
 import { preloadThreadTerminalDrawer } from "../PersistentThreadTerminals";

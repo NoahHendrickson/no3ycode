@@ -56,7 +56,7 @@ describe("fork guard: sidebar-v2-draft-rows", () => {
     expect(sidebar).toContain("onDiscardDraft={draftCaps.showDiscard ? discardDraftThread : null}");
     // The draft card's context menu is upstream's draft menu (#10637); its
     // discard item must still route through the fork's discardDraftThread.
-    expect(sidebar).toContain("buildDraftActionMenuItems({");
+    expect(sidebar).toContain("buildDraftActionMenuItems(");
     expect(sidebar).toContain('case "discard": {');
     expect(sidebar).toContain("if (current && !current.promotedTo) discardDraftThread(threadRef);");
     expect(sidebar).toContain("discardDraftThread");

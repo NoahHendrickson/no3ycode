@@ -10,7 +10,8 @@ import {
   deriveThreadSubagentsOverview,
   type ThreadSubagentOverviewRow,
 } from "@t3tools/client-runtime/state/thread-subagents";
-import type { OrchestrationV2RemoteTaskChild, ScopedThreadRef } from "@t3tools/contracts";
+import type { OrchestrationV2RemoteTaskChild } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import type { ReactNode } from "react";
 

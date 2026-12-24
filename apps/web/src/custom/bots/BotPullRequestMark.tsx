@@ -3,7 +3,8 @@
  * `.fork/customizations.yaml#fork-bot-work-threads`.
  */
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import type { EnvironmentId, PullRequestChecksState } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
 
 import {
   PullRequestGlyph,

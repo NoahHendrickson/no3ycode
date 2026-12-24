@@ -1,6 +1,7 @@
 /** What a turn's last reply ends with — see `.fork/customizations.yaml#fork-next-steps`. */
 import { forkReplySteps } from "@t3tools/client-runtime/fork-timeline-cards";
-import type { RunId, ScopedThreadRef } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { use } from "react";
 
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";

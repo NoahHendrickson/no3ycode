@@ -8,7 +8,7 @@ import {
   botThreadRowPullRequests,
 } from "@t3tools/client-runtime/fork-bot-digest-links";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ComponentProps, MouseEvent } from "react";
 
 import { PullRequestRowChip, pullRequestLookOf } from "../ComposerPullRequestChip";

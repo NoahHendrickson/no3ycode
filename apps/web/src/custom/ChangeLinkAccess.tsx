@@ -1,7 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { linkBatchFailureLabel, linkWithMintedCode } from "@t3tools/client-runtime/link-batch";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
-import { AuthAccessWriteScope, type EnvironmentId, type PeerLinkSummary } from "@t3tools/contracts";
+import { AuthAccessWriteScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { T, useGT, useMessages, Var } from "gt-react";

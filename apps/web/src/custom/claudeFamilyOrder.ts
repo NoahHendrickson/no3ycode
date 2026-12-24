@@ -4,7 +4,7 @@
  * The model manifest lists Claude by release (Opus 5.5, Sonnet 5.5, Fable 5.2, Haiku); the picker
  * reads Fable, Opus, Sonnet, Haiku, keeping the manifest's order within a family.
  */
-import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 
 const CLAUDE_FAMILY_RANK: Readonly<Record<string, number>> = {
   fable: 0,

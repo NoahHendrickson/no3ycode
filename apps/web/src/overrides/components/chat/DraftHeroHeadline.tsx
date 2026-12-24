@@ -15,7 +15,7 @@
  */
 import type { DraftId } from "~/composerDraftStore";
 import { useComposerDraftStore } from "~/composerDraftStore";
-import type { ScopedProjectRef } from "@t3tools/contracts";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 
 import { isSideChatSurface } from "~/custom/sideChat/surface";

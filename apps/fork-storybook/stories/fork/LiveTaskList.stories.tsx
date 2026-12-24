@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
+import type { OrchestrationV2PlanStep } from "@t3tools/contracts/orchestrationV2";
 
 import { ForkLiveTaskList } from "~/custom/ForkLiveTaskList";
 

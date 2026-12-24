@@ -1,14 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import {
-  NodeId,
-  type OrchestrationV2PendingBackgroundTask,
-  type OrchestrationV2Subagent,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  RunId,
-  ThreadId,
-} from "@t3tools/contracts";
+import { NodeId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2PendingBackgroundTask,
+  OrchestrationV2Subagent,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
 
 import {

@@ -2,7 +2,8 @@
     `.fork/customizations.yaml#fork-composer-next-step`. */
 import type { HabitSuggestion } from "@t3tools/client-runtime/fork-composer-habits";
 import type { ThreadStructure } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId, ProjectId, ThreadPullRequestLink } from "@t3tools/contracts";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { memo } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";

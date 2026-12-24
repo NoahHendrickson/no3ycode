@@ -118,6 +118,22 @@ describe("forkLiveStatusRows", () => {
     expect(statusLine(result)).toBeNull();
   });
 
+  it("keeps one line below a steer the provider has not placed yet", () => {
+    const steer = commentary(6);
+    const rows = derive([
+      command("first", 5, "inProgress"),
+      {
+        ...steer,
+        optimistic: true,
+        message: { ...steer.message, role: "user", inputIntent: "steer" },
+      },
+    ]);
+    expect(kinds(rows)).toEqual(["working", "work-live", "message"]);
+    const result = forkLiveStatusRows(rows);
+    expect(kinds(result)).toEqual(["message", "working"]);
+    expect(statusLine(result)?.kind).toBe("work-live");
+  });
+
   it("seeds the thinking word from what last landed, so it holds until something new does", () => {
     const seed = (entries: Entries) => {
       const last = forkLiveStatusRows(derive(entries)).at(-1);

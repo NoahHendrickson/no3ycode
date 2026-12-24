@@ -6,7 +6,7 @@ import SlidersHorizontalIcon from "@hugeicons/core-free-icons/SlidersHorizontalI
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import StarIcon from "@hugeicons/core-free-icons/StarIcon";
 import type { MenuAction } from "@react-native-menu/menu";
-import type { ProviderOptionDescriptor } from "@t3tools/contracts";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
 import { useGT } from "gt-react-native";
 import { Pressable, View } from "react-native";
 

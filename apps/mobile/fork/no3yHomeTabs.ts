@@ -4,7 +4,7 @@
  * A dock switch only changes this state, so nothing is pushed or popped and nothing slides.
  * Kept free of heavy imports: the root layout and the new-task flow store read it.
  */
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import {
   draftRouteIdentity,

@@ -1,29 +1,24 @@
 import { useGT } from "gt-react";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { EditorId } from "@t3tools/contracts/editor";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { PreviewAnnotationPayload } from "@t3tools/contracts/ipc";
+import type { IssueTrackerKind } from "@t3tools/contracts/issue";
+import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
+import type { ProjectScript } from "@t3tools/contracts/project";
 import type {
-  EditorId,
-  EnvironmentId,
-  IssueTrackerKind,
-  PreviewAnnotationPayload,
-  ProjectId,
-  ProjectScript,
-  ResolvedKeybindingsConfig,
-  ScopedThreadRef,
   ThreadLinkedPullRequest,
   ThreadPullRequestLink,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadPullRequest";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { lazy, Suspense } from "react";
-/* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
-import { T } from "gt-react";
-import { useEnvironmentShellStatus } from "~/state/shell";
-import { useEmbeddedFile } from "~/custom/useEmbeddedFile";
-/* fork:end fork-embedded-files */
+import { lazy, Suspense, useState } from "react";
 import { LinkedThreadPane } from "./LinkedThreadPane";
 import SideThreadPane from "./SideThreadPane";
 import { ThreadSubagentsPanel } from "./ThreadSubagentsPanel";
 import type { ComposerImageAttachment, DraftId } from "../../composerDraftStore";
 import type { ShortcutMatchContext } from "../../keybindings";
 import { trackRequiredChunkLoad } from "../../lib/chunkReloadGuard";
+import { lazyPanel } from "../../lib/lazyPanel";
 import type { SideChatParentPanel } from "../../lib/sideChatPane";
 import {
   type FileTabMode,
@@ -34,35 +29,40 @@ import {
   PersistentThreadTerminalPanel,
   type PersistentThreadTerminalPanelProps,
 } from "../PersistentThreadTerminals";
-/* fork:begin fork-embedded-pr-list — see .fork/customizations.yaml#fork-embedded-pr-list
-   pullRequestPanelContext moved into useEmbeddedPullRequestDetailProps. */
-/* fork:end fork-embedded-pr-list */
+import { IssueGlyph } from "../issue/issuePresentation";
 import { getConfiguredPreviewUrls } from "../preview/previewEmptyStateLogic";
 import { PullRequestDetailGhost } from "../pullRequest/PullRequestGhosts";
 import { PullRequestsUnavailableState } from "../pullRequest/PullRequestsUnavailableState";
+import { isOfficeDocumentSurface, keptDocumentSurfaceIds } from "./rightPanelKeptDocuments.logic";
+import {
+  IssueDetailPanel,
+  loadPullRequestDetailPanel,
+  ThreadPullRequestsPanel,
+} from "./rightPanelSurfacePreload";
+/* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+import { T } from "gt-react";
+import { useEnvironmentShellStatus } from "~/state/shell";
+import { useEmbeddedFile } from "~/custom/useEmbeddedFile";
+/* fork:end fork-embedded-files */
+/* fork:begin fork-embedded-pr-list — see .fork/customizations.yaml#fork-embedded-pr-list
+   pullRequestPanelContext moved into useEmbeddedPullRequestDetailProps. */
+/* fork:end fork-embedded-pr-list */
 /* fork:begin fork-embedded-pr-list — see .fork/customizations.yaml#fork-embedded-pr-list */
 import {
   EmbeddedThreadPullRequestsPanel,
   useEmbeddedPullRequestDetailProps,
 } from "~/custom/EmbeddedThreadPullRequestsPanel";
 /* fork:end fork-embedded-pr-list */
-import {
-  loadIssueDetailPanel,
-  loadPullRequestDetailPanel,
-  loadThreadPullRequestsPanel,
-} from "./rightPanelSurfacePreload";
 
-const PreviewPanel = lazy(() =>
-  import("../preview/PreviewPanel").then((module) => ({ default: module.PreviewPanel })),
-);
-const DiffPanel = lazy(() => import("../DiffPanel"));
-const DevicePanel = lazy(() =>
-  import("../device/DevicePanel").then((module) => ({ default: module.DevicePanel })),
-);
-const FilePreviewPanel = lazy(() => import("../files/FilePreviewPanel"));
+const PreviewPanel = lazyPanel(async () => ({
+  default: (await import("../preview/PreviewPanel")).PreviewPanel,
+}));
+const DiffPanel = lazyPanel(() => import("../DiffPanel"));
+const DevicePanel = lazyPanel(async () => ({
+  default: (await import("../device/DevicePanel")).DevicePanel,
+}));
+const FilePreviewPanel = lazyPanel(() => import("../files/FilePreviewPanel"));
 const PullRequestDetailPanel = lazy(() => trackRequiredChunkLoad(loadPullRequestDetailPanel));
-const IssueDetailPanel = lazy(() => trackRequiredChunkLoad(loadIssueDetailPanel));
-const ThreadPullRequestsPanel = lazy(() => trackRequiredChunkLoad(loadThreadPullRequestsPanel));
 
 type RightPanelTerminalProps = Omit<
   PersistentThreadTerminalPanelProps,
@@ -92,8 +92,10 @@ export interface RightPanelFileProps {
   readonly onPendingChange: (relativePath: string, pending: boolean) => void;
 }
 
-export function RightPanelSurfaceContent(props: {
+interface RightPanelSurfaceContentProps {
   readonly surface: RightPanelSurface | null;
+  /** Every open tab of this panel; a kept document leaves when its tab closes. */
+  readonly surfaces: ReadonlyArray<RightPanelSurface>;
   readonly activeSurfaceId: string | null;
   readonly threadRef: ScopedThreadRef;
   /** Null for a new thread that has no server thread yet. */
@@ -121,7 +123,198 @@ export function RightPanelSurfaceContent(props: {
   readonly onOpenInMainView?:
     | ((surface: Extract<RightPanelSurface, { kind: "thread" | "linked-thread" }>) => void)
     | undefined;
-}) {
+}
+
+type FilePanelSurface = Extract<RightPanelSurface, { kind: "files" | "file" }>;
+
+const isAttachmentSurface = (surface: FilePanelSurface): boolean =>
+  surface.kind === "file" && surface.attachment !== undefined;
+
+/* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+const fileSourceRef = (surface: FilePanelSurface) =>
+  surface.kind === "file" ? surface.sourceThreadRef : undefined;
+/* fork:end fork-embedded-files */
+
+/**
+ * The selected tab's content, and behind it the file panels of recently selected Office
+ * documents. Their viewer parses and lays out the whole file, so a document that unmounted on
+ * every tab switch would start over each time the reader came back to it.
+ */
+export function RightPanelSurfaceContent(props: RightPanelSurfaceContentProps) {
+  const { surface, files } = props;
+  const scope = scopedThreadKey(props.threadRef);
+  const [kept, setKept] = useState<{ scope: string; ids: ReadonlyArray<string> }>({
+    scope,
+    ids: [],
+  });
+  const keptIds = keptDocumentSurfaceIds(
+    kept.scope === scope ? kept.ids : [],
+    props.surfaces,
+    surface?.id ?? null,
+  );
+  if (kept.scope !== scope || kept.ids !== keptIds) setKept({ scope, ids: keptIds });
+  const keptSurfaces = keptIds.flatMap((id) => {
+    const open = props.surfaces.find((candidate) => candidate.id === id);
+    /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files
+       A subagent's file reads another thread's workspace, so it never shares or joins the kept panels. */
+    return open && isOfficeDocumentSurface(open) && !fileSourceRef(open) ? [open] : [];
+    /* fork:end fork-embedded-files */
+  });
+  const activeFile = surface?.kind === "files" || surface?.kind === "file" ? surface : null;
+  const keptWorkspace = keptSurfaces.filter((candidate) => !isAttachmentSurface(candidate));
+  // Workspace file tabs share one panel, which shows the selected one or else the last document.
+  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+  const hasOwnPanel = (candidate: FilePanelSurface) =>
+    isAttachmentSurface(candidate) || fileSourceRef(candidate) !== undefined;
+  const workspaceSurface =
+    files.projectName === null || !files.workspaceRoot
+      ? null
+      : activeFile && !hasOwnPanel(activeFile)
+        ? activeFile
+        : (keptWorkspace[0] ?? null);
+  /* fork:end fork-embedded-files */
+  const keptAttachments = keptSurfaces.filter(isAttachmentSurface);
+  const attachmentSurfaces =
+    /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+    activeFile &&
+    hasOwnPanel(activeFile) &&
+    !keptSurfaces.some((candidate) => candidate.id === activeFile.id)
+      ? /* fork:end fork-embedded-files */
+        [...keptAttachments, activeFile]
+      : keptAttachments;
+  // Ordered by key: React moves the nodes of keyed children that change order, and a moved
+  // scroller starts over.
+  const panels = [...(workspaceSurface ? [workspaceSurface] : []), ...attachmentSurfaces]
+    .map((panel) => {
+      const attachment = panel.kind === "file" ? panel.attachment : undefined;
+      return {
+        panel,
+        attachment,
+        /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+        key: `${fileSourceRef(panel)?.environmentId ?? props.environmentId}:${
+          attachment
+            ? `attachment:${attachment.id}`
+            : fileSourceRef(panel)
+              ? `thread:${fileSourceRef(panel)!.threadId}`
+              : files.workspaceRoot
+        }`,
+        /* fork:end fork-embedded-files */
+      };
+    })
+    .toSorted((left, right) => (left.key < right.key ? -1 : left.key > right.key ? 1 : 0));
+  return (
+    <>
+      <SelectedSurface key="selected" {...props} />
+      {panels.map(({ panel, attachment, key }) => {
+        const shown = panel.id === surface?.id;
+        return (
+          // The wrapper is there for every file panel, shown or not, so keeping a document
+          // never moves the selected tab's subtree.
+          <div
+            key={key}
+            data-right-panel-kept-surface
+            inert={!shown}
+            className={
+              shown
+                ? "contents"
+                : // Same box as when shown: a viewer that measured zero would lay out again.
+                  "pointer-events-none invisible absolute inset-0 flex flex-col overflow-hidden"
+            }
+          >
+            <Suspense fallback={null}>
+              <FilePanel
+                {...props}
+                surface={panel}
+                shown={shown}
+                keptDocumentPaths={
+                  attachment
+                    ? undefined
+                    : keptWorkspace.map((candidate) => candidate.relativePath).toSorted()
+                }
+              />
+            </Suspense>
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
+function FilePanel(
+  props: RightPanelSurfaceContentProps & {
+    readonly surface: FilePanelSurface;
+    readonly shown: boolean;
+    readonly keptDocumentPaths: ReadonlyArray<string> | undefined;
+  },
+) {
+  const { surface, threadRef, shown } = props;
+  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+  const source = fileSourceRef(surface);
+  const files = useEmbeddedFile(source, threadRef, props.files);
+  const sourceStatus = useEnvironmentShellStatus(source?.environmentId ?? null);
+  const gt = useGT();
+  /* fork:end fork-embedded-files */
+  const attachment = surface.kind === "file" ? surface.attachment : undefined;
+  // A panel nobody sees does not refetch on every workspace change; it catches up when shown.
+  const [workspaceMutationId, setWorkspaceMutationId] = useState(props.workspaceMutationId);
+  if (shown && workspaceMutationId !== props.workspaceMutationId) {
+    setWorkspaceMutationId(props.workspaceMutationId);
+  }
+  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+  if (!files)
+    return (
+      <p className="p-3 text-xs text-muted-foreground">
+        {sourceStatus === "live" ? (
+          <T>This thread is no longer available.</T>
+        ) : (
+          gt`Environment is not connected.`
+        )}
+      </p>
+    );
+  if (!attachment && (files.projectName === null || !files.workspaceRoot)) return null;
+  const fileRef = source ?? threadRef;
+  /* fork:end fork-embedded-files */
+  return (
+    <FilePreviewPanel
+      /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
+      environmentId={fileRef.environmentId}
+      threadRef={fileRef}
+      panelRef={source ? threadRef : undefined}
+      composerDraftTarget={source ?? props.composerDraftTarget}
+      workspaceMutationId={
+        source
+          ? (files.sourceMutationId ?? null)
+          : shown
+            ? props.workspaceMutationId
+            : workspaceMutationId
+      }
+      /* fork:end fork-embedded-files */
+      cwd={files.workspaceRoot ?? ""}
+      projectName={files.projectName ?? ""}
+      projectId={files.projectId}
+      keybindings={props.keybindings}
+      availableEditors={files.availableEditors}
+      openInShortcutEnabled={props.visible && shown}
+      relativePath={surface.kind === "file" ? surface.relativePath : null}
+      {...(attachment ? { attachment } : {})}
+      keptDocumentPaths={props.keptDocumentPaths}
+      revealLine={surface.kind === "file" ? (surface.revealLine ?? null) : null}
+      revealRequestId={surface.kind === "file" ? surface.revealRequestId : 0}
+      onOpenFile={files.onOpenFile}
+      onAttachFile={files.onAttachFile}
+      onNavigateFolder={(relativePath, folderTrail, keepSource) =>
+        useRightPanelStore
+          .getState()
+          .navigateFolder(threadRef, surface.id, relativePath, folderTrail, keepSource)
+      }
+      folderTrail={surface.folderTrail}
+      onPendingChange={files.onPendingChange}
+      selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
+    />
+  );
+}
+
+function SelectedSurface(props: RightPanelSurfaceContentProps) {
   const { surface, threadRef, visible, onCloseSurface } = props;
   const gt = useGT();
   /* fork:begin fork-embedded-pr-list — see .fork/customizations.yaml#fork-embedded-pr-list */
@@ -131,12 +324,7 @@ export function RightPanelSurfaceContent(props: {
     hostPullRequest: props.pullRequest,
   });
   /* fork:end fork-embedded-pr-list */
-  /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
-  const source = surface?.kind === "file" ? surface.sourceThreadRef : undefined;
-  const files = useEmbeddedFile(source, threadRef, props.files);
-  const sourceStatus = useEnvironmentShellStatus(source?.environmentId ?? null);
   if (surface === null) return null;
-  /* fork:end fork-embedded-files */
   switch (surface.kind) {
     case "preview":
       return (
@@ -240,6 +428,7 @@ export function RightPanelSurfaceContent(props: {
       if (!props.issuesSupported) {
         return (
           <PullRequestsUnavailableState
+            icon={<IssueGlyph.issue />}
             title={gt`Issues unavailable`}
             error={gt`Update this environment's T3 Code server to browse issues.`}
           />
@@ -259,6 +448,7 @@ export function RightPanelSurfaceContent(props: {
               scope: surface.scope,
               key: surface.key,
             }}
+            url={surface.url}
             threadRef={threadRef}
             onSelectPullRequest={(reference) => {
               useRightPanelStore.getState().openPullRequest(threadRef, {
@@ -349,58 +539,7 @@ export function RightPanelSurfaceContent(props: {
         </Suspense>
       );
     case "files":
-    case "file": {
-      /* fork:begin fork-embedded-files — see .fork/customizations.yaml#fork-embedded-files */
-      if (!files)
-        return (
-          <p className="p-3 text-xs text-muted-foreground">
-            {sourceStatus === "live" ? (
-              <T>This thread is no longer available.</T>
-            ) : (
-              gt`Environment is not connected.`
-            )}
-          </p>
-        );
-      const fileRef = source ?? threadRef;
-      const attachment = surface.kind === "file" ? surface.attachment : undefined;
-      if (!attachment && (files.projectName === null || !files.workspaceRoot)) return null;
-      return (
-        <Suspense fallback={null}>
-          <FilePreviewPanel
-            key={`${fileRef.environmentId}:${
-              attachment ? `attachment:${attachment.id}` : files.workspaceRoot
-            }`}
-            environmentId={fileRef.environmentId}
-            cwd={files.workspaceRoot ?? ""}
-            projectName={files.projectName ?? ""}
-            projectId={files.projectId}
-            threadRef={fileRef}
-            panelRef={source ? threadRef : undefined}
-            composerDraftTarget={source ?? props.composerDraftTarget}
-            keybindings={props.keybindings}
-            availableEditors={files.availableEditors}
-            openInShortcutEnabled={visible}
-            relativePath={surface.kind === "file" ? surface.relativePath : null}
-            {...(attachment ? { attachment } : {})}
-            revealLine={surface.kind === "file" ? (surface.revealLine ?? null) : null}
-            revealRequestId={surface.kind === "file" ? surface.revealRequestId : 0}
-            onOpenFile={files.onOpenFile}
-            onAttachFile={files.onAttachFile}
-            onNavigateFolder={(relativePath, folderTrail, keepSource) =>
-              useRightPanelStore
-                .getState()
-                .navigateFolder(threadRef, surface.id, relativePath, folderTrail, keepSource)
-            }
-            folderTrail={surface.folderTrail}
-            onPendingChange={files.onPendingChange}
-            selectedFilePending={surface.kind === "file" && files.pendingSurfaceIds.has(surface.id)}
-            workspaceMutationId={
-              source ? (files.sourceMutationId ?? null) : props.workspaceMutationId
-            }
-          />
-        </Suspense>
-      );
-      /* fork:end fork-embedded-files */
-    }
+    case "file":
+      return null;
   }
 }

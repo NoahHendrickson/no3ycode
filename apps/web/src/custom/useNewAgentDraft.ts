@@ -14,13 +14,10 @@
  * are the same calls upstream makes.
  */
 import { useAtomValue } from "@effect/atom-react";
-import {
-  DEFAULT_RUNTIME_MODE,
-  DEFAULT_SERVER_SETTINGS,
-  type EnvironmentId,
-  type ScopedProjectRef,
-  type ServerSettings,
-} from "@t3tools/contracts";
+import { DEFAULT_RUNTIME_MODE } from "@t3tools/contracts/providerPolicy";
+import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@t3tools/contracts/settings";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { type AnyRouter, useRouter } from "@tanstack/react-router";
 import { useCallback, useSyncExternalStore } from "react";

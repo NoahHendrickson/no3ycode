@@ -21,8 +21,10 @@
  * itself, the last other thread the route showed.
  */
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
+import { useMessages } from "gt-react";
 import {
   cloneElement,
   isValidElement,
@@ -596,6 +598,7 @@ export function SplitThreadPanes(props: {
 
   // Not a thread behind Settings, a sprint (it keeps the column), the new-agent screen, or beside a
   // docked thread, which would hide the pair.
+  const messages = useMessages();
   const background = use(BackgroundThreadContext);
   const sprint = useIsSprintThread(focusedRef);
   const takesDrop =
@@ -605,6 +608,7 @@ export function SplitThreadPanes(props: {
       ? {
           left: split ? scopedThreadKey(layout.left) : focusedKey,
           right: split ? scopedThreadKey(layout.right) : focusedKey,
+          messages,
           openThreadKey: focusedKey,
           openThread: (threadRef, replace) => openDroppedThread(navigate, threadRef, replace),
         }

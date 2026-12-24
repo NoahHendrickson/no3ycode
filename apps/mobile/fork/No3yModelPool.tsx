@@ -17,14 +17,15 @@ import {
 } from "@t3tools/client-runtime/fork-sprint-threads";
 import { forkThreadEffort } from "@t3tools/client-runtime/fork-thread-effort";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { resolveProjectProviderInstanceEnabled, type ModelSelection } from "@t3tools/contracts";
+import { resolveProjectProviderInstanceEnabled } from "@t3tools/contracts/settings";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import {
   withoutPromptInjectedLevels,
   choosePoolModel,
   poolWindowLabel,
 } from "@t3tools/shared/usageLimits";
 import { formatModelSlugName } from "@t3tools/shared/model";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
@@ -35,7 +36,7 @@ import * as Dialog from "../src/components/ui/Dialog";
 import { limitsAutoRefreshSetAtom } from "../src/features/usage/usageLimitsRefresh";
 import { ThreadSettingsPickerScreen } from "../src/features/threads/ThreadSettingsSheet";
 import { buildModelOptions, groupByProvider } from "../src/lib/modelOptions";
-import { m } from "../src/i18n/messages";
+import { useMessages } from "gt-react-native";
 import { appAtomRegistry } from "../src/state/atom-registry";
 import { useEnvironmentServerConfig } from "../src/state/entities";
 import { projectEnvironment } from "../src/state/projects";
@@ -59,6 +60,7 @@ export function No3yModelPool({
   readonly bottomInset: number;
   readonly onClose: () => void;
 }) {
+  const m = useMessages();
   const insets = useSafeAreaInsets();
   const { environmentId, projectId } = host;
   useAtomMount(limitsAutoRefreshSetAtom(environmentIdsKey([environmentId])));

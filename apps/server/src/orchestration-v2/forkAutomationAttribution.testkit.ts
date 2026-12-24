@@ -3,10 +3,12 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as ThreadLaunch from "./ThreadLaunchService.ts";
 import * as ThreadManagement from "./ThreadManagementService.ts";
-import { ScheduledTaskId, OrchestrationV2ThreadProjectionJson } from "@t3tools/contracts";
+import { CommandId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
+import { OrchestrationV2ThreadProjectionJson } from "@t3tools/contracts/orchestrationV2";
 import * as Schema from "effect/Schema";
 import * as Scheduler from "../scheduling/Scheduler.ts";
 import * as ScheduledTasks from "../scheduledTasks/ScheduledTaskService.ts";
+import * as ProjectService from "../project/ProjectService.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as SecretRequests from "../secrets/SecretRequests.ts";
 
@@ -16,6 +18,7 @@ export function checkAutomationAttribution(
   target: "existing" | "new" | "listed",
   createdBy: "user" | "agent",
   draft: ThreadLaunch.ThreadLaunchInput,
+  workspaceRoot: string,
 ) {
   const { projectId, modelSelection } = draft;
   const layerScheduledTasks = ScheduledTasks.layer.pipe(
@@ -36,7 +39,16 @@ export function checkAutomationAttribution(
   return Effect.gen(function* () {
     const tasks = yield* ScheduledTasks.ScheduledTaskService;
     const launches = yield* ThreadLaunch.ThreadLaunchService;
+    const projects = yield* ProjectService.ProjectService;
     const threads = yield* ThreadManagement.ThreadManagementService;
+    // The launch fixture names the project; dispatching a run reads the stored one.
+    yield* projects.create({
+      commandId: CommandId.make("command:attribution-project"),
+      projectId,
+      title: "Project",
+      workspaceRoot,
+      defaultModelSelection: modelSelection,
+    });
     const existing = target === "existing" ? yield* launches.launch(draft) : null;
     const { task } = yield* tasks.upsert({
       id: ScheduledTaskId.make("scheduled-task:attribution"),

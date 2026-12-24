@@ -45,6 +45,7 @@ export type SidebarV2CardStatusKind =
   | "waiting"
   | "approval"
   | "input"
+  | "action"
   | "request"
   | "limited"
   | "failed"
@@ -121,6 +122,8 @@ export function sidebarV2CardTopStatus(
       return { label: "Needs approval", tone: "approval", mark: "dot" };
     case "input":
       return { label: "Needs input", tone: "input", mark: "dot" };
+    case "action":
+      return { label: "Needs you", tone: "input", mark: "dot" };
     case "request":
       // A guest message waiting on the thread owner (upstream #25593 shares).
       return { label: "Message request", tone: "input", mark: "dot" };

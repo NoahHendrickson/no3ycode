@@ -220,6 +220,7 @@ function LayersRail({ runtimeTabId }: { runtimeTabId: string }) {
 
   // Focus follows the roving tabindex only when the keyboard moved it — never on a plain
   // canvas selection, which must not steal focus out of the page.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves DOM focus to the row the keyboard picked, once it has rendered
   useEffect(() => {
     if (!focusOnRender.current || activeId === null) return;
     focusOnRender.current = false;

@@ -1,4 +1,4 @@
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ArrowUpRightIcon } from "./icons/lucide-hugeicons";
 
 import { ComputerActivityIcon, ComputerTerminalIcon } from "./icons/lucide-hugeicons";
@@ -227,9 +227,9 @@ export function ForkSubagentIdentity(props: {
             providerInstanceId={member.providerInstanceId}
             driver={member.driver}
             className="absolute inset-0 size-auto rounded-none border-0 bg-transparent ring-0"
-            providerIconClassName="absolute inset-0"
+            // The tab hangs off this box's bottom right, so a short box at the top puts it up there.
+            providerIconClassName="absolute top-0 left-0 h-1 w-5"
             iconClassName="hidden"
-            badgeClassName="-top-1.25 -right-1.25 bottom-auto h-3 min-w-3 px-0.5 text-5xs"
           />
         ) : null}
         <span className="absolute -right-0.5 -bottom-0.5 flex size-3.5 items-center justify-center rounded-full bg-card">

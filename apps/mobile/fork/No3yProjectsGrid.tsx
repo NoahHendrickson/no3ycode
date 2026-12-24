@@ -52,7 +52,9 @@ function tileHeightFor(rowWidth: number): number {
   return Math.min(MAX_TILE_HEIGHT, Math.floor(fit));
 }
 
-type Badge = NonNullable<ReturnType<typeof sprintGridBadge<SidebarV2CardStatusKind>>>;
+type Badge = NonNullable<
+  ReturnType<typeof sprintGridBadge<Exclude<SidebarV2CardStatusKind, "action">>>
+>;
 
 /** The indicator's shape, which the cutout hugs, and the box it lays out in. A mark's glyph draws
     at a share of its box, so the box grows until the glyph is the shape. */
@@ -176,7 +178,7 @@ function ProjectTile(props: {
   const radius = sprintTileRadius(themeAppearance === "dark" ? "dark" : "light", size);
   const width = size * SPRINT_TILE_ASPECT;
   const status = liftedHostStatus(host);
-  const badge = sprintGridBadge(status.kind, status.count);
+  const badge = sprintGridBadge(status.kind === "action" ? "input" : status.kind, status.count);
   return (
     <Menu
       shouldOpenOnLongPress

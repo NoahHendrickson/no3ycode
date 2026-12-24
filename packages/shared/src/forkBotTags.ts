@@ -5,13 +5,13 @@
  */
 import {
   type ForkWorkOwner,
-  type ScopedThreadRef,
-  ThreadId,
   isListedThreadLineage,
   type OrchestrationV2AppThreadLineage,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2Run,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 
 /** The tag that makes a thread a bot. */
 export const FORK_BOT_THREAD_TAG = "bot";

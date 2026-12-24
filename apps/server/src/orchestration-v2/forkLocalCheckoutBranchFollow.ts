@@ -23,14 +23,12 @@
  * checkout status its observer already read; the reference defaults to a
  * no-op so the replay harness and unit tests need no wiring.
  */
-import {
-  CommandId,
-  type OrchestrationV2Command,
-  type OrchestrationV2ThreadShell,
-  type RunId,
-  type ThreadId,
-  type VcsStatusLocalResult,
-} from "@t3tools/contracts";
+import { CommandId, type RunId, type ThreadId } from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2Command,
+  OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
+import type { VcsStatusLocalResult } from "@t3tools/contracts/git";
 import { isTemporaryWorktreeBranch } from "@t3tools/shared/git";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";

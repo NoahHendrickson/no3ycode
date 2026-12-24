@@ -4,7 +4,8 @@
  * row counts, each with its mark, automation name, thread title, project and
  * pull request, in the glass hover card a thread card uses.
  */
-import type { EnvironmentId, ScheduledTaskRun } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScheduledTaskRun } from "@t3tools/contracts/scheduledTaskRuns";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { type ReactNode, useEffect, useRef } from "react";
 

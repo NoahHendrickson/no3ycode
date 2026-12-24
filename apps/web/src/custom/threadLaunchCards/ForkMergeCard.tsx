@@ -19,11 +19,9 @@ import type {
   ForkMergeCardLine,
   PlacedForkMergeCard,
 } from "@t3tools/client-runtime/fork-timeline-cards";
-import {
-  AuthOrchestrationOperateScope,
-  type ProjectId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { type ReactNode, useState } from "react";
 
 import { useQuietThreadShell } from "~/state/entities";

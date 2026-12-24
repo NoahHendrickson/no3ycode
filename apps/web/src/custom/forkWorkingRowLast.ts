@@ -33,9 +33,12 @@ const settledTools = new WeakMap<WorkLiveRow, ForkSettledToolRow>();
 export const isForkLiveRow = (row: MessagesTimelineRow): row is ForkLiveRow =>
   row.kind === "thinking" || (row.kind === "work-live" && row.active);
 
-// Upstream follows the live group with its open details and thumbnails; those stay in place.
-export const isForkGroupDetail = (row: MessagesTimelineRow) =>
-  (row.kind === "work" && row.isExpandedToolGroup) || row.kind === "viewed-images";
+/** What upstream lists after the live row and leaves in place: its group's open details and
+    thumbnails, then a steer the provider has not placed yet. */
+export const trailsForkLiveRow = (row: MessagesTimelineRow) =>
+  (row.kind === "work" && row.isExpandedToolGroup) ||
+  row.kind === "viewed-images" ||
+  (row.kind === "message" && row.message.role === "user");
 
 /** The running turn's launched threads, which trail the status line. */
 export const isForkLiveLaunchRow = (
@@ -98,7 +101,7 @@ function fold(rows: MessagesTimelineRow[], lineYields: boolean): MessagesTimelin
     return workingIndex === rows.length - 1 ? rows : [...rest, working];
   }
   const shown = live.kind === "thinking" ? live : settled(live);
-  if (rest.slice(liveIndex + 1).every(isForkGroupDetail)) {
+  if (rest.slice(liveIndex + 1).every(trailsForkLiveRow)) {
     const above = rest.toSpliced(liveIndex, 1);
     const seed = rowSeed(live.kind === "thinking" ? above.at(-1) : live);
     return [...above, mergedWorkingRow(working, shown, seed)];

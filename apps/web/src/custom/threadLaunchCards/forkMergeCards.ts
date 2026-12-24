@@ -14,7 +14,9 @@ import {
   type ForkTimelineCards,
   type ForkTimelinePlaces,
 } from "@t3tools/client-runtime/fork-timeline-cards";
-import type { EnvironmentId, ForkNextStepsOffer, ScopedThreadRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { use, useSyncExternalStore } from "react";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";

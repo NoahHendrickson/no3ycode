@@ -6,7 +6,7 @@ import ArrowUpDownIcon from "@hugeicons/core-free-icons/ArrowUpDownIcon";
 import ListFilterIcon from "@hugeicons/core-free-icons/ListFilterIcon";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import XIcon from "@hugeicons/core-free-icons/XIcon";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { Pressable, TextInput, View } from "react-native";
 
 import type { MenuProps } from "../src/components/ui/Menu.types";

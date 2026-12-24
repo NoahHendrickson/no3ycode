@@ -394,7 +394,13 @@ function No3yBottomNavContent(props: {
     for (const thread of listNo3yAutomationRunThreads({ threads })) {
       if (thread.pinnedAt != null || thread.settledOverride === "settled") continue;
       const kind = resolveNo3yThreadCardStatusKind(thread, { now: nowIso });
-      if (kind === "approval" || kind === "input" || kind === "request" || kind === "limited") {
+      if (
+        kind === "approval" ||
+        kind === "input" ||
+        kind === "action" ||
+        kind === "request" ||
+        kind === "limited"
+      ) {
         return palette.statusAttention;
       }
       if (kind === "failed") return palette.statusFailed;

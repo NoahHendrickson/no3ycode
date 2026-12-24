@@ -2,7 +2,7 @@
     `.fork/customizations.yaml#fork-next-steps`. */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { forkReplySteps } from "@t3tools/client-runtime/fork-timeline-cards";
-import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 
 import { No3yNeedsYouCard } from "./No3yNeedsYouCard";
 import { No3yNextStepsCard } from "./No3yNextSteps";

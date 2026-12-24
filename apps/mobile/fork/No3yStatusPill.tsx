@@ -35,12 +35,9 @@ import type { PickedComposerNextStep } from "@t3tools/client-runtime/fork-compos
 import { pullRequestChecksRefreshIntervalMs } from "@t3tools/client-runtime/pull-request-checks";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { PendingBackgroundWorkPresentation } from "@t3tools/client-runtime/state/thread-execution";
-import type {
-  EnvironmentId,
-  ScopedThreadRef,
-  ThreadId,
-  ThreadPullRequestLink,
-} from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { useGT } from "gt-react-native";
 import { useEffect, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { Keyboard, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -174,7 +171,7 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
   const threadKey = scopedThreadKey(props.environmentId, props.threadId);
   const agents = props.pillAgents?.agents ?? null;
   const turn = props.pillAgents?.turn ?? null;
-  const onOpenAgents = () => navigation.navigate("ThreadAgents", threadRef);
+  const onOpenAgents = props.onOpenAgents;
   const childInputs = useChildThreadInputs(threadRef);
   const status = props.no3yStatus;
   const extension =
@@ -188,6 +185,9 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
     status,
     pullRequest: props.pullRequest !== null,
     backgroundKinds: backgroundItems.map((item) => item.kind),
+    userActionKinds: backgroundItems
+      .filter((item) => item.needsUserAction)
+      .map((item) => item.kind),
     subagents:
       agents !== null && turn !== null
         ? { live: turn.liveCount, total: turn.subagents.length }
@@ -256,13 +256,7 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
   };
   const targets: PillTargets = {
     sheet: openSheet,
-    agents:
-      agents !== null
-        ? () => {
-            Keyboard.dismiss();
-            onOpenAgents();
-          }
-        : null,
+    agents: agents !== null ? onOpenAgents : null,
     agentsLabel: agents?.accessibilityLabel,
     extension,
     devices: props.devicePreview?.onPress ?? null,

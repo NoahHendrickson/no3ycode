@@ -7,15 +7,13 @@
 import type { LimitPresentations } from "@t3tools/shared/usageLimits";
 import { collectLimitNotices, limitsNotice } from "@t3tools/shared/usageLimitsCopy";
 
-import type { UsageAccessPrompt } from "~/components/usage/UsageAccessDialog";
-import { m, type MessageResolver } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 
 export function actionableLimitNotices(
   presentations: LimitPresentations,
-  resolve: MessageResolver = m,
-  accessPrompts?: readonly UsageAccessPrompt[],
+  resolve: MessageResolver,
 ): readonly string[] {
-  const notices = collectLimitNotices(presentations, resolve, false, accessPrompts);
+  const notices = collectLimitNotices(presentations, resolve);
   // Derived from upstream's helper, so a rewording there cannot bring the line back.
   const noWindowsNotice = limitsNotice({ checkedAt: "", windows: [] }, resolve);
   if (!noWindowsNotice) return notices;

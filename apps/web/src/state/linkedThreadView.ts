@@ -6,9 +6,11 @@ import {
   type LinkedThreadOpen,
   resolveLinkedThreadOpen,
 } from "@t3tools/client-runtime/linked-thread";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useNavigate, useRouter } from "@tanstack/react-router";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { TurnItemSource } from "../components/chat/timelineRowContext";
 import {
@@ -19,20 +21,43 @@ import {
 import { connectPairing, reachesEnvironment } from "../connection/onboarding";
 import { openLinkedThreadRead } from "../lib/sideChatPane";
 import type { LinkedThreadSurface } from "../linkedThreadSurface";
+import { appAtomRegistry } from "../rpc/atomRegistry";
+import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import { buildThreadRouteParams } from "../threadRoutes";
-/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
-import { useIsCoordinatorThread } from "../custom/coordinator/useIsCoordinatorThread";
-import { readEnvironment } from "./environments";
-/* fork:end fork-coordinator-threads */
-import { useEnvironment } from "./environments";
+import { readEnvironment, useEnvironmentConnected, useEnvironmentLabel } from "./environments";
 import { peerLinkEnvironment, useLinkedEnvironments } from "./peerLinks";
 import { useEnvironmentQuery } from "./query";
 import { useAtomCommand } from "./use-atom-command";
+/* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
+import { useIsCoordinatorThread } from "../custom/coordinator/useIsCoordinatorThread";
+/* fork:end fork-coordinator-threads */
+
+/**
+ * Whether this client opens a thread on `environmentId` directly, or read-only through
+ * `viaEnvironmentId`, which links there. A saved environment whose link is gone opens directly.
+ */
+export function useLinkedThreadOpen(
+  viaEnvironmentId: EnvironmentId,
+  environmentId: EnvironmentId | null,
+): Exclude<LinkedThreadOpen, "unavailable"> {
+  const saved = useEnvironmentLabel(environmentId) !== null;
+  const connected = useEnvironmentConnected(environmentId);
+  const asks = environmentId !== null && environmentId !== viaEnvironmentId && !connected;
+  const links = useLinkedEnvironments(asks ? viaEnvironmentId : null, environmentId ?? undefined);
+  if (environmentId === null) return "direct";
+  const resolved = resolveLinkedThreadOpen({
+    environmentId,
+    viaEnvironmentId,
+    own: saved ? { connected } : undefined,
+    linked: links.has(environmentId),
+  });
+  return resolved === "direct" ? "direct" : "linked";
+}
 
 /**
  * How a click opens a thread `panelRef` says is on a linked environment: in place when this client
  * is connected there, else read-only through `panelRef`'s environment, in its right panel or on
- * the main screen as the click asks. A saved environment whose link is gone opens in place.
+ * the main screen as the click asks.
  */
 export function useLinkedThreadOpener(
   panelRef: ScopedThreadRef,
@@ -50,26 +75,20 @@ export function useLinkedThreadOpener(
 } | null {
   const navigate = useNavigate();
   const viaEnvironmentId = panelRef.environmentId;
-  const own = useEnvironment(thread?.environmentId ?? null);
-  const connected = own?.connection.phase === "connected";
+  const ownLabel = useEnvironmentLabel(thread?.environmentId ?? null);
+  const resolved = useLinkedThreadOpen(viaEnvironmentId, thread?.environmentId ?? null);
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
   const coordinator = useIsCoordinatorThread(thread === undefined ? null : panelRef);
-  const links = useLinkedEnvironments(
-    thread === undefined || (connected && !coordinator) ? null : viaEnvironmentId,
+  const coordinatorLinks = useLinkedEnvironments(
+    coordinator ? viaEnvironmentId : null,
     thread?.environmentId,
   );
   /* fork:end fork-coordinator-threads */
   if (thread === undefined) return null;
-  const resolved = resolveLinkedThreadOpen({
-    environmentId: thread.environmentId,
-    viaEnvironmentId,
-    own: own === null ? undefined : { connected },
-    linked: links.has(thread.environmentId),
-  });
   /* fork:begin fork-coordinator-threads — see .fork/customizations.yaml#fork-coordinator-threads */
   // A saved connection normally opens full screen. The link can also show a helper beside its coordinator.
-  const beside = coordinator && links.has(thread.environmentId);
-  const mode = resolved === "direct" && !beside ? "direct" : "linked";
+  const beside = coordinator && coordinatorLinks.has(thread.environmentId);
+  const mode = beside ? "linked" : resolved;
   /* fork:end fork-coordinator-threads */
   return {
     mode,
@@ -83,7 +102,7 @@ export function useLinkedThreadOpener(
             viaEnvironmentId,
             environmentId: thread.environmentId,
             threadId: thread.threadId,
-            label: own?.label ?? thread.label,
+            label: ownLabel ?? thread.label,
             title,
           },
           intent,
@@ -97,6 +116,30 @@ export function useLinkedThreadOpener(
       });
     },
   };
+}
+
+/**
+ * `useLinkedThreadOpen` for a link that never asked whether `viaEnvironmentId` links to the thread's
+ * environment, such as the name of a message's sender: it asks when the link is clicked.
+ */
+export async function readLinkedThreadOpen(
+  viaEnvironmentId: EnvironmentId,
+  environmentId: EnvironmentId,
+): Promise<Exclude<LinkedThreadOpen, "unavailable">> {
+  if (environmentId === viaEnvironmentId) return "direct";
+  const own = readEnvironment(environmentId);
+  if (own === null) return "linked";
+  if (own.connection.phase === "connected") return "direct";
+  peerLinkEnvironment.refreshNamesLacking(appAtomRegistry, viaEnvironmentId, [environmentId]);
+  const names = await executeAtomQuery(
+    appAtomRegistry,
+    peerLinkEnvironment.names({ environmentId: viaEnvironmentId, input: {} }),
+    { label: "linked thread open", reportFailure: false },
+  );
+  return names._tag === "Success" &&
+    names.value.links.some((link) => link.environmentId === environmentId)
+    ? "linked"
+    : "direct";
 }
 
 type TabKey = readonly [

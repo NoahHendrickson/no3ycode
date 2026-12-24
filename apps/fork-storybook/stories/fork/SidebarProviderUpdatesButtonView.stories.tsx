@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { EnvironmentId, ProviderDriverKind } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 
 import { SidebarMenu } from "~/components/ui/sidebar";
 import { SidebarProviderUpdatesButtonView } from "~/custom/SidebarProviderUpdatesButton";

@@ -2,7 +2,7 @@
    Codex's cloud masks a solid purple over a white patch that fills the prompt cutout; other
    providers keep their instance icon. Hosts size the marks through
    --fork-mark-size (Codex's alone through --fork-codex-mark-size). */
-import type { ProviderDriverKind } from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import type { CSSProperties, ReactNode } from "react";
 
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
@@ -50,12 +50,15 @@ export function ModelPickerProviderGlyph(props: {
   readonly entry: ProviderInstanceEntry;
   /** Set when several instances share a driver, so the initials tell them apart. */
   readonly showBadge: boolean;
+  /** The initials that tell it from its siblings; its own name's when omitted. */
+  readonly badgeText?: string | undefined;
   readonly className?: string | undefined;
   readonly iconClassName?: string | undefined;
   readonly indicatorBackground?: string | undefined;
-  readonly badgeClassName?: string | undefined;
 }) {
   const { entry } = props;
+  // The initials sit beside a mark this small, so the slot grows past its square for them.
+  const slot = cn("size-4", props.className, props.showBadge && "w-auto");
   const mark = forkProviderMark(entry.driverKind);
   const icon = (className: string, iconClassName: string) => (
     <ProviderInstanceIcon
@@ -65,26 +68,28 @@ export function ModelPickerProviderGlyph(props: {
       acpRegistryAgentId={entry.acpRegistryAgentId}
       acpRegistryIconUrl={entry.acpRegistryIconUrl}
       showBadge={props.showBadge}
+      badgeText={props.badgeText}
+      size="compact"
       className={className}
       iconClassName={iconClassName}
       indicatorBackground={props.indicatorBackground ?? "var(--popover)"}
-      badgeClassName={props.badgeClassName ?? "-right-1 -bottom-1 h-3 min-w-3 px-0.5 text-5xs"}
     />
   );
-  if (!mark) return icon(cn("size-4", props.className), cn("size-4", props.iconClassName));
+  if (!mark) return icon(slot, cn("size-4", props.iconClassName));
   const Mark = PROVIDER_MARKS[mark];
-  // Upstream's icon with its glyph hidden, laid over the mark, draws the badge.
+  // Upstream's icon with its glyph hidden, beside the mark, draws the badge.
   return (
-    <span
-      className={cn(
-        "relative inline-flex size-4 shrink-0 items-center justify-center",
-        props.className,
-      )}
-    >
-      <span className={cn("inline-flex items-center justify-center", props.iconClassName)}>
+    <span className={cn("relative inline-flex shrink-0 items-center justify-center", slot)}>
+      <span
+        className={cn(
+          "inline-flex shrink-0 items-center justify-center",
+          props.showBadge && "size-4",
+          props.iconClassName,
+        )}
+      >
         <Mark />
       </span>
-      {props.showBadge ? icon("absolute inset-0", "hidden") : null}
+      {props.showBadge ? icon("self-stretch", "hidden") : null}
     </span>
   );
 }

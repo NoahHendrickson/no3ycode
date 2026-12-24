@@ -14,10 +14,11 @@ import {
   AuthFilesystemReadScope,
   AuthFilesystemWriteScope,
   AuthOrchestrationOperateScope,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/auth";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import * as Option from "effect/Option";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { useContext } from "react";
 
 import { subscribeDocumentReturn } from "~/lib/documentActivity";

@@ -1,5 +1,6 @@
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ProjectId, ThreadId, type ScopedProjectRef } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 
@@ -101,6 +102,7 @@ it("reads Windows links from the embedded thread even after it leaves the Mac pa
   await using _panel = await render(
     <RightPanelSurfaceContent
       surface={surface}
+      surfaces={surface ? [surface] : []}
       activeSurfaceId={surface?.id ?? null}
       visible
       threadRef={host}

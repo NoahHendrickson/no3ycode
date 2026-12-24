@@ -309,7 +309,7 @@ describe("fork guard: narrow-workspace-layout", () => {
     };
     const minimap = zIndexIn(
       readSibling("../components/chat/TimelineMinimap.tsx"),
-      "group/minimap",
+      "sticky bottom-0",
     );
     // The lightbox is DialogPopup's media variant since upstream sync
     // 2026-10-02; its z-index lives on the shared primitive.

@@ -1,4 +1,5 @@
-import { EnvironmentId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_BOT_WORK_TAG_PREFIX,

@@ -6,7 +6,8 @@
 import ArrowShrink02Icon from "@hugeicons/core-free-icons/ArrowShrink02Icon";
 import Cancel01Icon from "@hugeicons/core-free-icons/Cancel01Icon";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { CommandId, DEFAULT_PROVIDER_INTERACTION_MODE, MessageId } from "@t3tools/contracts";
+import { CommandId, MessageId } from "@t3tools/contracts/baseSchemas";
+import { DEFAULT_PROVIDER_INTERACTION_MODE } from "@t3tools/contracts/providerPolicy";
 import { formatTokens } from "@t3tools/shared/usageFormat";
 import { useState, useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";

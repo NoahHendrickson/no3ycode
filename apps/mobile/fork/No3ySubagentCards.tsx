@@ -14,11 +14,12 @@ import {
 } from "@t3tools/client-runtime/state/subagent-display";
 import { isActiveSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
 import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execution";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
   OrchestrationV2Subagent,
   OrchestrationV2TurnItem,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import { useLocale, useMessages } from "gt-react-native";
 import { type ReactElement } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -126,7 +127,9 @@ export function Elapsed(props: {
 }) {
   const live = props.agents.some((agent) => isActiveSubagentStatus(agent.status));
   const nowMs = useVisibleSecondClock(live);
-  const elapsed = subagentCardElapsed(props.agents, nowMs);
+  const messages = useMessages();
+  const locale = useLocale();
+  const elapsed = subagentCardElapsed(props.agents, nowMs, messages, locale);
   return elapsed ? (
     <Text
       style={{

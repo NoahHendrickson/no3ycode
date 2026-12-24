@@ -3,7 +3,7 @@
  * `.fork/customizations.yaml#fork-stage-header`: a subagent's parent (upstream's parent link), else
  * the bot a bot's work belongs to (fork-bot-work-threads), else none.
  */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { useQuietThreadShell } from "~/state/entities";
 

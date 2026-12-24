@@ -5,7 +5,8 @@
  */
 import { forkThreadEffort } from "@t3tools/client-runtime/fork-thread-effort";
 import { resolveModelShortName } from "@t3tools/client-runtime/provider-clients";
-import type { ModelSelection, ServerProvider } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { formatModelSlugName, resolveSelectableModel } from "@t3tools/shared/model";
 
 import { getDisplayModelName } from "~/components/chat/providerIconUtils";

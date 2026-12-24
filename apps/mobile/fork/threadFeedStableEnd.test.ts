@@ -21,9 +21,10 @@ describe("resolveFeedEndBehavior", () => {
     [true, true, false, false, true, false, instant, false, false, "always"],
     // A jump to a message owns the scroll: no end following, anchoring on, no forced lift.
     [true, true, true, false, false, false, false, true, true, "whenAtEnd"],
-    // Upstream's send path keeps the lift as the keyboard closes, over everything else.
-    [true, true, false, false, false, true, glide, false, true, "persistent"],
-    [false, true, false, false, false, true, instant, true, false, "persistent"],
+    // Upstream's send path keeps the lift as the keyboard closes, over everything else, and
+    // follows the end only once it has closed.
+    [true, true, false, false, false, true, false, false, true, "persistent"],
+    [false, true, false, false, false, true, false, true, false, "persistent"],
     // Android keeps upstream: anchoring always, instant end following, no reveal.
     [false, true, false, false, false, false, instant, true, false, "whenAtEnd"],
     [false, false, false, false, false, false, instant, true, false, "whenAtEnd"],

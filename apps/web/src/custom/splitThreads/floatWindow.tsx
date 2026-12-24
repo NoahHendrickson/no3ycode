@@ -2,7 +2,7 @@
  * The floating window's gestures and Glass hole — see
  * `.fork/customizations.yaml#fork-split-threads`.
  */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   useEffect,
   useLayoutEffect,

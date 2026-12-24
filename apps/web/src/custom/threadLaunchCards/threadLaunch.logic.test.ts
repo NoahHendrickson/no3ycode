@@ -1,10 +1,5 @@
-import {
-  MessageId,
-  type OrchestrationV2TurnItem,
-  RunId,
-  ThreadId,
-  TurnItemId,
-} from "@t3tools/contracts";
+import { MessageId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts/orchestrationV2";
 import * as DateTime from "effect/DateTime";
 import { FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
@@ -505,6 +500,13 @@ describe("launch rows", () => {
       expanded: false,
     });
     expect(steered.slice(-2)).toEqual(["turn-fold", "fork-thread-launch b c"]);
+    // A steer still waiting on the provider reads above the line and its threads.
+    const waiting: TimelineEntry = {
+      ...steer,
+      optimistic: true,
+      message: { ...steer.message, role: "user", inputIntent: "steer" },
+    };
+    expect(rows({ entries: [...turn, waiting] })).toEqual([earlier, "message", ...live]);
     // Ended with no reply but not settled: still under the line. A call sent twice shows once.
     const again = { ...launchEntry("b", "run-2"), id: "b-again" };
     expect(rows({ entries: [...turn, again], turnEnded: true }).slice(-2)).toEqual(live);
@@ -675,6 +677,14 @@ describe("launch rows", () => {
       const working = [...asked, reply("so far", "run-2"), step("read", "run-2")];
       expect(shown(asked, live)).toEqual([...cards, "thinking"]);
       expect(shown(working, live)).toEqual([...cards, "work-live"]);
+      // A steer still waiting on the provider stays last.
+      const waiting = reply("wait", "run-2") as Extract<TimelineEntry, { kind: "message" }>;
+      const steer: TimelineEntry = {
+        ...waiting,
+        optimistic: true,
+        message: { ...waiting.message, role: "user", inputIntent: "steer" },
+      };
+      expect(shown([...working, steer], live)).toEqual([...cards, "work-live", "wait"]);
       // A picture it shows meanwhile already reads first.
       const pictured = shown([...asked, mockup("run-2")], live);
       expect(pictured.indexOf("html-render")).toBeLessThan(pictured.indexOf("b has a question"));

@@ -3,12 +3,12 @@
  * New sprint row opens it.
  */
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
-import type { ModelSelection } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { type Ref, useId, useRef, useState } from "react";
 
 import { ComposerControl } from "~/components/chat/ComposerControl";
 
-import { scheduledTaskDefaultModel } from "~/components/settings/scheduledTasksSettings.logic";
+import { scheduledTaskDefaultModel } from "@t3tools/client-runtime/scheduled-task-model";
 import { SETTINGS_PICKER_TRIGGER_CLASSNAME } from "~/components/settings/settingsLayout";
 import { Button } from "~/components/ui/button";
 import {
@@ -164,12 +164,14 @@ function NewSprintForm(props: {
   } = useSprintModelChoices(
     project.environmentId,
     project.id,
-    ({ settings, instanceEntries: entries }) =>
+    ({ settings, instanceEntries: entries, providers, managedPolicy }) =>
       // A pick survives a change of project while its provider is on there.
       scheduledTaskDraftSelection(
         pickedModel,
         entries,
-        () => sprintDefaultModel(entries) ?? scheduledTaskDefaultModel(settings, project, entries),
+        () =>
+          sprintDefaultModel(entries) ??
+          scheduledTaskDefaultModel({ settings, providers, managedPolicy }, project),
       ),
   );
   const canSubmit = !submitting && modelSelection !== null && name.trim() !== "";

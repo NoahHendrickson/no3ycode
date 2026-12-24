@@ -13,7 +13,7 @@ import {
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type { CSSProperties } from "react";
 
 import { cn } from "~/lib/utils";

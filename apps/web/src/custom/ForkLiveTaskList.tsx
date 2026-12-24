@@ -2,7 +2,7 @@
  * Live checklist — see `.fork/customizations.yaml#fork-live-task-list`.
  * Icons stay still: the status line below already carries the turn's motion.
  */
-import type { OrchestrationV2PlanStep } from "@t3tools/contracts";
+import type { OrchestrationV2PlanStep } from "@t3tools/contracts/orchestrationV2";
 import { useGT } from "gt-react";
 import { CircleCheckIcon, CircleDotIcon, CircleIcon } from "./icons/lucide-hugeicons";
 import { cn } from "~/lib/utils";

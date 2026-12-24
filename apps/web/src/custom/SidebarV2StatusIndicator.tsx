@@ -1,4 +1,4 @@
-import type { PullRequestChecksState } from "@t3tools/contracts";
+import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
 import { type JSX, type ReactNode, type RefObject, useRef } from "react";
 
 // Imported through the shim's own path rather than the `lucide-react` alias.

@@ -1,5 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
-import { AuthOrchestrationOperateScope, type ScopedThreadRef } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ChildThreadApproval } from "@t3tools/client-runtime/state/thread-requests";
 import {
   isAtomCommandInterrupted,
@@ -7,13 +9,20 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { useGT } from "gt-react";
 import { useState } from "react";
+import { InlineButton } from "~/components/ui/button";
 import { ForkApprovalCard } from "~/custom/ForkApprovalCard";
 import { FORK_QUESTION_CARD_SURFACE } from "~/custom/threadLaunchCards/cardSurface";
 import { useEnvironmentScope } from "../../state/session";
 import { childThreadApprovalsAtom, threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 
-function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
+function ChildApproval({
+  entry,
+  onOpenThread,
+}: {
+  entry: ChildThreadApproval;
+  onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
+}) {
   const canRespond = useEnvironmentScope(entry.thread.environmentId, AuthOrchestrationOperateScope);
   const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
   const gt = useGT();
@@ -25,8 +34,18 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
       className={`${FORK_QUESTION_CARD_SURFACE} shrink-0 bg-background`}
     >
       <ForkApprovalCard
+        environmentId={entry.thread.environmentId}
         approval={entry.approval}
-        source={`From ${entry.title}`}
+        source={
+          <>
+            From{" "}
+            <InlineButton
+              onClick={() => onOpenThread(entry.thread.threadId, entry.thread.environmentId)}
+            >
+              {entry.title}
+            </InlineButton>
+          </>
+        }
         pendingCount={1}
         disabled={!canRespond}
         isResponding={responding}
@@ -53,7 +72,13 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
   );
 }
 
-export function ChildThreadApprovals({ threadRef }: { threadRef: ScopedThreadRef | null }) {
+export function ChildThreadApprovals({
+  threadRef,
+  onOpenThread,
+}: {
+  threadRef: ScopedThreadRef | null;
+  onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
+}) {
   const approvals = useAtomValue(childThreadApprovalsAtom(threadRef));
   if (approvals.length === 0) return null;
   return (
@@ -72,6 +97,7 @@ export function ChildThreadApprovals({ threadRef }: { threadRef: ScopedThreadRef
             entry.approval.requestId,
           ])}
           entry={entry}
+          onOpenThread={onOpenThread}
         />
       ))}
     </div>

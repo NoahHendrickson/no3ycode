@@ -6,7 +6,7 @@
  */
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import { type ReactNode, useId, useRef, useState } from "react";
 
 import { openCommandPalette } from "~/commandPaletteBus";

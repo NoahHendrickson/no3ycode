@@ -18,6 +18,8 @@ export interface PageWorldHost {
  */
 export function installPageWorld(host: PageWorldHost) {
   if (host.invokePasskey) installPasskeyBridge(host.invokePasskey);
+  // Browsers ignore close() in a tab no script opened; Electron would destroy the guest and its tab.
+  window.close = () => {};
   /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
   installDesignSourceResolver();
   /* fork:end fork-design-mode */

@@ -8,15 +8,13 @@ import {
   squashAtomCommandFailure,
 } from "@t3tools/client-runtime/state/runtime";
 import { deriveThreadQueueWorkflowState } from "@t3tools/client-runtime/state/thread-workflows";
+import { messageSenderReference } from "@t3tools/client-runtime/thread-origin";
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
-import type {
-  ChatAttachment as ContractChatAttachment,
-  EnvironmentId,
-  KeybindingShortcut,
-  RunId,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { ChatAttachment as ContractChatAttachment } from "@t3tools/contracts/chatAttachment";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadReference } from "@t3tools/contracts/orchestrationV2";
+import type { KeybindingShortcut } from "@t3tools/contracts/keybindings";
 import { trimMessageText } from "@t3tools/shared/model";
 import {
   ArrowUpIcon,
@@ -43,7 +41,6 @@ import {
 import { InboxDownloadIcon, PencilEditIcon, QueueIcon } from "./icons/lucide-hugeicons";
 
 import { useAssetUrls } from "~/assets/assetUrls";
-import { m } from "~/i18n/messages";
 import { formatShortcutLabel } from "~/keybindings";
 import { MAX_STASH_ENTRIES } from "~/promptStashStore";
 import { assetEnvironment } from "~/state/assets";
@@ -54,6 +51,7 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { isImageAttachment, type ChatMessage } from "~/types";
 import { cn } from "~/lib/utils";
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
+import { ThreadNameLink } from "~/components/chat/ThreadNameLink";
 import {
   queuedMessageParts,
   type EditQueuedRunRequest,
@@ -81,15 +79,27 @@ const SENDER_LABEL = { agent: "Agent", automation: "Automation", t3code: "T3 Cod
 
 /** Who queued it, when it was not the owner typing: the guest's name, or the agent or automation. */
 function queuedSender(
-  message: Parameters<typeof resolveUserMessagePresentation>[0] | undefined,
-): { readonly label: string; readonly guest: boolean } | null {
+  message:
+    | (Parameters<typeof resolveUserMessagePresentation>[0] &
+        Parameters<typeof messageSenderReference>[0])
+    | undefined,
+): {
+  readonly label: string;
+  readonly guest: boolean;
+  /** The sending agent's thread, here or in a linked environment. */
+  readonly thread: OrchestrationV2ThreadReference | null;
+} | null {
   if (!message) return null;
   const presentation = resolveUserMessagePresentation(message);
   if (presentation.attribution === "guest" && presentation.guestName !== undefined) {
-    return { label: presentation.guestName, guest: true };
+    return { label: presentation.guestName, guest: true, thread: null };
   }
   if (presentation.attribution === null || presentation.attribution === "guest") return null;
-  return { label: SENDER_LABEL[presentation.attribution], guest: false };
+  return {
+    label: SENDER_LABEL[presentation.attribution],
+    guest: false,
+    thread: presentation.attribution === "agent" ? messageSenderReference(message) : null,
+  };
 }
 
 type ThreadQueueProjection = Parameters<typeof deriveThreadQueueWorkflowState>[0];
@@ -124,11 +134,14 @@ export function ForkQueuedRunsBanner({
     Pick<ChatMessage, "id" | "inputIntent" | "text" | "attachments">
   >;
   readonly editingRunId: RunId | null;
+  /** A save is on its way, so no edit starts or stops until it lands. */
+  readonly isSavingEdit?: boolean;
   readonly workspaceMissing?: boolean;
   /** Set while something else holds the composer, such as an open question. */
   readonly editBlockedReason: string | null;
   readonly onEditQueuedRun: (request: EditQueuedRunRequest) => void;
   readonly onCancelEdit: () => void;
+  readonly onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
   /** Collapsed, the card leaves the dock and ChatView shows it as a pill in the chip row. */
   readonly expanded: boolean;
   readonly onExpandedChange: (expanded: boolean) => void;
@@ -282,11 +295,11 @@ export function ForkQueuedRunsBanner({
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: m(msg("Could not send queued message")),
+        title: messages(msg("Could not send queued message")),
         description:
           error instanceof Error
-            ? (thrownErrorMessage(error, m) ?? error.message)
-            : m(msg("An error occurred.")),
+            ? (thrownErrorMessage(error, messages) ?? error.message)
+            : messages(msg("An error occurred.")),
       });
     }
   };
@@ -326,6 +339,7 @@ export function ForkQueuedRunsBanner({
         !latest ||
         latest.context?.guest !== undefined ||
         props.editingRunId !== null ||
+        props.isSavingEdit === true ||
         props.editBlockedReason !== null ||
         busyRunId !== null
       ) {
@@ -549,7 +563,11 @@ export function ForkQueuedRunsBanner({
                       </Button>
                     ) : null}
                   </ComposerBanner.Icon>
-                  <QueuedRowText rowActive={activeKey === item.key} text={previewText}>
+                  <QueuedRowText
+                    environmentId={props.environmentId}
+                    rowActive={activeKey === item.key}
+                    text={previewText}
+                  >
                     {isEditing ? <span className="sr-only">Editing queued message: </span> : null}
                     {item.pending ? (
                       <Clock3Icon
@@ -580,7 +598,15 @@ export function ForkQueuedRunsBanner({
                         ))}
                       </span>
                     ) : null}
-                    {item.sender ? (
+                    {item.sender?.thread ? (
+                      <span className="flex max-w-40 shrink-0">
+                        <ThreadNameLink
+                          environmentId={props.environmentId}
+                          reference={item.sender.thread}
+                          onOpenThread={props.onOpenThread}
+                        />
+                      </span>
+                    ) : item.sender ? (
                       <span
                         className={cn(
                           "shrink-0",
@@ -601,6 +627,7 @@ export function ForkQueuedRunsBanner({
                         size="xs"
                         variant="ghost"
                         aria-label="Cancel editing queued message"
+                        disabled={props.isSavingEdit === true}
                         onClick={props.onCancelEdit}
                       >
                         Cancel
@@ -641,6 +668,7 @@ export function ForkQueuedRunsBanner({
                                 item.runId === null ||
                                 !item.editable ||
                                 busyRunId !== null ||
+                                props.isSavingEdit === true ||
                                 props.editBlockedReason !== null
                               }
                               onClick={() => {
@@ -710,6 +738,7 @@ const isCutOff = (text: HTMLElement | null) => text !== null && text.scrollWidth
 /** A queued row's text cell: cut-off text offers a chevron while its row is hovered or focused,
     and a click anywhere in the cell (the chevron's included) toggles the full text. */
 function QueuedRowText(props: {
+  readonly environmentId: EnvironmentId;
   readonly rowActive: boolean;
   readonly text: string;
   readonly children: ReactNode;
@@ -722,7 +751,7 @@ function QueuedRowText(props: {
     if (props.rowActive && !expanded) setCutOff(isCutOff(textRef.current));
   }, [props.rowActive, expanded]);
   const showChevron = expanded || (props.rowActive && cutOff);
-  const { parts, direction } = queuedMessageParts(props.text);
+  const { parts, direction } = queuedMessageParts(props.text, props.environmentId);
   return (
     <ComposerBanner.Content
       className={cn("text-sm text-foreground", showChevron && "cursor-pointer")}

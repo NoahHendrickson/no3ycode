@@ -1,4 +1,5 @@
-import { type RuntimeRequestId, type ScopedThreadRef } from "@t3tools/contracts";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useGT } from "gt-react";
 import { memo, type ReactNode } from "react";
 import { XIcon } from "lucide-react";
@@ -15,7 +16,7 @@ import {
   isPendingUserInputOptionSelected,
   type PendingUserInputDraftAnswer,
 } from "@t3tools/client-runtime/state/pending-user-input";
-import { markdownProseDirection } from "~/textDirection";
+import { markdownFieldsDirection } from "~/textDirection";
 import { type PendingUserInput } from "~/session-logic";
 
 interface PendingUserInputPanelProps {
@@ -134,16 +135,22 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
   // cannot answer. The hook owns the click and number-key guards
   // from the same two inputs; the option buttons mirror them visually.
   const interactionDisabled = disabled || isResponding;
-  const { progress, activeQuestion, shortcutOptionCount, handleOptionSelection } =
-    useComposerPendingUserInputCard({
-      prompt,
-      disabled,
-      isResponding,
-      answers,
-      questionIndex,
-      onToggleOption,
-      numberKeys,
-    });
+  const {
+    cardRef,
+    moveQuestion,
+    progress,
+    activeQuestion,
+    shortcutOptionCount,
+    handleOptionSelection,
+  } = useComposerPendingUserInputCard({
+    prompt,
+    disabled,
+    isResponding,
+    answers,
+    questionIndex,
+    onToggleOption,
+    numberKeys,
+  });
 
   if (!activeQuestion) {
     return null;
@@ -151,19 +158,18 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
 
   const multiSelect = activeQuestion.multiSelect === true;
   // Upstream: right-to-left prompts lay out and align right to left.
-  const promptDirection = markdownProseDirection(
-    prompt.questions
-      .flatMap((question) => [
-        question.header,
-        question.question,
-        ...question.options.flatMap((option) => [option.label, option.description ?? ""]),
-      ])
-      .join(" "),
+  const promptDirection = markdownFieldsDirection(
+    prompt.questions.flatMap((question) => [
+      question.header,
+      question.question,
+      ...question.options.flatMap((option) => [option.label, option.description ?? ""]),
+    ]),
   );
   const questionTextAlign = promptDirection === "rtl" ? "text-right" : "text-left";
 
   return (
     <ForkQuestionCard
+      ref={cardRef}
       dir={promptDirection}
       // A long question scrolls in place.
       question={
@@ -267,7 +273,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
               (progress.isLastQuestion ? !progress.isComplete : !progress.canAdvance)
             }
             title={submitDisabledReason ?? undefined}
-            onClick={onAdvance}
+            onClick={(event) => moveQuestion(event, onAdvance)}
           >
             {isResponding
               ? gt`Submitting...`
@@ -283,7 +289,7 @@ const ComposerPendingUserInputCard = memo(function ComposerPendingUserInputCard(
               variant="outline"
               data-fork-composer-notice-action="secondary"
               disabled={isResponding}
-              onClick={onPrevious}
+              onClick={(event) => moveQuestion(event, onPrevious)}
             >
               {gt({ context: "button that goes to the previous question" })`Previous`}
             </Button>

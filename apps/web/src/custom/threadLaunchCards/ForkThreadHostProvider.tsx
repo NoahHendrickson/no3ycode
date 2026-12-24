@@ -4,7 +4,7 @@
  * holds the host's thread family (`#fork-panel-trimmed-children`): its rows read their threads'
  * shells, panel open or not.
  */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ReactNode } from "react";
 
 import { useHeldBotWork } from "../bots/useHeldBotWork";

@@ -1,4 +1,4 @@
-import type { PullRequestUpdateMethod } from "@t3tools/contracts";
+import type { PullRequestUpdateMethod } from "@t3tools/contracts/pullRequest";
 import { T, useGT, plural, part } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -149,7 +149,7 @@ export function PullRequestBaseBranch({
         // oxlint-disable-next-line shadcn/no-arbitrary-values -- the branch names share the header row: a proportion, not a size
         <span className="inline-flex min-w-0 max-w-[40%] shrink items-center gap-1">{label}</span>
       }
-      label={stacked ? gt`Stacked on ${{ baseBranch }}` : baseBranch}
+      label={stacked ? gt`Stacked on ${{ baseBranch }}` : <bdi dir="ltr">{baseBranch}</bdi>}
     />
   );
 }

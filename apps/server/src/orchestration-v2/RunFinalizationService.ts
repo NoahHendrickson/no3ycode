@@ -1,14 +1,7 @@
-import {
-  CheckpointScopeId,
-  ProjectId,
-  RunId,
-  ThreadId,
-  /* fork:begin server-local-checkout-branch-follow — see .fork/customizations.yaml#server-local-checkout-branch-follow */
-  type VcsStatusLocalResult,
-  /* fork:end server-local-checkout-branch-follow */
-} from "@t3tools/contracts";
+import { CheckpointScopeId, ProjectId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import type * as Fiber from "effect/Fiber";
 import * as FiberMap from "effect/FiberMap";
 import * as FiberSet from "effect/FiberSet";
 import * as Layer from "effect/Layer";
@@ -22,6 +15,11 @@ import * as VcsStatusBroadcaster from "../vcs/VcsStatusBroadcaster.ts";
 import * as WorkspaceEntries from "../workspace/WorkspaceEntries.ts";
 import * as CheckpointCapture from "./CheckpointCaptureService.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
+import type {
+  /* fork:begin server-local-checkout-branch-follow — see .fork/customizations.yaml#server-local-checkout-branch-follow */
+  VcsStatusLocalResult,
+  /* fork:end server-local-checkout-branch-follow */
+} from "@t3tools/contracts/git";
 /* fork:begin server-local-checkout-branch-follow — see .fork/customizations.yaml#server-local-checkout-branch-follow */
 import { LocalCheckoutBranchFollower } from "./forkLocalCheckoutBranchFollow.ts";
 /* fork:end server-local-checkout-branch-follow */
@@ -164,6 +162,10 @@ export const layerObserver = Layer.effect(
     const enrichment = yield* ProjectEnrichment.ProjectEnrichmentService;
     const pullRequestLookups = yield* FiberMap.make<string>();
     const repositoryRefreshes = yield* FiberMap.make<ThreadId>();
+    const repositoryBatches = new WeakMap<
+      Fiber.Fiber<unknown, unknown>,
+      { readonly cwds: ReadonlyArray<string>; readonly finished: Set<string> }
+    >();
     const identityRefreshes = yield* FiberMap.make<ProjectId>();
     /* fork:begin server-local-checkout-branch-follow — see .fork/customizations.yaml#server-local-checkout-branch-follow */
     const rescans = yield* FiberSet.make<void>();
@@ -193,13 +195,22 @@ export const layerObserver = Layer.effect(
     return {
       refreshAfterTurn: pullRequests.refreshAfterTurn,
       // A project can track dozens of repositories, so the next turn must not wait for them all.
-      // A newer turn's refresh replaces a running one.
+      // A newer turn's refresh replaces a running one, so an older read cannot publish last, and
+      // takes over the repositories it had not finished.
       refreshRepositories: Effect.fn("RunFinalizationService.refreshRepositories")(function* ({
         threadId,
         cwds,
       }) {
-        yield* Effect.forEach(
-          cwds,
+        const running = yield* FiberMap.get(repositoryRefreshes, threadId);
+        const replaced = Option.isSome(running) ? repositoryBatches.get(running.value) : undefined;
+        const unfinished =
+          replaced?.cwds.filter((cwd) => !replaced.finished.has(cwd) && !cwds.includes(cwd)) ?? [];
+        const batch = {
+          cwds: unfinished.length === 0 ? cwds : [...cwds, ...unfinished],
+          finished: new Set<string>(),
+        };
+        const fiber = yield* Effect.forEach(
+          batch.cwds,
           (cwd) =>
             vcsStatus.refreshLocalStatus(cwd).pipe(
               Effect.catch((error) =>
@@ -209,9 +220,11 @@ export const layerObserver = Layer.effect(
                   detail: error.message,
                 }),
               ),
+              Effect.andThen(Effect.sync(() => batch.finished.add(cwd))),
             ),
           { concurrency: REPOSITORY_REFRESH_CONCURRENCY, discard: true },
         ).pipe(FiberMap.run(repositoryRefreshes, threadId));
+        repositoryBatches.set(fiber, batch);
       }),
       refresh: Effect.fn("RunFinalizationService.refresh")(
         function* ({ cwd, threadId, runId }) {

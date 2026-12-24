@@ -1,6 +1,6 @@
 // oxlint-disable effecttsgo/node-builtin-import -- the guard reads the checkout with Node filesystem APIs
 import * as NodeFS from "node:fs";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { expect, it } from "vite-plus/test";
 import { hasRemoteAddress, savedAddressesKnownFor } from "../custom/linkAccess";
 

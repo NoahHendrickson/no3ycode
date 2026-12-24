@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { EnvironmentId, ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 
 import { CoordinatorAgent, CoordinatorAgentIcon } from "~/custom/coordinator/CoordinatorAgent";
 import { ForkSubagentIdentity } from "~/custom/ComposerBackgroundWork";

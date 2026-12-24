@@ -23,7 +23,9 @@ import {
 } from "@t3tools/client-runtime/fork-sprint-threads";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import * as Schema from "effect/Schema";
-import { ForkCreateSprintInput, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
+import { ForkCreateSprintInput } from "@t3tools/contracts/rpc";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { assert, describe, expect, it, vi } from "vite-plus/test";
 
 import { moveSidebarSprint } from "../custom/sprints/sidebarSprintOrder";

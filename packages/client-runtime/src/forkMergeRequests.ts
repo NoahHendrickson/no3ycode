@@ -4,17 +4,16 @@
  * lines and its Merge all share it, on web and iOS: which PRs can be merged from there, the
  * sending, and which merges were sent.
  */
+import type { EnvironmentId, ProjectId, RunId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestDetail, PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type {
-  EnvironmentId,
-  ProjectId,
-  PullRequestDetail,
-  PullRequestMergeMethod,
-  RunId,
-  ScopedThreadRef,
   ThreadPullRequestKey,
   ThreadPullRequestLink,
-} from "@t3tools/contracts";
-import { type AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
+} from "@t3tools/contracts/threadPullRequest";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import { threadMergeAfterRequestText, threadMergeRequestText } from "./forkThreadLaunches.ts";
 import { sourceControlClients, UNKNOWN_SOURCE_CONTROL_CLIENT } from "./sourceControlClients.ts";

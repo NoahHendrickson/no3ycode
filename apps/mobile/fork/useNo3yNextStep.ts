@@ -9,10 +9,10 @@ import {
   type PickedComposerNextStep,
 } from "@t3tools/client-runtime/fork-composer-next-step";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useState } from "react";
 
-import type { PendingThreadFeedEntry } from "../src/features/threads/pending-thread-feed";
+import { acknowledgedThreadMessagesAtom } from "../src/state/acknowledged-thread-messages";
 import { composerDraftsAtom } from "../src/state/use-composer-drafts";
 import { useQuietThreadStructure } from "../src/state/use-thread-detail";
 import type { ThreadPrPresentation } from "../src/state/use-thread-pr";
@@ -24,7 +24,6 @@ import { useNo3yComposerHabitSuggestion } from "./no3yComposerHabits";
 export interface No3yNextStepScreen {
   readonly selectedThread: EnvironmentThreadShell;
   readonly selectedThreadDetailRef: ScopedThreadRef | null;
-  readonly selectedThreadFeed: ReadonlyArray<PendingThreadFeedEntry>;
   readonly selectedThreadQueueCount: number;
   readonly threadCwd: string | null;
   readonly composerDraftKey: string | null;
@@ -40,14 +39,17 @@ export interface No3yNextStepScreen {
 /**
  * The latest run completed and nothing waits on, or is on its way to, the owner: no approval,
  * question or link request, no runless work or compaction, nothing queued on the server or in the
- * outbox, and no sent message the thread has not caught up to (it stays at the feed's end).
+ * outbox, and no sent message the thread has not caught up to.
  */
 export function no3yNextStepSettled(
   screen: No3yNextStepScreen,
-  extra: { readonly feedReady: boolean; readonly serverQueueCount: number },
+  extra: {
+    readonly feedReady: boolean;
+    readonly serverQueueCount: number;
+    readonly sendPending: boolean;
+  },
 ): boolean {
   const thread = screen.selectedThread;
-  const tail = screen.selectedThreadFeed.at(-1);
   return (
     extra.feedReady &&
     extra.serverQueueCount === 0 &&
@@ -62,7 +64,18 @@ export function no3yNextStepSettled(
     screen.runlessWorkActive !== true &&
     !screen.isCompacting &&
     screen.selectedThreadQueueCount === 0 &&
-    !(tail?.type === "message" && tail.pendingMessage !== undefined)
+    !extra.sendPending
+  );
+}
+
+/** A message the server took that the thread's rows do not show yet; the composer prunes it then. */
+export function useNo3ySendPending(
+  thread: Pick<EnvironmentThreadShell, "environmentId" | "id">,
+): boolean {
+  return useAtomValue(acknowledgedThreadMessagesAtom, (messages) =>
+    messages.some(
+      (message) => message.environmentId === thread.environmentId && message.threadId === thread.id,
+    ),
   );
 }
 

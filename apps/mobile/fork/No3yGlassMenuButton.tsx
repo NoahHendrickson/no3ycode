@@ -13,7 +13,7 @@ import {
   menuIndicator,
 } from "@expo/ui/swift-ui/modifiers";
 import type { MenuAction } from "@react-native-menu/menu";
-import { Equal } from "effect";
+import * as Equal from "effect/Equal";
 import { memo, useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 

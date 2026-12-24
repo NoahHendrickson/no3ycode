@@ -3,7 +3,7 @@
  * offer, so a thread never suggests merging another thread's PR — see
  * `.fork/customizations.yaml#fork-thread-launch-cards`. Shared by web and iOS.
  */
-import type { ThreadPullRequestLink } from "@t3tools/contracts";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 
 import {
   normalizeThreadPullRequestKey,

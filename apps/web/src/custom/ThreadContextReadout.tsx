@@ -43,10 +43,8 @@ export function resolveThreadContextBranch(input: {
   if (!input.isGitRepo && input.activeWorktreePath === null) return null;
   // Outside a repository the checkout has no branch to read, so the saved one stands;
   // a null branch inside one is a detached HEAD.
-  return resolveBranchToolbarValue({
-    ...input,
-    currentGitBranch: input.isGitRepo ? input.currentGitBranch : undefined,
-  });
+  if (!input.isGitRepo) return input.activeThreadBranch;
+  return resolveBranchToolbarValue(input);
 }
 
 export type ThreadContextReadoutVariant = "project-and-branch" | "branch";

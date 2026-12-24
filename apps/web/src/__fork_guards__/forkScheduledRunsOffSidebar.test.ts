@@ -11,7 +11,8 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
-import { ProviderInstanceId, RunId, ScheduledTaskId } from "@t3tools/contracts";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import { RunId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";

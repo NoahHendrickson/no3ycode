@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 import { NO3Y_TOOL_LEAF } from "@t3tools/shared/forkNo3yToolLeaf";
 import type { CSSProperties } from "react";
 

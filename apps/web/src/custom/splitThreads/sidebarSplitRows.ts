@@ -12,7 +12,7 @@
  * their own un-settle and wake actions.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import type { SplitThreadPair } from "./splitThreadPairs";
 

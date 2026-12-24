@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { FORK_BOT_WORK_TAG_PREFIX } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
 

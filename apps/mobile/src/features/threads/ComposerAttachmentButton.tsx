@@ -7,6 +7,7 @@ import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSi
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { Menu } from "../../components/ui/Menu";
 import type { ComposerMediaSource } from "../../lib/composerImages";
+import { useComposerCamera } from "./ComposerCamera";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
 import PlusIcon from "@hugeicons/core-free-icons/PlusIcon";
 import { No3yComposerRoundButton, useNo3yComposerStyle } from "../../../fork/No3yComposerStyle";
@@ -14,13 +15,13 @@ import { No3yComposerRoundButton, useNo3yComposerStyle } from "../../../fork/No3
 /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
 import { useNo3yStashMenu } from "../../../fork/No3yPromptStashSheet";
 /* fork:end no3y-prompt-stash */
-import { useComposerCamera } from "./ComposerCamera";
 
 const MEDIA_MENU_ACTIONS: MenuAction[] = [
   { id: "camera", title: msg("Take Photo"), image: "camera" },
   { id: "photos", title: msg("Photo Library"), image: "photo" },
 ];
 const FILES_MENU_ACTION: MenuAction = { id: "files", title: msg("Choose Files"), image: "folder" };
+const SECRET_MENU_ACTION: MenuAction = { id: "secret", title: msg("Add Secret"), image: "lock" };
 
 export function ComposerAttachmentButton(props: {
   readonly disabled?: boolean;
@@ -29,6 +30,8 @@ export function ComposerAttachmentButton(props: {
   readonly children?: ReactNode;
   readonly onPickMedia: (source: ComposerMediaSource) => Promise<void>;
   readonly onPickFiles?: () => Promise<void>;
+  /** Present when the environment can keep a key out of chat. */
+  readonly onAddSecret?: () => void;
   /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
   readonly no3yStash?: { readonly draftKey: string; readonly projectTitle: string | null };
   /* fork:end no3y-prompt-stash */
@@ -36,7 +39,7 @@ export function ComposerAttachmentButton(props: {
   const gt = useGT();
   const m = useMessages();
   const { scale } = useAndroidControlSizing();
-  const { camera, takePhoto } = useComposerCamera();
+  const { camera, captureMedia } = useComposerCamera();
   const label = props.children ? gt`Add image` : gt`Add attachment`;
   /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
   const stashMenu = useNo3yStashMenu(props.no3yStash);
@@ -72,13 +75,21 @@ export function ComposerAttachmentButton(props: {
       </Pressable>
     ));
 
-  const actions = props.supportsFiles
-    ? [...MEDIA_MENU_ACTIONS, FILES_MENU_ACTION]
-    : MEDIA_MENU_ACTIONS;
+  const actions = [
+    ...MEDIA_MENU_ACTIONS,
+    ...(props.supportsFiles && props.onPickFiles ? [FILES_MENU_ACTION] : []),
+    ...(props.onAddSecret ? [SECRET_MENU_ACTION] : []),
+  ].map((action) => ({
+    ...action,
+    title: m(
+      action.id === "camera" && props.supportsFiles ? msg("Take Photo or Video") : action.title,
+    ),
+  }));
   const pick = (id: string) => {
-    if (id === "camera") void props.onPickMedia({ takePhoto });
+    if (id === "camera") void props.onPickMedia({ captureMedia });
     else if (id === "photos") void props.onPickMedia("library");
     else if (id === "files") void props.onPickFiles?.();
+    else if (id === "secret") props.onAddSecret?.();
   };
   /* fork:begin no3y-prompt-stash — see .fork/customizations.yaml#no3y-prompt-stash */
   if (stashMenu && !props.disabled) {
@@ -117,7 +128,7 @@ export function ComposerAttachmentButton(props: {
         accessible
         accessibilityLabel={label}
         accessibilityRole="button"
-        actions={actions.map((action) => ({ ...action, title: m(action.title) }))}
+        actions={actions}
         onPressAction={({ nativeEvent }) => pick(nativeEvent.event)}
       >
         {button}

@@ -6,17 +6,17 @@
  * implicit fast-mode default, same Ultrathink detection) so the menu's
  * reasoning half reads and writes exactly what the traits picker did.
  */
+import { mSource } from "gt-react";
 import { isReasoningSelect } from "@t3tools/client-runtime/model-traits";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type {
-  ModelSelection,
-  ProviderDriverKind,
-  ProviderInstanceId,
   ProviderOptionDescriptor,
   ProviderOptionSelection,
   ProviderOptionSelections,
-  ScopedThreadRef,
-  ServerProviderModel,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/model";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ServerProviderModel } from "@t3tools/contracts/server";
 import {
   getProviderOptionCurrentValue,
   getProviderOptionDescriptors,
@@ -30,8 +30,8 @@ import {
   type PromptUltrathink,
 } from "../components/chat/TraitsPicker";
 import type { DraftId } from "../composerDraftStore";
+import type { MessageResolver } from "../i18n/messages";
 import { TRAIT_PRESENTATION } from "./traitPresentation";
-import { m } from "../i18n/messages";
 import { getProviderModelCapabilities, keepsUnavailableModelOptions } from "../providerModels";
 
 /** The composer's traits input: the model, its options and where a pick persists. */
@@ -133,7 +133,10 @@ export type TraitToggle = {
 export type ComposerModelTraits = ReturnType<typeof resolveComposerModelTraits>;
 
 /** Null when the model has nothing to configure or no destination for edited options. */
-export function resolveComposerModelTraits(input: ComposerModelTraitsInput) {
+export function resolveComposerModelTraits(
+  input: ComposerModelTraitsInput,
+  resolve: MessageResolver = mSource,
+) {
   const { provider, model, models, promptUltrathink, includePlanAgent } = input;
   if (
     input.threadRef === undefined &&
@@ -152,7 +155,7 @@ export function resolveComposerModelTraits(input: ComposerModelTraitsInput) {
         includePlanAgent
           ? modelOptions
           : modelOptions?.filter((option) => option.id !== "agent" || option.value !== "plan"),
-        m,
+        resolve,
       )
     : getProviderOptionDescriptors({ caps, selections: modelOptions });
   if (descriptors.length === 0) return null;
@@ -227,7 +230,7 @@ export function resolveComposerModelTraits(input: ComposerModelTraitsInput) {
         ultrathinkPromptControlled,
         labelSeparator: " ",
       },
-      m,
+      resolve,
     ),
   };
 }

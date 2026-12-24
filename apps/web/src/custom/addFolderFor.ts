@@ -3,7 +3,7 @@
     to the sprint instead of opening a draft — see `.fork/customizations.yaml#fork-sprints`. */
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { waitForClone } from "~/lib/addProjectToMachine";

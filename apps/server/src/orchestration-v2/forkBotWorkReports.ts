@@ -4,14 +4,12 @@
  * someone. A turn the owner watched still reaches it, but tells it to stay quiet; one its own wake
  * started waits out a quiet spell first.
  */
+import { CommandId, type EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
-  CommandId,
-  type EnvironmentId,
-  type ScopedThreadRef,
   type ForkLinkedReport,
   type ForkNextStepsOffer,
   type ForkWorkRequestKind,
-  MessageId,
   type OrchestrationV2AppThread,
   type OrchestrationV2ConversationMessage,
   type OrchestrationV2DomainEvent,
@@ -19,10 +17,9 @@ import {
   type OrchestrationV2Run,
   type OrchestrationV2RuntimeRequest,
   type OrchestrationV2ThreadShell,
-  ThreadId,
   isListedThreadLineage,
   isOrchestrationV2WorkActive,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
 import {
   FORK_BOT_WORK_NOTE_PREFIX,
   FORK_BOT_WORK_REPORT_PREFIX,

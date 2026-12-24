@@ -5,8 +5,10 @@
  * PLAN.md through the same hook, with a lens.
  */
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import type { ProjectReadFileResult, ScopedThreadRef } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import type { ProjectReadFileResult } from "@t3tools/contracts/project";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { type ReactNode, useContext, useState } from "react";
 
 import ChatMarkdown from "~/components/ChatMarkdown";

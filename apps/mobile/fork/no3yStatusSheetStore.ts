@@ -1,6 +1,7 @@
 /** Per-thread status sheet store (`.fork/customizations.yaml#no3y-mobile-redesign`). */
 import type { PendingBackgroundWorkItem } from "@t3tools/client-runtime/state/thread-execution";
-import type { OrchestrationV2Subagent, ScopedThreadRef } from "@t3tools/contracts";
+import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useSyncExternalStore } from "react";
 
 import type { FloatingStatusAction } from "../src/features/threads/floating-working-status";

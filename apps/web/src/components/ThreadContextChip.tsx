@@ -1,27 +1,39 @@
+import { useAtomValue } from "@effect/atom-react";
+import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import type { ThreadContextRecord, ProjectId } from "@t3tools/contracts";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadContextRecord } from "@t3tools/contracts/composerContext";
 import { Link, useNavigate } from "@tanstack/react-router";
-/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
-import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
-/* fork:end fork-sprints */
 import { MessagesSquareIcon } from "lucide-react";
 import { useGT } from "gt-react";
 
+import { useClientSettings } from "~/hooks/useSettings";
+import { useProjectIconFallbacks } from "~/state/projects";
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { resolveThreadOpenRoute } from "~/lib/sideChatPane";
 import { textDirection } from "~/textDirection";
 import { buildThreadRouteParams } from "~/threadRoutes";
-import { useProject, useThreadShell } from "~/state/entities";
+import { readThreadShell, useProject } from "~/state/entities";
 import { orchestrationEnvironment } from "~/state/orchestration";
 import { useEnvironmentQuery } from "~/state/query";
+import { environmentThreadShells } from "~/state/threads";
 import { ContextChip, ContextChipLabel } from "./ContextChip";
 import { ProjectFavicon } from "./ProjectFavicon";
-/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
-/* fork:end fork-thread-machine */
 import { ThreadChipHoverCard } from "./ThreadChipHoverCard";
 import { ThreadHoverCardPopup } from "./ThreadHoverCard";
 import { Tooltip, TooltipTrigger } from "./ui/tooltip";
+/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
+import { useForkThreadHost } from "~/custom/threadLaunchCards/forkThreadHost";
+/* fork:end fork-sprints */
+/* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
+import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
+/* fork:end fork-thread-machine */
+
+const selectShellTitle = (shell: EnvironmentThreadShell | null) =>
+  shell === null ? null : shell.title.trim();
+const selectShellProjectId = (shell: EnvironmentThreadShell | null) =>
+  shell === null ? null : shell.projectId;
 
 export function ThreadContextChip(props: {
   record: Pick<ThreadContextRecord, "environmentId" | "threadId" | "title">;
@@ -37,10 +49,12 @@ export function ThreadContextChip(props: {
   /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
   const machine = useThreadMachine(environmentId);
   /* fork:end fork-thread-machine */
-
-  const shell = useThreadShell({ environmentId, threadId });
+  const threadRef = { environmentId, threadId };
+  const shellAtom = environmentThreadShells.quietThreadShellAtom(threadRef);
+  const shellTitle = useAtomValue(shellAtom, selectShellTitle);
+  const shellProjectId = useAtomValue(shellAtom, selectShellProjectId);
   const lookup = useEnvironmentQuery(
-    shell === null && props.projectId === undefined
+    shellTitle === null && props.projectId === undefined
       ? orchestrationEnvironment.threadLinkMetadata({
           environmentId,
           input: { threadIds: [threadId] },
@@ -48,9 +62,11 @@ export function ThreadContextChip(props: {
       : null,
   );
   const metadata = lookup.data?.[threadId];
-  const projectId = shell?.projectId ?? props.projectId ?? metadata?.projectId;
+  const projectId = shellProjectId ?? props.projectId ?? metadata?.projectId;
   const project = useProject(projectId ? scopeProjectRef(environmentId, projectId) : null);
-  const title = shell?.title?.trim() || metadata?.title.trim() || props.record.title;
+  const groupingSettings = useClientSettings(selectProjectGroupingSettings);
+  const iconFallbacks = useProjectIconFallbacks(project, groupingSettings);
+  const title = shellTitle || metadata?.title.trim() || props.record.title;
   const navigate = useNavigate();
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
   // The host of the conversation the chip is written in (a sprint), when it has one.
@@ -83,6 +99,7 @@ export function ThreadContextChip(props: {
                     return;
                   }
                   /* fork:end fork-sprints */
+                  const shell = readThreadShell(threadRef);
                   if (shell?.lineage.sideChat !== true || event.button !== 0) return;
                   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                   // A side chat opens as a tab beside its parent, not as its own page.
@@ -90,7 +107,7 @@ export function ThreadContextChip(props: {
                   void navigate({
                     to: "/$environmentId/$threadId",
                     params: buildThreadRouteParams(
-                      resolveThreadOpenRoute({ environmentId, threadId }, shell, view !== window),
+                      resolveThreadOpenRoute(threadRef, shell, view !== window),
                     ),
                   });
                 }}
@@ -107,7 +124,11 @@ export function ThreadContextChip(props: {
             {/* fork:begin no3y-subagent-link-chip — see .fork/customizations.yaml#no3y-subagent-link-chip */}
             {project && props.shape !== "link" ? (
               /* fork:end no3y-subagent-link-chip */
-              <ProjectFavicon project={project} className="size-[1em] self-center" />
+              <ProjectFavicon
+                project={project}
+                fallbackProjects={iconFallbacks}
+                className="size-[1em] self-center"
+              />
             ) : (
               <MessagesSquareIcon />
             )}
@@ -120,12 +141,13 @@ export function ThreadContextChip(props: {
       />
       <ThreadHoverCardPopup side="top">
         <ThreadChipHoverCard
+          threadRef={threadRef}
           title={title}
           /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
           machine={<ThreadMachineLabel machine={machine} mode="wrap" />}
           /* fork:end fork-thread-machine */
           project={project}
-          shell={shell}
+          iconFallbacks={iconFallbacks}
           unreadable={props.unreadable === true}
         />
       </ThreadHoverCardPopup>

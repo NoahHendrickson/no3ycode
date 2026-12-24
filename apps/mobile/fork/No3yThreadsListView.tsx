@@ -11,7 +11,7 @@ import {
   threadSearchMatchKey,
   type EnvironmentThreadSearchMatch,
 } from "@t3tools/client-runtime/state/thread-search";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import {
@@ -36,16 +36,16 @@ import {
 import { useWorkspaceTabs } from "../src/features/layout/workspace/WorkspaceTabsContext";
 import { useSearchScrollRestoration } from "../src/features/layout/workspace/useSearchScrollRestoration";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
-import { ThreadListV2ShowMoreRow } from "../src/features/threads/thread-list-v2-items";
+import { ThreadListShowMoreRow } from "../src/features/threads/thread-list-items";
 import { useThreadRowProviderInstanceResolver } from "../src/features/threads/thread-provider-instance";
 import { THREAD_LIST_ROW_LAYOUT } from "../src/features/threads/threadListAnimations";
 import {
-  THREAD_LIST_V2_SETTLED_INITIAL_COUNT,
-  THREAD_LIST_V2_SETTLED_PAGE_COUNT,
-} from "../src/features/threads/threadListV2";
+  THREAD_LIST_SETTLED_INITIAL_COUNT,
+  THREAD_LIST_SETTLED_PAGE_COUNT,
+} from "@t3tools/client-runtime/state/thread-list";
 import type { ThreadMoveDestination } from "../src/features/threads/threadOrder";
 import { requestThreadMessageJump } from "../src/features/threads/threadMessageJump";
-import { useThreadListV2ShelfPreferences } from "../src/features/threads/use-thread-list-v2-shelf-preferences";
+import { useThreadListShelfPreferences } from "../src/features/threads/use-thread-list-shelf-preferences";
 import { useSidebarRowThreadKey } from "../src/features/threads/useSidebarRowThreadKey";
 import { useOpenThreadPullRequests } from "../src/features/threads/use-open-thread-pull-requests";
 import { useFabScroll } from "../src/features/home/FabScrollContext";
@@ -148,7 +148,7 @@ export function No3yThreadsListView(props: {
   readonly providersByEnvironmentId: ReadonlyMap<EnvironmentId, ReadonlyArray<ThreadListProvider>>;
   readonly machineByEnvironmentId: ReadonlyMap<
     EnvironmentId,
-    import("@t3tools/contracts").EnvironmentMachineKind
+    import("@t3tools/contracts/environment").EnvironmentMachineKind
   >;
   readonly settlementEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly snoozeEnvironmentIds: ReadonlySet<EnvironmentId>;
@@ -228,17 +228,15 @@ export function No3yThreadsListView(props: {
   const listRef = useRef<LegendListRef>(null);
   const [initialScrollOffset] = useState(() => workspace?.getScrollOffset("threads") ?? 0);
 
-  const [settledVisibleCount, setSettledVisibleCount] = useState(
-    THREAD_LIST_V2_SETTLED_INITIAL_COUNT,
-  );
+  const [settledVisibleCount, setSettledVisibleCount] = useState(THREAD_LIST_SETTLED_INITIAL_COUNT);
   const settledResetKey = `${props.selectedEnvironmentId ?? "all"}:${props.selectedProjectKey ?? "all"}:${props.statusFilter}:${props.searchQuery.trim()}`;
   const [lastSettledResetKey, setLastSettledResetKey] = useState(settledResetKey);
   if (lastSettledResetKey !== settledResetKey) {
     setLastSettledResetKey(settledResetKey);
-    setSettledVisibleCount(THREAD_LIST_V2_SETTLED_INITIAL_COUNT);
+    setSettledVisibleCount(THREAD_LIST_SETTLED_INITIAL_COUNT);
   }
   const showMoreSettled = () =>
-    setSettledVisibleCount((count) => count + THREAD_LIST_V2_SETTLED_PAGE_COUNT);
+    setSettledVisibleCount((count) => count + THREAD_LIST_SETTLED_PAGE_COUNT);
 
   const {
     loaded: shelfPreferencesLoaded,
@@ -246,7 +244,7 @@ export function No3yThreadsListView(props: {
     snoozedShelfExpanded,
     toggleSettledShelf,
     toggleSnoozedShelf,
-  } = useThreadListV2ShelfPreferences();
+  } = useThreadListShelfPreferences();
 
   /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
   const projectsGrid = useNo3yProjectsGrid();
@@ -647,7 +645,7 @@ export function No3yThreadsListView(props: {
                 ListHeaderComponentStyle={{ zIndex: 1 }}
                 ListFooterComponent={
                   settledShelfExpanded && hiddenSettledCount > 0 ? (
-                    <ThreadListV2ShowMoreRow
+                    <ThreadListShowMoreRow
                       hiddenCount={hiddenSettledCount}
                       {...(olderSettledShelf.loading
                         ? { state: "loading" as const }

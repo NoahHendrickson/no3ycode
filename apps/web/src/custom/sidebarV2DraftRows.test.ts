@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 
 import type { DraftSessionState } from "../composerDraftStore";
@@ -147,7 +148,6 @@ describe("sidebarDraftRowCapabilities", () => {
       canSnooze: false,
       canPin: false,
       canRename: false,
-      canReceiveFileDrop: false,
       showDiscard: true,
     });
     expect(sidebarDraftRowCapabilities(false)).toEqual({
@@ -155,7 +155,6 @@ describe("sidebarDraftRowCapabilities", () => {
       canSnooze: true,
       canPin: true,
       canRename: true,
-      canReceiveFileDrop: true,
       showDiscard: false,
     });
   });

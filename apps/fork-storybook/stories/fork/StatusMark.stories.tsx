@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ProviderDriverKind } from "@t3tools/contracts";
+import { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 
 import { ForkProviderMarkOr } from "~/custom/icons/ModelPickerProviderGlyph";
 import { type SidebarV2CardStatusKind, sidebarV2CardTopStatus } from "~/custom/sidebarV2CardStatus";
@@ -23,6 +23,7 @@ const KINDS: Record<SidebarV2CardStatusKind, true> = {
   working: true,
   waiting: true,
   approval: true,
+  action: true,
   input: true,
   request: true,
   limited: true,

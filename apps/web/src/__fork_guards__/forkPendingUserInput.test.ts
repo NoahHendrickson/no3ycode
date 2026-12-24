@@ -103,7 +103,7 @@ describe("fork guard: fork-pending-user-input", () => {
     expect(primaryActions).toContain('data-fork-pending-user-input-action="advance"');
     expect(chatComposer).not.toContain("onPreviousPendingQuestion=");
     expect(override).toContain("onPrevious: () => void;");
-    expect(override).toContain("onClick={onPrevious}");
+    expect(override).toContain("moveQuestion(event, onPrevious)");
     const begin = primaryActions.match(/fork:begin fork-pending-user-input/gu) ?? [];
     const end = primaryActions.match(/fork:end fork-pending-user-input/gu) ?? [];
     expect(begin.length).toBeGreaterThan(0);

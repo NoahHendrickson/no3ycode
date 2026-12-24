@@ -1,4 +1,6 @@
-import type { ModelSelection, ProviderInstanceId, RuntimeMode } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { createModelSelection } from "@t3tools/shared/model";
 import { T, useGT, useMessages } from "gt-react";
 import { type ComponentProps, memo, use, useId, useRef } from "react";
@@ -6,27 +8,27 @@ import { type ComponentProps, memo, use, useId, useRef } from "react";
 import {
   Menu,
   MenuPopup,
+  MenuTrigger,
   MenuRadioGroup,
   MenuRadioItem,
   MenuRadioItemIndicator,
-  MenuTrigger,
 } from "../ui/menu";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { ComposerControlIcon } from "./ComposerControl";
 import { focusRequestedPermission, useComposerMenuProps } from "./composerEventScope";
-import { ComposerPrimaryActions } from "./ComposerPrimaryActions";
+import { ComposerPrimaryActions, type ComposerStopHandle } from "./ComposerPrimaryActions";
 import { resolveModelPickerSelectedModel } from "./ModelPickerContent";
 import { ProviderModelPicker } from "./ProviderModelPicker";
 import { resolveRuntimeModeOption } from "./runtimeModeConfig";
 import { useComposerMenuState } from "./useComposerMenuState";
-/* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
-import { ComposerControlIcon } from "./ComposerControl";
-import { ComposerRuntimeModeTrigger } from "../../custom/ComposerShell";
-import { FullAccessShieldIcon } from "../../custom/icons/ShieldOffFilledIcon";
-/* fork:end fork-composer-shell */
 import {
   RuntimeModeLimitsTargetContext,
   useProviderRuntimeModeLimits,
 } from "../../state/runtimeModeLimits";
+/* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
+import { ComposerRuntimeModeTrigger } from "../../custom/ComposerShell";
+import { FullAccessShieldIcon } from "../../custom/icons/ShieldOffFilledIcon";
+/* fork:end fork-composer-shell */
 
 export type RuntimeModeOption = ReturnType<typeof resolveRuntimeModeOption>;
 export const ComposerFooterModeControls = memo(function ComposerFooterModeControls(props: {
@@ -216,6 +218,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
      Previous lives in the question card, so upstream's onPreviousPendingQuestion is gone. */
   /* fork:end fork-pending-user-input */
   onInterrupt: () => void;
+  stopRef: React.Ref<ComposerStopHandle | null>;
   compactBeforeSendTokens: number | null;
   hideCompactToggle: boolean;
   keepFullHistory: boolean;
@@ -250,6 +253,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
         forkDictation={props.forkDictation ?? null}
         /* fork:end fork-local-dictation */
         onInterrupt={props.onInterrupt}
+        stopRef={props.stopRef}
         compactBeforeSendTokens={props.compactBeforeSendTokens}
         hideCompactToggle={props.hideCompactToggle}
         keepFullHistory={props.keepFullHistory}

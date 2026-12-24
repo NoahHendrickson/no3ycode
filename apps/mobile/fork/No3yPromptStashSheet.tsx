@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import * as Dialog from "../src/components/ui/Dialog";
-import { relativeTime } from "../src/lib/time";
+import { RelativeTime } from "../src/components/RelativeTime";
 import { uuidv4 } from "../src/lib/uuid";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { getComposerDraftSnapshot, setComposerDraftText } from "../src/state/use-composer-drafts";
@@ -167,7 +167,6 @@ function StashRow(props: {
 }) {
   const { entry, palette } = props;
   const swipeable = useRef<SwipeableMethods | null>(null);
-  const meta = [entry.projectTitle, relativeTime(entry.createdAt)].filter(Boolean).join(" · ");
   return (
     <ReanimatedSwipeable
       ref={swipeable}
@@ -221,11 +220,10 @@ function StashRow(props: {
         >
           {stashedPromptTitle(entry.text)}
         </Text>
-        {meta ? (
-          <Text numberOfLines={1} style={{ fontSize: 13, color: palette.metaInk }}>
-            {meta}
-          </Text>
-        ) : null}
+        <Text numberOfLines={1} style={{ fontSize: 13, color: palette.metaInk }}>
+          {entry.projectTitle ? `${entry.projectTitle} · ` : null}
+          <RelativeTime timestamp={entry.createdAt} />
+        </Text>
       </Pressable>
     </ReanimatedSwipeable>
   );

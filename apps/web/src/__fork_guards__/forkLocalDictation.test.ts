@@ -135,7 +135,7 @@ describe("fork local dictation", () => {
     // The meter undoes upstream's level easing so bars drop the moment speech
     // stops; its constants must match the worklet's, or the bars misread.
     const worklet = read("../speech/pcmWorklet.ts");
-    expect(worklet).toContain("this.levelSamples >= sampleRate / 20");
+    expect(worklet).toContain("this.levelSamples >= this.levelInterval");
     expect(worklet).toContain("target > this.level ? 0.075 : 0.2");
     expect(control).toContain("const RISE_DECAY = Math.exp(-1 / 20 / 0.075);");
     expect(control).toContain("const FALL_DECAY = Math.exp(-1 / 20 / 0.2);");

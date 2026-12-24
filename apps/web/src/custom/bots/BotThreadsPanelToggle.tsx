@@ -6,7 +6,7 @@ import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { use } from "react";
 import { useGT } from "gt-react";
 import { SprintSplitSelection } from "../threadLaunchCards/forkThreadHost";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { MessagesSquareIcon, UsersIcon } from "../icons/lucide-hugeicons";
 
 import { Toggle } from "~/components/ui/toggle";

@@ -3,7 +3,7 @@
  * whose PRs merge one after another read as one checklist, and several PRs ready at once as one
  * card that merges them in order, instead of a row and a card per thread. Shared by web and iOS.
  */
-import type { ThreadPullRequestLink } from "@t3tools/contracts";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 
 import { threadOwnedPullRequests } from "./forkOwnedPullRequests.ts";
 import { threadPullRequestStage } from "./forkThreadRowLiveState.ts";

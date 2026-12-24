@@ -4,7 +4,7 @@
  */
 import { commandProgramName } from "@t3tools/client-runtime/work-log/command-label";
 import { liveThoughtLine } from "@t3tools/client-runtime/work-log/presentation";
-import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts";
+import type { OrchestrationV2ThreadProjection } from "@t3tools/contracts/orchestrationV2";
 
 import { forkStatusThought } from "../forkWorkingRowLast";
 

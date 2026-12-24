@@ -3,7 +3,7 @@ import { type ComponentProps, type ReactNode, useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useArgs } from "storybook/preview-api";
 
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 
 import { ForkPreviewLayersToggle } from "~/custom/designMode/ForkPreviewLayersToggle";
 import { useDesignModeStore } from "~/custom/designMode/designModeStore";

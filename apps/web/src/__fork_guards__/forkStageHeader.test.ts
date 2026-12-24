@@ -42,7 +42,7 @@ describe("fork guard: fork-stage-header", () => {
   it("leads back to the parent from beside the title", () => {
     expect(chatView).toMatch(/const headerParentThreadLink =[\s\S]*?useStageHeaderParent\(/u);
     expect(chatHeader).toContain(
-      "<StageHeaderBackButton parent={parentThreadLink} onOpen={onOpenThread} />",
+      "<StageHeaderBackButton parent={parentThreadLink} onOpen={onOpenOrigin} />",
     );
     expect(chatHeader.indexOf("<StageHeaderBackButton")).toBeLessThan(
       chatHeader.indexOf("<WorkspaceBreadcrumb\n"),

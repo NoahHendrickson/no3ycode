@@ -88,6 +88,7 @@ function boxOf(row: MessagesTimelineRow, host: ForkThreadHost | null): Box {
     case "worktree-setup":
     case "attempt-fold":
     case "html-render":
+    case "home-widget":
     case "mcp-app":
     case "viewed-images":
       return { spacing: "other", top: 0, bottom: 8 };

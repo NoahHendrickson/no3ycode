@@ -4,6 +4,7 @@ import Animated, {
   FadeIn,
   type LayoutAnimationFunction,
   ReduceMotion,
+  useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
   useSharedValue,
@@ -11,12 +12,6 @@ import Animated, {
 } from "react-native-reanimated";
 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-import type { RuntimeMode } from "@t3tools/contracts";
-
-import { No3yComposerStyleProvider } from "../../fork/No3yComposerStyle";
-import { No3yGlassLayer } from "../../fork/No3yGlass";
-/* fork:end no3y-mobile-redesign */
 
 import { useAdaptiveWorkspaceLayout } from "../features/layout/AdaptiveWorkspaceLayout";
 import { useSidebarWorkspaceTabs } from "../features/layout/workspace/useSystemWorkspaceTabBar";
@@ -31,6 +26,11 @@ import type { ScaledTextRole } from "../features/settings/appearance/useScaledTe
 import { MOBILE_TYPOGRAPHY } from "../lib/typography";
 import { useUniwindTheme } from "../lib/useUniwindTheme";
 import { GlassSurface } from "./ui/GlassSurface";
+/* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import { No3yComposerStyleProvider } from "../../fork/No3yComposerStyle";
+import { No3yGlassLayer } from "../../fork/No3yGlass";
+/* fork:end no3y-mobile-redesign */
 
 const COLLAPSED_EDITOR_DEFAULT_INSET = 6;
 // iOS puts line-height slack above glyphs. DM Sans's lowercase midline is
@@ -91,15 +91,27 @@ export function useCompactComposerEditor(
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   const expandedRowHeight = height + expandedBottom;
   /* fork:end no3y-mobile-redesign */
-  const expansion = useDerivedValue(() => {
-    const target = isExpanded ? 1 : 0;
-    return animate
-      ? withTiming(target, {
-          duration: COMPOSER_TRANSITION_DURATION_MS,
-          reduceMotion: ReduceMotion.System,
-        })
-      : target;
-  });
+  const target = isExpanded ? 1 : 0;
+  const expansion = useSharedValue(target);
+  const expansionTarget = useSharedValue(target);
+  // Only a new target moves the editor. A send blurs it mid-collapse, and stopping to snap there
+  // would drop the composer, and the feed resting on it, in one frame.
+  useAnimatedReaction(
+    () => target,
+    (next) => {
+      if (next === expansionTarget.get()) return;
+      expansionTarget.set(next);
+      expansion.set(
+        animate
+          ? withTiming(next, {
+              duration: COMPOSER_TRANSITION_DURATION_MS,
+              reduceMotion: ReduceMotion.System,
+            })
+          : next,
+      );
+    },
+    [target, animate],
+  );
   const editorStyle = useAnimatedStyle(() => {
     const compactInsets = compactEditorInsets({
       slotX: editorX.value,
@@ -125,11 +137,13 @@ export function useCompactComposerEditor(
       /* fork:end no3y-mobile-redesign */
     };
   });
-  const containerStyle = useAnimatedStyle(() => ({
-    height: compactRowHeight + (expandedRowHeight - compactRowHeight) * expansion.value,
-  }));
+  const rowHeight = useDerivedValue(
+    () => compactRowHeight + (expandedRowHeight - compactRowHeight) * expansion.value,
+  );
+  const containerStyle = useAnimatedStyle(() => ({ height: rowHeight.value }));
   return {
     isExpanded,
+    rowHeight,
     containerStyle,
     // The expanded toolbar takes the row the text is leaving; reveal it once the text has lifted.
     // An entering animation hides it from its first frame, which a shared-value opacity cannot.

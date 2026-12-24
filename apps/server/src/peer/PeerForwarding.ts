@@ -1,27 +1,16 @@
-/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
-import { CommandId, ThreadId } from "@t3tools/contracts";
-import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
-import * as FileSystem from "effect/FileSystem";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
-  forkBotActingShell,
-  forkBotWorkOwnerId,
-  setForkProjectMembership,
-  withForkBotCrewRules,
-} from "../orchestration-v2/forkBotWork.ts";
-/* fork:end fork-linked-work */
-import {
-  type EnvironmentId,
   OrchestratorMcpFailure,
-  type OrchestratorMcpEnvironmentLinksResult,
   OrchestratorMcpThreadInterruptInput,
   OrchestratorMcpThreadInterruptResult,
   OrchestratorMcpThreadReadInput,
   OrchestratorMcpThreadReadResult,
   OrchestratorMcpThreadWaitInput,
   OrchestratorMcpThreadWaitResult,
-  type PeerLinkError,
-  RuntimeMode,
-} from "@t3tools/contracts";
+  type OrchestratorMcpEnvironmentLinksResult,
+} from "@t3tools/contracts/orchestratorMcp";
+import type { PeerLinkError } from "@t3tools/contracts/peerLink";
+import { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as DateTime from "effect/DateTime";
@@ -45,6 +34,17 @@ import {
 import * as ThreadManagement from "../orchestration-v2/ThreadManagementService.ts";
 import * as PeerLinks from "./PeerLinks.ts";
 import * as PeerMcpClient from "./PeerMcpClient.ts";
+/* fork:begin fork-linked-work — see .fork/customizations.yaml#fork-linked-work */
+import { CommandId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
+import * as FileSystem from "effect/FileSystem";
+import {
+  forkBotActingShell,
+  forkBotWorkOwnerId,
+  setForkProjectMembership,
+  withForkBotCrewRules,
+} from "../orchestration-v2/forkBotWork.ts";
+/* fork:end fork-linked-work */
 
 type Scope = McpInvocationContext.McpInvocationScope;
 
@@ -84,6 +84,7 @@ export class PeerForwarding extends Context.Service<
       scope: Scope,
       environmentId: EnvironmentId,
       input: OrchestratorMcpThreadWaitInput,
+      questionCursor?: string,
     ) => Effect.Effect<OrchestratorMcpThreadWaitResult, OrchestratorMcpFailure>;
     /** The environments this one links to, as an agent sees them. */
     readonly links: (
@@ -186,6 +187,7 @@ const make = Effect.gen(function* () {
     success: Schema.Top,
     environmentId: EnvironmentId,
     params: unknown,
+    questionCursor?: string,
   ) {
     const { caller, limits } = yield* forwardingCaller(scope);
     const encoded = (yield* Schema.encodeUnknownEffect(parameters as Schema.Encoder<unknown>)(
@@ -255,6 +257,7 @@ const make = Effect.gen(function* () {
       /* fork:end fork-linked-work */
       environmentId,
       tool: toolName,
+      questionCursor,
       arguments: args,
       limits,
       ...(sender === undefined ? {} : { sender }),
@@ -309,7 +312,12 @@ const make = Effect.gen(function* () {
       input,
     );
 
-  const waitForThread: PeerForwarding["Service"]["waitForThread"] = (scope, environmentId, input) =>
+  const waitForThread: PeerForwarding["Service"]["waitForThread"] = (
+    scope,
+    environmentId,
+    input,
+    questionCursor,
+  ) =>
     forward<OrchestratorMcpThreadWaitResult>(
       scope,
       "t3_thread_wait",
@@ -323,6 +331,7 @@ const make = Effect.gen(function* () {
           Math.max(1, input.timeoutMs ?? DEFAULT_WAIT_TIMEOUT_MS),
         ),
       },
+      questionCursor,
     );
 
   // While a policy turns links off, agents start nothing over them. Tasks already running there

@@ -7,7 +7,10 @@
 import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
 import Layers01Icon from "@hugeicons/core-free-icons/Layers01Icon";
 import type { PullRequestListLine } from "@t3tools/client-runtime/thread-pull-requests";
-import type { PullRequestChecksState, PullRequestReviewDecision } from "@t3tools/contracts";
+import type {
+  PullRequestChecksState,
+  PullRequestReviewDecision,
+} from "@t3tools/contracts/pullRequest";
 import { select, useGT } from "gt-react-native";
 import type { ReactElement } from "react";
 import { Pressable, ScrollView, View } from "react-native";

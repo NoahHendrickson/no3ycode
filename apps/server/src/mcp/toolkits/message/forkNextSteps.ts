@@ -3,12 +3,9 @@
  * closes the ones it offered before — see `.fork/customizations.yaml#fork-next-steps`. The call is
  * the offer: the server reads it from the call's input, so nothing is stored or held open here.
  */
-import {
-  ForkNextSteps,
-  isListedThreadLineage,
-  OrchestratorMcpFailure,
-  ThreadId,
-} from "@t3tools/contracts";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ForkNextSteps, isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
+import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import { forkBotWorkOwner, isForkBotThread } from "@t3tools/shared/forkBotTags";
 import {
   closesForkOffer,
@@ -17,7 +14,8 @@ import {
 } from "@t3tools/shared/forkNextSteps";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { McpSchema, Tool } from "effect/ai";
+import * as McpSchema from "effect/ai/McpSchema";
+import * as Tool from "effect/ai/Tool";
 
 import * as ThreadManagementService from "../../../orchestration-v2/ThreadManagementService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";

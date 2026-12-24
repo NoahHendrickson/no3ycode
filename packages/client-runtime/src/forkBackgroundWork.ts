@@ -5,7 +5,7 @@
  * raw command, so a command is read through the shell reader and never shown as written. Shared by
  * the Mac and iOS (forkThreadRowLiveState).
  */
-import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts";
+import type { OrchestrationV2PendingBackgroundTask } from "@t3tools/contracts/orchestrationV2";
 
 import { formatSubagentDisplayTitle } from "./state/subagentDisplay.ts";
 import { presentPendingBackgroundWork } from "./state/threadExecution.ts";

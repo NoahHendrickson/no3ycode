@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CheckpointRef, MessageId, RunId } from "@t3tools/contracts";
+import { CheckpointRef, MessageId, RunId } from "@t3tools/contracts/baseSchemas";
 
 import { ForkTurnDiffStat } from "~/custom/ForkTurnDiffStat";
 

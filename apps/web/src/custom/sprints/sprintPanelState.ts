@@ -3,7 +3,7 @@
  * tab is kept per sprint for the session, so leaving and coming back keeps it.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { HistoryState } from "@tanstack/react-router";
 import { create } from "zustand";
 

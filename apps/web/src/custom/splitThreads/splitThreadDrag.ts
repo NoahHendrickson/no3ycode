@@ -12,12 +12,12 @@
  * nothing: the pointer handler only records where the pointer is.
  */
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { msg } from "gt-react";
 import { useLayoutEffect, type PointerEvent as ReactPointerEvent } from "react";
 import { create } from "zustand";
 
-import { m } from "~/i18n/messages";
+import type { MessageResolver } from "~/i18n/messages";
 
 import { CHAT_FRAME_SELECTOR, ROOM_MS, createSplitDropRoom, roomWidth } from "./splitDropRoom";
 import type { SplitDropRoom } from "./splitDropRoom";
@@ -74,6 +74,7 @@ interface SplitDropChat extends SplitDropPlace {
   /** The thread each side shows; a chat on its own is on both. */
   readonly left: string;
   readonly right: string;
+  readonly messages: MessageResolver;
 }
 
 const dropLists = new Map<string, SplitDropList>();
@@ -119,7 +120,7 @@ interface CardTarget {
 interface ChatTarget {
   readonly kind: "chat";
   readonly plan: SplitDropPlan;
-  readonly place: SplitDropPlace;
+  readonly place: SplitDropChat;
   readonly side: SplitSide;
 }
 
@@ -274,7 +275,7 @@ function moveHalfLeft(row: HTMLElement, partner: HTMLElement): () => void {
   };
 }
 
-function hintFor({ plan, side }: ChatTarget): string {
+function hintFor({ plan, side, place: { messages: m } }: ChatTarget): string {
   if (plan.replaces) return m(msg("Open here"));
   return side === "left" ? m(msg("Open on the left")) : m(msg("Open on the right"));
 }

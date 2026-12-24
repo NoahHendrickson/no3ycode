@@ -3,13 +3,13 @@
  * `.fork/customizations.yaml#fork-lead-clears-cards`: the lead's and its threads' open next steps,
  * and its threads' questions. Approvals are never read here, so a lead can't touch one.
  */
-import {
-  type ForkNextStepsOffer,
-  type OrchestrationV2RuntimeRequest,
-  type OrchestrationV2ThreadShell,
-  type ThreadId,
-  type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+import type {
+  ForkNextStepsOffer,
+  OrchestrationV2RuntimeRequest,
+  OrchestrationV2ThreadShell,
+} from "@t3tools/contracts/orchestrationV2";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { isForkProjectLead } from "@t3tools/shared/forkBotTags";
 import { forkCardHidesAt, forkCardKey } from "@t3tools/shared/forkCardExpiry";
 import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";

@@ -31,6 +31,7 @@ export function PanelTabCloseButton({
         /* fork:end fork-touch-affordances */
       )}
       aria-label={label}
+      onPointerDown={(event) => event.stopPropagation()}
       onClick={onClick}
     >
       <span

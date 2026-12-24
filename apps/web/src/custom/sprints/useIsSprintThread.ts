@@ -1,5 +1,5 @@
 /** Whether a thread is a sprint — see `.fork/customizations.yaml#fork-sprints`. */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { useQuietThreadShell } from "~/state/entities";
 

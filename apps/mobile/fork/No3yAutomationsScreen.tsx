@@ -13,13 +13,9 @@ import {
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import {
-  AuthOrchestrationOperateScope,
-  scheduledTaskThreadMode,
-  type EnvironmentId,
-  type ProjectId,
-  type ScheduledTask,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { scheduledTaskThreadMode, type ScheduledTask } from "@t3tools/contracts/scheduledTask";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import type {
   EnvironmentProject,
   EnvironmentThreadShell,
@@ -44,7 +40,7 @@ import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWo
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import type { SettingsTarget } from "../src/features/settings/settings-environment-filter";
 import { useThreadListNow } from "../src/features/threads/use-thread-list-now";
-import { relativeTime } from "../src/lib/time";
+import { RelativeTime } from "../src/components/RelativeTime";
 import { useProjects } from "../src/state/entities";
 import { useEnvironmentQuery } from "../src/state/query";
 import { serverEnvironment } from "../src/state/server";
@@ -587,7 +583,7 @@ function RunRow(props: {
             color: palette.faintInk,
           }}
         >
-          {relativeTime(resolveThreadActivityTimestamp(thread) ?? thread.createdAt)}
+          <RelativeTime timestamp={resolveThreadActivityTimestamp(thread) ?? thread.createdAt} />
         </Text>
       </Pressable>
     </Menu>

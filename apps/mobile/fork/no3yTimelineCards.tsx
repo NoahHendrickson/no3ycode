@@ -13,17 +13,13 @@ import {
   forkPlacesKey,
   forkThreadRowItems,
 } from "@t3tools/client-runtime/fork-timeline-cards";
-import type {
-  EnvironmentId,
-  ForkNextStepsOffer,
-  RunId,
-  ScopedThreadRef,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { createContext, type ReactNode, use } from "react";
 import type { SharedValue } from "react-native-reanimated";
 
-import type { ThreadFeedRow } from "../src/features/threads/pending-thread-feed";
+import type { GroupedThreadFeedRow } from "../src/features/threads/pending-thread-feed";
 import { appAtomRegistry } from "../src/state/atom-registry";
 import { ThreadPrDemandProvider } from "../src/state/thread-pr-demand";
 import { environmentThreadShells } from "../src/state/threads";
@@ -57,14 +53,12 @@ interface FeedPlaces {
   readonly key: string;
 }
 
-const placesByFeed = new WeakMap<ReadonlyArray<ThreadFeedRow>, FeedPlaces>();
+const placesByFeed = new WeakMap<ReadonlyArray<GroupedThreadFeedRow>, FeedPlaces>();
 
 /** Every launched thread's row, every question and approval, and every settled turn's last reply in
-    the feed, as forkPlacesKey's one string. `lastReplyIds` are the turns' last replies, which the
-    feed works out before its folds. */
+    the feed, as forkPlacesKey's one string. */
 export function no3yPlacesKey(
-  feed: ReadonlyArray<ThreadFeedRow>,
-  lastReplyIds: ReadonlySet<string>,
+  feed: ReadonlyArray<GroupedThreadFeedRow>,
   unsettledRunId: RunId | null,
 ): string {
   const cached = placesByFeed.get(feed);
@@ -101,7 +95,7 @@ export function no3yPlacesKey(
           entry.message.runId !== unsettledRunId &&
           !entry.message.streaming &&
           (entry.message.text.trim() !== "" || (entry.message.attachments?.length ?? 0) > 0) &&
-          lastReplyIds.has(entry.message.id)
+          entry.terminalAssistant
             ? entry.message.runId
             : null,
       };

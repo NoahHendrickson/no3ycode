@@ -9,7 +9,7 @@ import CornerDownLeftIcon from "@hugeicons/core-free-icons/CornerDownLeftIcon";
 import PlayIcon from "@hugeicons/core-free-icons/PlayIcon";
 import StopIcon from "@hugeicons/core-free-icons/StopIcon";
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
-import type { RuntimeMode } from "@t3tools/contracts";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { createContext, use, type ReactNode } from "react";
 import { Pressable, View, type PressableProps } from "react-native";
 

@@ -6,7 +6,8 @@
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import type { RuntimeRequestId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { RuntimeRequestId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { type ComponentType, createContext, type ReactNode, use } from "react";
 
 import type { ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
