@@ -1,6 +1,6 @@
 /**
  * Live status line — see `.fork/customizations.yaml#fork-working-row-last`.
- * The working row moves to the end. The live row folds into it iff it is the turn's
+ * The working row moves to the end, above only the threads the turn started. The live row folds into it iff it is the turn's
  * tail, so the tail is one line; a live row with a reply after it stays in place above
  * a plain Thinking line. A failed tool's grouped `thinking` row folds too, like any live row.
  */
@@ -36,6 +36,19 @@ export const isForkLiveRow = (row: MessagesTimelineRow): row is ForkLiveRow =>
 // Upstream follows the live group with its open details and thumbnails; those stay in place.
 export const isForkGroupDetail = (row: MessagesTimelineRow) =>
   (row.kind === "work" && row.isExpandedToolGroup) || row.kind === "viewed-images";
+
+/** The running turn's launched threads, which trail the status line. */
+export const isForkLiveLaunchRow = (
+  row: MessagesTimelineRow,
+): row is Extract<MessagesTimelineRow, { kind: "fork-thread-launch" }> & { live: true } =>
+  row.kind === "fork-thread-launch" && row.live === true;
+
+/** Where the rows down to the status line end; only the live launch row can follow. An index, so
+    row motion can read it on every streamed update without copying the rows. */
+export function forkStatusLineEnd(rows: ReadonlyArray<MessagesTimelineRow>): number {
+  const last = rows.at(-1);
+  return last !== undefined && isForkLiveLaunchRow(last) ? rows.length - 1 : rows.length;
+}
 
 // Upstream keeps the latest tool as the active live row after it succeeds; out of
 // the status line it would still read "Running". Only an end status settles it:
@@ -105,7 +118,11 @@ export function forkLiveStatusRows(
   const cache = lineYields ? foldedWhileYielding : folded;
   const cached = cache.get(rows);
   if (cached) return cached;
-  const result = fold(rows, lineYields);
+  const end = forkStatusLineEnd(rows);
+  const result =
+    end < rows.length
+      ? [...fold(rows.slice(0, end), lineYields), ...rows.slice(end)]
+      : fold(rows, lineYields);
   cache.set(rows, result);
   return result;
 }
