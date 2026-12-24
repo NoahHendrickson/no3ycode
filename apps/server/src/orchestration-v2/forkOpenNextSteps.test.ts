@@ -17,6 +17,7 @@ import {
   RunId,
   RuntimeRequestId,
   ThreadId,
+  type ThreadPullRequestLink,
   TurnItemId,
 } from "@t3tools/contracts";
 import { forkOfferDismissedTag, forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
@@ -70,7 +71,11 @@ const offeringThread = Effect.fnUntraced(function* (
     threadId,
     occurredAt: at(seconds),
   });
-  const thread = (settledAt: DateTime.Utc | null, tags: ReadonlyArray<string> = [tag]) =>
+  const thread = (
+    settledAt: DateTime.Utc | null,
+    tags: ReadonlyArray<string> = [tag],
+    pullRequests: ReadonlyArray<ThreadPullRequestLink> = [],
+  ) =>
     store.apply({
       type: events === 0 ? "thread.created" : "thread.metadata-updated",
       ...event(0),
@@ -90,6 +95,7 @@ const offeringThread = Effect.fnUntraced(function* (
         lineage: { parentThreadId: null, relationshipToParent: null, rootThreadId: threadId },
         forkedFrom: null,
         tags,
+        pullRequests,
         createdAt: start,
         updatedAt: start,
         archivedAt: null,
@@ -562,13 +568,37 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
         [work.threadId, undefined],
       );
       yield* work.turn(3, "completed");
+      // Its own open PR, then two it only links to.
+      const link = (number: number, source: "created" | "agent", state: "open" | "merged") => ({
+        host: "github.com",
+        repository: "acme/app",
+        number,
+        url: `https://github.com/acme/app/pull/${number}`,
+        source,
+        linkedAt: DateTime.formatIso(work.at(0)),
+        snapshot: {
+          state,
+          title: `PR ${number}`,
+          headBranch: `pr-${number}`,
+          baseBranch: "main",
+          isDraft: false,
+          updatedAt: null,
+          syncedAt: DateTime.formatIso(work.at(0)),
+        },
+        stack: null,
+      });
+      yield* work.thread(null, undefined, [
+        link(1, "created", "open"),
+        link(2, "agent", "merged"),
+        link(3, "agent", "merged"),
+      ]);
       const own = (yield* cards).filter(({ thread }) => thread.id === lead.threadId);
       const { title } = (yield* lead.store.getThreadShell(work.threadId))!;
       assert.deepEqual(
         own.map(({ about, facts }) => [about, facts]),
         [
           [undefined, []],
-          [title, ["its thread has worked since"]],
+          [title, ["PR #1 open", "its thread has worked since"]],
         ],
       );
     }),
@@ -590,12 +620,18 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
       });
       const live = yield* asks("live", "user_input", "live");
       const later = yield* asks("later", "user_input", "message");
-      yield* asks("form", "user_input", "live", ProviderDriverKind.make("opencode"));
+      const form = yield* asks("form", "user_input", "live", ProviderDriverKind.make("opencode"));
       yield* asks("command", "command", "live");
       // An approval on the same thread doesn't hide its question.
       yield* ask(later.threadId, "behind", "command", "live");
       yield* asks("permission", "permission", "live");
-      const questions = (yield* cards).filter(({ kind }) => kind === "question");
+      const listed = (yield* cards).filter(({ kind }) => kind === "question");
+      // The lead can bring a form back, never clear it.
+      const kept = listed.find(({ id }) => id === form.requestId);
+      assert.ok(kept);
+      const refused = yield* clear(lead.threadId, { key: kept.key, because: "Outdated." });
+      assert.include(refused, "not cleared");
+      const questions = listed.filter((card) => card !== kept);
       assert.deepEqual(questions.map(({ id }) => id).toSorted(), [later.requestId, live.requestId]);
 
       const because = "The owner dropped the colors.";

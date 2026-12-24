@@ -80,6 +80,7 @@ const clearCard = Effect.fn("mcp.forkClearWaitingCard")(function* (
     yield* assertTargetWithinLimits(caller.limits, card.thread);
     yield* assertSameLink(caller, card.thread);
   }
+  if (card.showOnly === true) return "not cleared. Only an answer closes this question.";
   if (card.kind === "question") {
     yield* threads
       .dispatch({

@@ -12,7 +12,6 @@ import type { ForkMergeCardThread } from "./forkMergeCards.ts";
 import {
   type ForkMergeWindow,
   forkNeedsYouOpenLine,
-  forkOffersMergeOf,
   forkReplySteps,
   type ForkRowThread,
   forkThreadRowItems,
@@ -368,19 +367,5 @@ describe("needs-you placement", () => {
       ["ready", []],
     ]);
     expect(forkReplySteps(now, second.offer.runId, [second.offer])).toBe(second.offer);
-  });
-
-  it("tells when a line's steps already offer to merge its PR", () => {
-    const merges = (...labels: string[]) => {
-      const { needsYou } = placeForkTimelineCards([
-        waiting(thread("a", 0, 1), { askList: 0 }),
-        waiting(thread("b", 0, 51), { ready: true, offers: [leadOffer("o", 1, ...labels)] }),
-      ]);
-      return forkOffersMergeOf(needsYou!.lines[1]!);
-    };
-    expect(merges("Hold it", "Merge the benchmark fix now")).toBe(true);
-    expect(merges("Merge PR #51")).toBe(true);
-    expect(merges("Merge PR #52 first")).toBe(false);
-    expect(merges("Hold the merge")).toBe(false);
   });
 });

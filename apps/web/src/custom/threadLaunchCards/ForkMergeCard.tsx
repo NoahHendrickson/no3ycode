@@ -84,8 +84,8 @@ export function MergeCardLine(props: {
   readonly stacked?: boolean;
   /** Its caret there, when next steps open under it. */
   readonly toggle?: ReactNode;
-  /** Those stand open and offer the merge, so the line doesn't. */
-  readonly mergeInSteps?: boolean;
+  /** Those stand open in place of its own Merge PR. */
+  readonly stepsOpen?: boolean;
 }) {
   const { threadRef, pr, stage } = props.line;
   const thread = useQuietThreadShell(threadRef);
@@ -118,7 +118,7 @@ export function MergeCardLine(props: {
       title={thread?.title ?? `#${pr.number}`}
       stage={forkMergeStageLabel(stage)}
       action={
-        offersMerge && props.mergeInSteps !== true ? (
+        offersMerge && props.stepsOpen !== true ? (
           <ForkMergeRequestChip
             request={forkMergeRequestOf(props.line)}
             projectId={projectId}

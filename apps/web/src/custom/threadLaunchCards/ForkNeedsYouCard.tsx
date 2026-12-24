@@ -8,7 +8,6 @@ import {
   type ForkNeedsYouCardLine,
   forkNeedsYouLineKey,
   forkNeedsYouOpenLine,
-  forkOffersMergeOf,
   type ForkThreadOffer,
   type PlacedForkNeedsYouCard,
 } from "@t3tools/client-runtime/fork-timeline-cards";
@@ -63,7 +62,7 @@ export function ForkNeedsYouCard(props: {
                 line={line}
                 now={false}
                 offersMerge={linesMerge}
-                mergeInSteps={open && forkOffersMergeOf(line)}
+                stepsOpen={open}
                 hostRef={props.hostRef}
                 stacked
                 toggle={

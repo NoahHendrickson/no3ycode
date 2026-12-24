@@ -9,7 +9,6 @@ import {
   type ForkNeedsYouCardLine,
   forkNeedsYouLineKey,
   forkNeedsYouOpenLine,
-  forkOffersMergeOf,
   type ForkThreadOffer,
   type PlacedForkNeedsYouCard,
 } from "@t3tools/client-runtime/fork-timeline-cards";
@@ -221,7 +220,7 @@ function ReadyLineItem(
         now={false}
         stacked
         offersMerge={props.offersMerge}
-        mergeInSteps={open && forkOffersMergeOf(line)}
+        stepsOpen={open}
         toggle={
           line.offers.length === 0 ? null : (
             <LineCaret

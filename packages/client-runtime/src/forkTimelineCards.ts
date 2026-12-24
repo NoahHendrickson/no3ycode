@@ -181,20 +181,6 @@ export function forkNeedsYouOpenLine(
   return first === undefined ? null : forkNeedsYouLineKey(first);
 }
 
-/** Whether a line's next steps already offer to merge its PR, so its own Merge PR would repeat them. */
-export function forkOffersMergeOf(line: ForkNeedsYouCardLine): boolean {
-  if (line.kind !== "ready") return false;
-  return line.offers.some(({ offer }) =>
-    offer.steps.some(({ label, button }) => {
-      if (!/^merge\b/iu.test(label) && !/^merge\b/iu.test(button)) return false;
-      const named = Array.from(label.matchAll(/(?:#|\bPRs? |\bpull request )(\d+)/giu), (match) =>
-        Number(match[1]),
-      );
-      return named.length === 0 || named.includes(line.pr.number);
-    }),
-  );
-}
-
 /** Plain data, compared by value, as PlacedForkMergeCard is. */
 export interface PlacedForkNeedsYouCard {
   readonly kind: "needs-you";
@@ -266,7 +252,7 @@ function placeHeldCards(
   }
   const lines = needsYou.lines.map((line): ForkNeedsYouCardLine => {
     const thread = inStack.get(scopedThreadKey(line.threadRef));
-    // Steps go once picked or dismissed; new ones wait for the hold to end.
+    // Steps go once picked, dismissed or hidden; new ones wait for the hold to end.
     const offers = line.offers.filter(({ offer }) =>
       thread?.offers.some((open) => open.offer.id === offer.id),
     );
@@ -509,10 +495,11 @@ export function forkReplySteps(
   if (runId == null) return null;
   if (needsYou?.anchor.kind === "reply" && needsYou.anchor.runId === runId) return needsYou;
   const offer = offers.find((candidate) => candidate.runId === runId);
+  if (offer === undefined) return null;
   const held = needsYou?.lines.some((line) =>
-    line.offers.some((nested) => nested.offer.id === offer?.id),
+    line.offers.some((nested) => nested.offer.id === offer.id),
   );
-  return offer === undefined || held === true ? null : offer;
+  return held === true ? null : offer;
 }
 
 /** What a row list draws: a merge or "needs you" card, the list's one merge strip, a thread's own
@@ -630,7 +617,7 @@ export function createForkTimelineCardAtoms(
       const leadOffers =
         host === null || hostShell === null
           ? []
-          : forkOffersShown(get, leadTags, hostShell, held?.atMs).map((offer) => ({
+          : forkOffersShown(get, leadTags, hostShell).map((offer) => ({
               threadRef: host,
               offer,
               list: replies.get(offer.runId) ?? null,
@@ -671,7 +658,7 @@ export function createForkTimelineCardAtoms(
                   : [
                       ...leadOffers.filter(({ offer }) => offer.about === shell.id),
                       // Its latest alone, as under its row.
-                      ...forkOffersShown(get, leadTags, shell, held?.atMs)
+                      ...forkOffersShown(get, leadTags, shell)
                         .slice(0, 1)
                         .map((offer) => ({ threadRef: place.ref, offer, list: null })),
                     ],

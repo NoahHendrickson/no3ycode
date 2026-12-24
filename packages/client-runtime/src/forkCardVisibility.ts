@@ -48,10 +48,9 @@ export function forkOffersShown(
   get: Get,
   leadTags: ReadonlyArray<string> | null,
   thread: EnvironmentThreadShell,
-  heldAtMs: number | null = null,
 ): ReadonlyArray<ForkNextStepsOffer> {
   return forkOffersOnShell(thread.source).filter((offer) =>
-    forkCardShown(get, leadTags, { id: offer.id, since: offer.offeredAt ?? null }, heldAtMs),
+    forkCardShown(get, leadTags, { id: offer.id, since: offer.offeredAt ?? null }),
   );
 }
 

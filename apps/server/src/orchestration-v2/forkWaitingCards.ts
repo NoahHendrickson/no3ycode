@@ -38,6 +38,8 @@ export interface ForkWaitingCard {
   readonly facts: ReadonlyArray<string>;
   /** A question a turn is paused on, so the turn is told when it is cleared. */
   readonly waitingTurn?: boolean;
+  /** A question the lead can bring back but not clear (canWithdrawQuestion). */
+  readonly showOnly?: boolean;
   /** Too old for the lead's chat (forkCardHidesAt), though still open. */
   readonly hidden: boolean;
 }
@@ -77,7 +79,7 @@ export function withdrawnQuestionText(because: string): string {
 const NAMED_PULL_REQUESTS = /(?:#|\bPRs? |\bpull request )(\d+)/giu;
 
 /** The state of the pull requests a card is about: those its steps name, wherever in the project
-    they are linked, and its thread's latest two. A number two repositories share says nothing. */
+    they are linked, and its thread's own latest two, not ones it linked for reference. A number two repositories share says nothing. */
 function pullRequestFacts(
   steps: ForkNextStepsOffer["steps"],
   subject: OrchestrationV2ThreadShell | undefined,
@@ -85,6 +87,9 @@ function pullRequestFacts(
 ): ReadonlyArray<string> {
   const about = new Map(
     readable(subject)
+      .filter(
+        ({ source, snapshot }) => source !== "agent" || snapshot?.headBranch === subject?.branch,
+      )
       .slice(-2)
       .map((link) => [link.url, link]),
   );
@@ -164,7 +169,8 @@ export const readForkWaitingCards = Effect.fn("readForkWaitingCards")(function* 
       ["runtimeRequests"],
       { runtimeRequestStatuses: ["pending"] },
     );
-    for (const request of runtimeRequests.filter(canWithdrawQuestion)) {
+    for (const request of runtimeRequests.filter(({ kind }) => kind === "user_input")) {
+      const showOnly = !canWithdrawQuestion(request);
       const { item } = yield* projections.getRuntimeResponseContext(thread.id, request.id);
       const questions = item?.type === "user_input_request" ? item.questions : [];
       cards.push(
@@ -175,7 +181,11 @@ export const readForkWaitingCards = Effect.fn("readForkWaitingCards")(function* 
           since: DateTime.formatIso(request.createdAt),
           asks: questions.map((question) => question.question).join(" "),
           picks: questions.flatMap((question) => question.options.map((option) => option.label)),
-          facts: factsOf(thread, DateTime.formatIso(request.createdAt)),
+          facts: [
+            ...factsOf(thread, DateTime.formatIso(request.createdAt)),
+            ...(showOnly ? ["only an answer closes it"] : []),
+          ],
+          showOnly,
           waitingTurn: request.responseCapability.type === "live",
         }),
       );

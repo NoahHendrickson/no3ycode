@@ -181,7 +181,7 @@ describe("a project lead's chat", () => {
       const project = chat({
         asks: request("question", "user_input", 0),
         approves: request("approval", "command", 1),
-        later: request("later", "user_input", 2),
+        later: { ...request("later", "user_input", 2), ...offer("theirs", 0) },
       });
       const ids = [
         ["asks", "question", "question"],
@@ -207,9 +207,14 @@ describe("a project lead's chat", () => {
       const held = project.live(project.cards.questionShownAtom(lead, question, hold.atMs));
       const free = project.live(project.cards.questionShownAtom(lead, question, null));
       const heldStack = project.live(project.timeline.cardsAtom(places, hold));
+      const steps = () =>
+        heldStack().needsYou?.lines.flatMap(({ offers }) => offers.map((held) => held.offer.id));
+      expect(steps()).toEqual(["theirs"]);
       vi.advanceTimersByTime(HOUR);
       expect([held(), free()]).toEqual([true, false]);
       expect(lines(heldStack)).toEqual(["asks", "approves", "later"]);
+      // Only the questions wait for the owner's answer.
+      expect(steps()).toEqual([]);
       expect(lines(stack)).toEqual(["approves", "later"]);
     }),
   );

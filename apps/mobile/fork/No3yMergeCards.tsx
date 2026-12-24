@@ -217,8 +217,8 @@ export function MergeLine(props: {
   readonly offersMerge: boolean;
   /** Its caret in the "needs you" card, when next steps open under it. */
   readonly toggle?: ReactNode;
-  /** Those stand open and offer the merge, so the line doesn't. */
-  readonly mergeInSteps?: boolean;
+  /** Those stand open in place of its own Merge PR. */
+  readonly stepsOpen?: boolean;
   readonly palette: FlatGlassPalette;
 }) {
   const { line, palette } = props;
@@ -288,7 +288,7 @@ export function MergeLine(props: {
         </Text>
       </Pressable>
       {props.stacked === true ? chip : null}
-      {offers === true && props.mergeInSteps !== true ? (
+      {offers === true && props.stepsOpen !== true ? (
         <MergeButton
           requests={[forkMergeRequestOf(line)]}
           projectId={thread?.projectId ?? null}

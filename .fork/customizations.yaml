@@ -8984,10 +8984,10 @@
     part of that two needs you thing that you can like expand or collapse"). A thread's own offer
     is about it; a lead names the thread in the call's `about`. The card then stands at the reply
     that offers them when that is the latest of its places, so the steps never end up further up
-    the chat than the reply, and the first line with steps stands open. While open steps offer to
-    merge the line's PR, its own Merge PR gives way to them (forkOffersMergeOf). An offer that names
-    no thread, or one with no line there, keeps its card under the reply. ProjectionStore's inline_work_output marks the call, so the server
-    finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
+    the chat than the reply, and the first line with steps stands open. While they are open the
+    line's own Merge PR gives way to them. An offer that names no thread, or one with no line
+    there, keeps its card under the reply. ProjectionStore's inline_work_output marks the call, so
+    the server finds it without the turn's other tool calls. OpenCode 2 nests tool calls in its Code Mode, so
     its adapter lifts the offer out, as it does send_to_user.
     The phone draws the same two cards (No3yNextSteps), in the Mac's narrow layout; its risky step
     asks in a native alert. Its chip is a pill in the row above the composer (No3yWaiting).
@@ -9089,7 +9089,8 @@
     turn waiting on it gets why in place of the answer. Where none waits, the thread isn't told, as
     with the owner's Dismiss: a message would start a turn there. The tool tells the lead so, and to
     write to the thread if it has work left. A live question of another provider than Claude or
-    Codex is left out, since it can be a form that would take the words as its value.
+    Codex can be a form that would take the words as its value, so the lead can bring it back but
+    not clear it.
     The first of an answer and a clear wins. Clients needed no change: they draw cards from the
     thread's shell and requests.
   tier: 3
