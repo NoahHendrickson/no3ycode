@@ -10,7 +10,7 @@
  *
  * ## The 20px edge
  *
- * A card's prompt, its repo line, and a project header's folder mark all start
+ * A card's prompt, its repo line, and a project header's mark box all start
  * at the same x. The card reaches it through its own inline padding and the
  * header through its label button's — the same 12px, on top of the list's 8:
  *
@@ -102,8 +102,8 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
   /** The project header's label button's inline padding — the same 12 as
       `cardPad`, which is the whole invariant. */
   headerPad: "px-3",
-  /** The header's folder/chevron box: the design's 16px glyph, no box of its
-      own beyond that. */
+  /** The header's tile/folder/chevron box: the design's 16px glyph, no box of
+      its own beyond that. */
   headerMarkBox: "size-4",
   /** Header mark to label. */
   headerGap: "gap-1.5",
@@ -150,6 +150,7 @@ export const SIDEBAR_V2_CARD_ALIGNMENT_PX = {
   statusBoxWidth: 12,
   statusBoxHeight: 14,
   headerPad: 12,
+  /** Also a folder tile's height. The tile is 20 wide, so it overhangs the box by 2 a side. */
   headerMarkBox: 16,
   headerGap: 6,
   listGap: 2,
@@ -178,7 +179,7 @@ export function sidebarV2PromptEdge(): number {
   return px.listPad + px.cardPad;
 }
 
-/** Where a project header's folder mark starts, measured from the panel's
+/** Where a project header's mark box starts, measured from the panel's
     edge. Equal to `sidebarV2PromptEdge()` — that equality is the invariant. */
 export function sidebarV2HeaderMarkEdge(): number {
   const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;

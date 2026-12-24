@@ -995,8 +995,9 @@
     title gap, the status box, the list gap and the project header's padding,
     box, gap and margins all live there with the arithmetic that ties them
     together. One invariant justifies the module — a card's prompt and a
-    project header's folder mark start at the same 20px, reached through two
-    different paddings — and the guard asserts that equality rather than the
+    project header's mark box start at the same 20px, reached through two
+    different paddings (a folder's 20px-wide tile overhangs that 16px box by 2
+    a side) — and the guard asserts that equality rather than the
     class strings, so retuning one side without the other fails instead of
     silently drifting. sidebarV2CardHeight() is the drawn 54, and it is what
     the row's contain-intrinsic-size hint reads.
@@ -1288,7 +1289,7 @@
     project and skips the picker.
 
     The header is the design's 32px row (Figma 364:11442, 368:21364): a ghost
-    label button — 16px folder mark, Regular name 1px under the Sidebar font size, muted foreground,
+    label button — the folder's tile (16px tall, centred on a 16px box), Regular name 1px under the Sidebar font size, muted foreground,
     lifting to foreground on hover, 12px inline padding that lands the mark on
     the cards' 20px prompt edge — then a 28px three-dot that opens the
     project's menu and a 28px plus, both on the trailing axis. The menu offers
@@ -1351,9 +1352,12 @@
     presentational li and the label is the heading.
 
     Groups collapse from the header row. Hovering anywhere on the row swaps the
-    folder mark for a chevron; clicking the mark or the label toggles. At rest
-    the mark is FolderOpen when expanded (Figma 113:3718 Frame 48) and
-    FolderClosed when collapsed (Figma 151:6742). Collapse is an absolutely-
+    mark for a chevron; clicking the mark or the label toggles. At rest the mark
+    is the folder's tile (owner, 2026-12-23: "instead of using a folder icon, we
+    should use the project tile that we have"), folderHeaderTile from
+    fork-sidebar-profiles, open or closed alike. No folder and Unknown folder
+    have no tile and keep the old mark: FolderOpen when expanded (Figma
+    113:3718 Frame 48), FolderClosed when collapsed (Figma 151:6742). Collapse is an absolutely-
     positioned hit layer behind the row; the new-thread plus paints above it
     (z-10) so its clicks start a thread instead of toggling — a flex-1
     collapse sibling was eating them. Row-hover still swaps the mark when the

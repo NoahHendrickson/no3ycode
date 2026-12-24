@@ -15,12 +15,13 @@ import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { folderProjects } from "../folderIcons/folderProjects";
 import { ChevronUpIcon, FolderIcon, MoreHorizontalIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SidebarChromeGroup } from "../SidebarChromeButton";
-import { sidebarV2SectionLead } from "../sidebarV2CardAlignment";
+import { SIDEBAR_V2_CARD_ALIGNMENT_PX, sidebarV2SectionLead } from "../sidebarV2CardAlignment";
 import { SprintTileMark } from "../sprints/SprintTile";
 import {
   FOLDER_TILE_GAP,
   FOLDER_TILES,
   folderTileColumns,
+  hasFolderTile,
   orderFolderTiles,
   visibleFolderTiles,
 } from "./folderTiles.logic";
@@ -134,7 +135,7 @@ function BareFolderIcon(props: { readonly folder: SidebarProjectSnapshot; readon
   );
 }
 
-function FolderMark(props: {
+function AutomaticFolderMark(props: {
   readonly folder: SidebarProjectSnapshot;
   readonly projects: ReadonlyArray<EnvironmentThreadShell>;
   readonly size: number;
@@ -145,6 +146,36 @@ function FolderMark(props: {
   ) : (
     <SprintTileMark tile={drawn.tile} monogram={drawn.monogram} size={props.size} />
   );
+}
+
+/** The folder's tile, `size` px tall. */
+function FolderMark(props: {
+  readonly folder: SidebarProjectSnapshot;
+  /** The folder's own, as `folderProjects` lists them. */
+  readonly projects: ReadonlyArray<EnvironmentThreadShell>;
+  readonly size: number;
+}) {
+  // A picked emoji, symbol or letters is not artwork, so no tile is made from it.
+  return props.folder.projectIcon == null ? (
+    <AutomaticFolderMark {...props} />
+  ) : (
+    <BareFolderIcon folder={props.folder} size={props.size} />
+  );
+}
+
+/** The tile heading a folder's group in the grouped list. Null, not a component drawing nothing,
+    when it has none, so the header can draw its folder icon instead. */
+export function folderHeaderTile(
+  folder: SidebarProjectSnapshot | null,
+  projectsIn: ReturnType<typeof folderProjects>,
+): ReactNode {
+  return folder !== null && hasFolderTile(folder) ? (
+    <FolderMark
+      folder={folder}
+      projects={projectsIn(folder.memberProjects)}
+      size={SIDEBAR_V2_CARD_ALIGNMENT_PX.headerMarkBox}
+    />
+  ) : null;
 }
 
 function FolderTile(props: {
@@ -159,14 +190,7 @@ function FolderTile(props: {
     <FolderTileView
       name={folder.displayName}
       size={props.size}
-      mark={
-        // A picked emoji, symbol or letters is not artwork, so no tile is made from it.
-        folder.projectIcon == null ? (
-          <FolderMark folder={folder} projects={props.projects} size={mark} />
-        ) : (
-          <BareFolderIcon folder={folder} size={mark} />
-        )
-      }
+      mark={<FolderMark folder={folder} projects={props.projects} size={mark} />}
       onClick={() => props.onStart(folder.projectKey)}
     />
   );

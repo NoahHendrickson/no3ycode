@@ -3,11 +3,12 @@
  * `.fork/customizations.yaml#sidebar-v2-project-grouping`.
  *
  * Three controls on one 32px row (Figma 364:11442, 368:21364): a label
- * button — folder mark, project name — that toggles the group, a 32px
+ * button — the folder's tile, project name — that toggles the group, a 32px
  * three-dot that opens the project's menu (settle every active thread in
  * it, or open its settings), and a 32px plus that starts a thread in it. The label button's hover fill is the row's own collapse
- * affordance: hovering it swaps the folder mark for a chevron, and the mark
- * is FolderOpen when expanded and FolderClosed when collapsed at rest.
+ * affordance: hovering it swaps the tile for a chevron. A header with no
+ * tile (No folder, or Unknown folder) draws FolderOpen when expanded
+ * and FolderClosed when collapsed instead.
  * Collapse is an absolutely-positioned hit layer behind the row content,
  * stopping short of the trailing buttons' columns, so they keep their own
  * clicks — a flex-1 collapse button beside the plus was eating them.
@@ -89,6 +90,8 @@ export const SIDEBAR_V2_PROJECT_HEADER_SORTING_STRATEGY: SortingStrategy = () =>
 
 export function SidebarV2ProjectGroupHeader(props: {
   readonly label: string | null;
+  /** The folder's tile, from `folderHeaderTile`, which sizes it to the mark box. */
+  readonly tile?: ReactNode;
   /** The section's project key — the sortable id under manual sort. */
   readonly projectKey: string;
   /** True under manual project sort with headers on screen: the header
@@ -191,30 +194,36 @@ export function SidebarV2ProjectGroupHeader(props: {
               "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-sidebar",
             )}
           />
-          {/* Open folder when expanded, closed when collapsed; chevron on hover
-              either way. Stacked in one 16px box so the swap does not shift the
-              label. pointer-events none so clicks fall through to the collapse
-              layer. */}
+          {/* The tile, or an open or closed folder without one; chevron on hover
+              either way. Stacked in one 16px box, which the wider tile overhangs
+              evenly, so neither shifts the label. pointer-events none so clicks
+              fall through to the collapse layer. */}
           <span
             className={cn(
               "pointer-events-none relative z-1 flex shrink-0 items-center justify-center text-muted-foreground group-hover/collapse:text-sidebar-foreground",
               SIDEBAR_V2_CARD_ALIGNMENT.headerMarkBox,
             )}
           >
-            <FolderOpenIcon
-              aria-hidden
-              className={cn(
-                "size-4",
-                props.collapsed ? "invisible" : "group-hover/collapse:invisible",
-              )}
-            />
-            <FolderClosedIcon
-              aria-hidden
-              className={cn(
-                "absolute size-4",
-                props.collapsed ? "group-hover/collapse:invisible" : "invisible",
-              )}
-            />
+            {props.tile ? (
+              <span className="flex shrink-0 group-hover/collapse:invisible">{props.tile}</span>
+            ) : (
+              <>
+                <FolderOpenIcon
+                  aria-hidden
+                  className={cn(
+                    "size-4",
+                    props.collapsed ? "invisible" : "group-hover/collapse:invisible",
+                  )}
+                />
+                <FolderClosedIcon
+                  aria-hidden
+                  className={cn(
+                    "absolute size-4",
+                    props.collapsed ? "group-hover/collapse:invisible" : "invisible",
+                  )}
+                />
+              </>
+            )}
             <ChevronDownIcon
               aria-hidden
               className={cn(
