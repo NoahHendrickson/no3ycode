@@ -8,7 +8,10 @@ import { useId, type ComponentProps, type ReactNode, type Ref } from "react";
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
 import { cn } from "~/lib/utils";
 
-export function ForkQuestionCard(props: {
+export function ForkQuestionCard({
+  ref,
+  ...props
+}: {
   readonly ref?: Ref<HTMLDivElement>;
   readonly dir?: ComponentProps<"div">["dir"];
   /** The question box's contents; a long one scrolls in place and unbroken words wrap. */
@@ -32,7 +35,7 @@ export function ForkQuestionCard(props: {
   const hasOptions = props.options !== undefined && props.options !== null;
   return (
     <div
-      ref={props.ref}
+      ref={ref}
       data-fork-pending-user-input="true"
       data-pending-user-input-options={props.optionKeyCount || undefined}
       dir={props.dir}

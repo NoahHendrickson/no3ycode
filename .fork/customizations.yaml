@@ -235,6 +235,8 @@
     - apps/web/src/components/files/FilePreviewPanel.browser.test.tsx
     - apps/server/src/provider/Drivers/AntigravityDriver.test.ts
     - apps/server/src/provider/Drivers/AntigravityRuntimeHealth.test.ts
+    # Fenced: ps output over Node's 1 MB default, as a sync's test command makes it, skipped pruning.
+    - apps/server/src/device/deviceToolMaintenance.raw.cjs
     - apps/server/src/orchestration-v2/Adapters/ClaudeAgentSdkQueryRunner.test.ts
   verify:
     - apps/web/src/__fork_guards__/forkCommitChecks.test.ts

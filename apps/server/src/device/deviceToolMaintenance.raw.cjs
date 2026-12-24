@@ -99,6 +99,10 @@ function pruneTools(root, specs, flat) {
         : require("node:child_process").spawnSync("ps", ["-ax", "-o", "command="], {
             encoding: "utf8",
             timeout: 10000,
+            /* fork:begin fork-commit-checks — see .fork/customizations.yaml#fork-commit-checks */
+            // Long command lines can pass the 1 MB default, which would skip the cleanup.
+            maxBuffer: 16 * 1024 * 1024,
+            /* fork:end fork-commit-checks */
           });
     if (scan.status !== 0 || !scan.stdout) return;
     for (const [name, required] of specs) {
