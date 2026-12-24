@@ -19,14 +19,23 @@ import { environmentThreadShells } from "../src/state/threads";
 import { flatGlassPalette, NO3Y_FONT } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import type { No3yAnswering } from "./no3yAnsweringHold";
-import { useNo3yGivenAnswers, useNo3yRequestPending } from "./no3yChildRequests";
+import {
+  useNo3yGivenAnswers,
+  useNo3yRequestAskedAt,
+  useNo3yRequestPending,
+} from "./no3yChildRequests";
 import { no3yCardDivider, No3yGlassCard } from "./No3yGlassCard";
 import { CARD_LINE, CARD_PADDING } from "./No3yMergeCards";
 import { No3yNeedsYouCard } from "./No3yNeedsYouCard";
 import { No3yAnsweringArea, No3yThreadRequestBody } from "./No3yThreadRequestBody";
 import { No3yHookRow } from "./No3yThreadParts";
 import type { No3yThreadRequest } from "./no3yThreadRows";
-import { type No3yFeedHost, useNo3yAnswering, useNo3yTimelineCards } from "./no3yTimelineCards";
+import {
+  type No3yFeedHost,
+  useNo3yAnswering,
+  useNo3yQuestionShown,
+  useNo3yTimelineCards,
+} from "./no3yTimelineCards";
 import { NO3Y_TRANSCRIPT_GAP, type No3yRowGap } from "./no3yTranscriptSpacing";
 
 interface RowProps {
@@ -115,7 +124,17 @@ function RequestFrame(props: {
   );
 }
 
-/** The open request, or its answer once the thread no longer waits on it but on another. */
+/** Without a card: the thread's row, unless a launch row here already draws the thread. */
+function NoCard(props: RowProps) {
+  return props.request.launchedHere ? (
+    <View style={{ height: props.room?.empty ?? 0 }} />
+  ) : (
+    <RequestThreadRow {...props} />
+  );
+}
+
+/** The open request, or its answer once the thread no longer waits on it but on another. A question
+    that has left a project lead's chat is still open in its thread. */
 function OpenRequest(
   props: RowProps & {
     readonly host: No3yFeedHost;
@@ -125,7 +144,10 @@ function OpenRequest(
   },
 ) {
   const { host, answering, thread, requestId } = props;
-  if (useNo3yRequestPending(thread, requestId) === false) return <AnsweredRequest {...props} />;
+  const pending = useNo3yRequestPending(thread, requestId);
+  const shown = useNo3yQuestionShown(requestId, useNo3yRequestAskedAt(thread, requestId));
+  if (pending === false) return <AnsweredRequest {...props} />;
+  if (props.request.kind === "question" && !shown) return <NoCard {...props} />;
   return (
     <RequestFrame thread={thread} room={roomStyle(props.room)}>
       <No3yAnsweringArea answering={answering}>
@@ -150,12 +172,8 @@ function AnsweredRequest(
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   const answers = useNo3yGivenAnswers(props.host, thread, request);
-  if (answers === "loading" || (answers === null && request.launchedHere)) {
-    return <View style={{ height: room?.empty ?? 0 }} />;
-  }
-  if (answers === null) {
-    return <RequestThreadRow listId={props.listId} request={request} room={room} />;
-  }
+  if (answers === "loading") return <View style={{ height: room?.empty ?? 0 }} />;
+  if (answers === null) return <NoCard listId={props.listId} request={request} room={room} />;
   return (
     <RequestFrame thread={thread} room={roomStyle(room)}>
       <No3yGlassCard palette={palette}>

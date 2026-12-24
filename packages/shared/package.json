@@ -215,6 +215,7 @@
     "./hostRequest": "./src/hostRequest.ts",
     "./turnFoldReplies": "./src/turnFoldReplies.ts",
     "./forkNextSteps": "./src/forkNextSteps.ts",
+    "./forkCardExpiry": "./src/forkCardExpiry.ts",
     "./forkBotTags": "./src/forkBotTags.ts",
     "./forkCoordinatorGlyph": "./src/forkCoordinatorGlyph.ts",
     "./forkNo3yMark": "./src/forkNo3yMark.ts",

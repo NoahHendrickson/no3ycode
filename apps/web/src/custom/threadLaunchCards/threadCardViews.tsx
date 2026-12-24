@@ -374,6 +374,8 @@ export function ForkMergeCardLineView(props: {
   readonly stage: string;
   /** A ready line's Merge, in place of its stage. */
   readonly action?: ReactNode;
+  /** After either: what opens under the line (ForkNeedsYouToggleView). */
+  readonly toggle?: ReactNode;
   readonly tone: ForkMergeLineTone;
   readonly onOpenThread: () => void;
   /** Muted words before the action, e.g. how long it has waited. */
@@ -402,6 +404,7 @@ export function ForkMergeCardLineView(props: {
       ) : (
         <span className={`shrink-0 text-xs ${MERGE_STAGE_TONE[props.tone]}`}>{props.stage}</span>
       )}
+      {props.toggle == null ? null : <span className="flex shrink-0">{props.toggle}</span>}
     </>
   );
   return (
@@ -501,10 +504,19 @@ export function ForkMergeAllChipView(props: MergeButtonProps) {
   return <MergeButton {...props} label={props.sent ? "Sent to threads" : "Merge all in order"} />;
 }
 
-/** A "needs you" line's caret, which opens the request's card under the line and folds it again
+/** What opens under a "needs you" line: the thread's request, or the next steps about it. */
+type NeedsYouSection = "question" | "approval" | "steps";
+
+const TOGGLE_LABEL: Record<NeedsYouSection, string> = {
+  question: "Answer",
+  approval: "Review",
+  steps: "Next steps",
+};
+
+/** A "needs you" line's caret, which opens its section under the line and folds it again
     (owner, 2026-12-06: "just the caret icon on the right"). */
 export function ForkNeedsYouToggleView(props: {
-  readonly request: "question" | "approval";
+  readonly opens: NeedsYouSection;
   readonly open: boolean;
   readonly onClick: () => void;
 }) {
@@ -512,8 +524,7 @@ export function ForkNeedsYouToggleView(props: {
   return (
     <button
       type="button"
-      // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-      aria-label={props.request === "question" ? "Answer" : "Review"}
+      aria-label={TOGGLE_LABEL[props.opens]}
       aria-expanded={props.open}
       // The size of the question's own Dismiss, so the two line up.
       className="flex size-7 items-center justify-center rounded-sm text-muted-foreground outline-none hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40 focus-visible:text-foreground"
@@ -524,16 +535,16 @@ export function ForkNeedsYouToggleView(props: {
   );
 }
 
-/** The open question or approval under its "needs you" line, filling the line's width. */
-export function ForkNeedsYouRequestView(props: {
-  readonly request: "question" | "approval";
+/** An open section under its "needs you" line, filling the line's width. */
+export function ForkNeedsYouSectionView(props: {
+  readonly section: NeedsYouSection;
   readonly children: ReactNode;
 }) {
   return (
     <li
       // Empty while the thread's request loads.
       className="col-span-full min-w-0 border-t border-border empty:hidden"
-      data-fork-needs-you-request={props.request}
+      data-fork-needs-you-section={props.section}
     >
       {props.children}
     </li>

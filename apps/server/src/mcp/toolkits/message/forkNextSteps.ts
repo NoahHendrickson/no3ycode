@@ -3,6 +3,7 @@
  * closes the ones it offered before — see `.fork/customizations.yaml#fork-next-steps`. The call is
  * the offer: the server reads it from the call's input, so nothing is stored or held open here.
  */
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ForkNextSteps, isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import { forkBotWorkOwner, isForkBotThread } from "@t3tools/shared/forkBotTags";
@@ -25,12 +26,14 @@ import { loadCaller } from "../../threadAccess.ts";
 // It affects only the caller's thread, so read-only sandboxes and plan mode may use it.
 export const ForkOfferNextStepsTool = Tool.make(FORK_OFFER_NEXT_STEPS_TOOL_NAME, {
   description:
-    "Project leads and their threads only. Offer 2-4 next steps as buttons, best first, not in prose. [] only closes. A click, even later, sends you its label: name the subject, under 9 words. Button: 1-2 words. Call it last, then reply without them. Can't finish without an answer? Use your question tool.",
+    "Project leads and their threads only. Offer 2-4 next steps as buttons, best first. [] only closes. A click, even later, sends its label: name the subject, under 9 words. Button: 1-2 words. Call it last, then reply without them. Need an answer to finish? Use your question tool.",
   parameters: Schema.Struct({
     steps: ForkNextSteps,
     close: Schema.Array(Schema.String).annotate({
-      description: "Labels of open steps now answered or outdated; one closes its offer.",
+      description: "Labels of steps now answered or outdated; one closes its offer.",
     }),
+    // Leads' rules explain it (sprintSeedFiles): every agent pays for what is said here.
+    about: Schema.optional(ThreadId),
   }),
   success: Schema.Struct({ message: Schema.String }),
   failure: OrchestratorMcpFailure,

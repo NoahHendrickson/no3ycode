@@ -518,6 +518,10 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
 
   const present = yield* Effect.filter(files, (file) => fs.exists(inRoot(file)));
   const code = present.filter((file) => CODE.test(file));
+  /* fork:begin check-changed-budget — see .fork/customizations.yaml#check-changed-budget */
+  // vp fmt ignores .repos, and an upstream sync's list of them outgrows a command line.
+  const formattable = present.filter((file) => !file.startsWith(".repos/"));
+  /* fork:end check-changed-budget */
   const packages = readWorkspace();
   const { affected, outputs } = decide(files, packages, false);
 
@@ -713,9 +717,11 @@ const checkChanged = Effect.fn("checkChanged")(function* (input: {
 
   const steps: Array<Step<never>> = [
     ...(runPatchCheck ? [{ name: "unused patches", run: checkPatches }] : []),
-    ...(preResults.length === 0 && present.length > 0
-      ? [command("format", ["fmt", "--check", "--no-error-on-unmatched-pattern", ...present])]
+    /* fork:begin check-changed-budget — see .fork/customizations.yaml#check-changed-budget */
+    ...(preResults.length === 0 && formattable.length > 0
+      ? [command("format", ["fmt", "--check", "--no-error-on-unmatched-pattern", ...formattable])]
       : []),
+    /* fork:end check-changed-budget */
     ...(code.length > 0 || affected.length > 0
       ? [
           {

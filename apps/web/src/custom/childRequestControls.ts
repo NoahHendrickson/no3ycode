@@ -107,6 +107,20 @@ export function useChildRequestPending(
   return childRequestPendingOf(status, requestId, child.source.pendingRuntimeRequest?.id ?? null);
 }
 
+/** When the thread's open request `requestId` was asked (ISO), or null while that loads. */
+export function useChildRequestAskedAt(
+  child: Pick<EnvironmentThreadShell, "environmentId" | "id" | "source">,
+  requestId: RuntimeRequestId,
+): string | null {
+  return useAtomValue(
+    childRequestAtoms.requestAskedAtAtom(
+      scopeThreadRef(child.environmentId, child.id),
+      requestId,
+      child.source.pendingRuntimeRequest,
+    ),
+  );
+}
+
 /** The thread's open question `requestId`, or its first, answered from here; null while it has
     none (or it loads). */
 export function useChildQuestion(

@@ -1,4 +1,4 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { EnvironmentId, RunId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -6,6 +6,8 @@ import { scopedThreadKey, scopeThreadRef } from "./environment/scoped.ts";
 import type { ForkMergeCardThread } from "./forkMergeCards.ts";
 import {
   type ForkMergeWindow,
+  forkNeedsYouOpenLine,
+  forkReplySteps,
   type ForkRowThread,
   forkThreadRowItems,
   type ForkTimelineCards,
@@ -187,12 +189,29 @@ describe("forkThreadRowItems", () => {
   });
 });
 
+/** Steps the lead offered in its reply at `list`; null, when that reply is not loaded. */
+const leadOffer = (id: string, list: number | null, ...labels: string[]) => ({
+  threadRef: ref("lead"),
+  offer: {
+    id: TurnItemId.make(id),
+    runId: RunId.make(`run-${id}`),
+    steps: labels.map((label) => ({ label, button: "Go" })),
+  },
+  list,
+});
+
 /** `thread` waiting on the owner: asking (`askList`, its request's report list) or ready. */
 const waiting = (
   base: ReturnType<typeof thread>,
-  wait: { readonly askList?: number; readonly since?: string; readonly ready?: boolean },
+  wait: {
+    readonly askList?: number;
+    readonly since?: string;
+    readonly ready?: boolean;
+    readonly offers?: ReadonlyArray<ReturnType<typeof leadOffer>>;
+  },
 ) => ({
   ...base,
+  offers: wait.offers ?? [],
   readyCard: wait.ready === true ? base.own : null,
   ask:
     wait.askList === undefined
@@ -288,5 +307,76 @@ describe("needs-you placement", () => {
     expect(drawn("list-5", launch("b"))).toEqual([]);
     // Held with nothing stacked, a ready PR does not pull the question into a card.
     expect(placeForkTimelineCards([asking, b!], { needsYou: null }).needsYou).toBeNull();
+  });
+
+  it("holds the steps about its threads, and stands at the reply that offers them", () => {
+    const offer = leadOffer("o1", 4, "Hold PR 2 for a benchmark", "Merge PR 2 now");
+    const cards = placeForkTimelineCards([
+      waiting(thread("a", 0, 1), { askList: 3 }),
+      waiting(thread("b", 2, 2), { ready: true, offers: [offer] }),
+    ]);
+    const lines = cards.needsYou!.lines;
+    expect(lines.map((line) => line.offers.map((held) => held.offer.id))).toEqual([[], ["o1"]]);
+    expect(cards.needsYou?.anchor).toEqual({ kind: "reply", runId: "run-o1" });
+    // That reply draws the card in place of the offer; any other keeps an offer of its own.
+    const other = leadOffer("o2", 5, "Something else").offer;
+    expect(forkReplySteps(cards, offer.offer.runId, [offer.offer])).toEqual({
+      kind: "card",
+      card: cards.needsYou,
+    });
+    expect(forkReplySteps(cards, other.runId, [other, offer.offer])).toEqual({
+      kind: "offer",
+      offer: other,
+    });
+
+    // Steps open first; the owner's pick wins, and folding by hand sticks.
+    expect(forkNeedsYouOpenLine(lines, undefined)).toBe("ready:env:b");
+    expect(forkNeedsYouOpenLine(lines, "ask:env:a")).toBe("ask:env:a");
+    expect(forkNeedsYouOpenLine(lines, "ask:env:answered")).toBe("ready:env:b");
+    expect(forkNeedsYouOpenLine(lines, null)).toBeNull();
+    // A thread's own steps start folded, beside its Merge PR.
+    const own = lines.map((line) => ({
+      ...line,
+      offers: line.offers.map((held) => ({ ...held, threadRef: line.threadRef })),
+    }));
+    expect(forkNeedsYouOpenLine(own, undefined)).toBe("ask:env:a");
+    expect(forkNeedsYouOpenLine(own.slice(1), undefined)).toBeNull();
+
+    // A later row, or a reply that is not loaded, leaves the card where it was; the offer is in it
+    // either way, so its own reply draws none.
+    for (const list of [1, null]) {
+      const held = { ...offer, list };
+      const elsewhere = placeForkTimelineCards([
+        waiting(thread("a", 0, 1), { askList: 3 }),
+        waiting(thread("b", 2, 2), { ready: true, offers: [held] }),
+      ]);
+      expect(elsewhere.needsYou?.anchor.kind).toBe("report");
+      expect(forkReplySteps(elsewhere, offer.offer.runId, [offer.offer])).toBeNull();
+    }
+  });
+
+  it("puts a thread's steps on its ready line when it asks too, and holds them with the card", () => {
+    const [first, second] = [leadOffer("o1", 1, "One"), leadOffer("o2", 6, "Two")];
+    const both = { askList: 0, ready: true };
+    const held = placeForkTimelineCards([waiting(thread("a", 0, 1), { ...both, offers: [first] })]);
+    const offersOf = (cards: ForkTimelineCards) =>
+      cards.needsYou?.lines.map(({ kind, offers }) => [kind, offers.map((held) => held.offer.id)]);
+    expect(offersOf(held)).toEqual([
+      ["ask", []],
+      ["ready", ["o1"]],
+    ]);
+    // While the owner answers, a new offer waits outside the card and a picked one leaves it.
+    const now = placeForkTimelineCards(
+      [waiting(thread("a", 0, 1), { ...both, offers: [second] })],
+      held,
+    );
+    expect(offersOf(now)).toEqual([
+      ["ask", []],
+      ["ready", []],
+    ]);
+    expect(forkReplySteps(now, second.offer.runId, [second.offer])).toEqual({
+      kind: "offer",
+      offer: second.offer,
+    });
   });
 });

@@ -1,8 +1,8 @@
 /**
  * One-click next steps in a conversation — see `.fork/customizations.yaml#fork-next-steps`. The
- * agent's own offer sits under its reply; a thread's latest offer sits under that thread's row in its
- * project's chat. Both draw what the thread's shell has open. A click sends the step as the
- * owner's message to the agent that offered it.
+ * agent's own offer sits under its reply (ForkReplyNextSteps); a thread's latest offer sits under that
+ * thread's row in its project's chat. Both draw what the thread's shell has open. A click sends the
+ * step as the owner's message to the agent that offered it.
  */
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -13,15 +13,12 @@ import {
 } from "@t3tools/client-runtime/fork-next-steps";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
-import type { RunId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
-import { type ReactNode, use } from "react";
+import type { ReactNode } from "react";
 
-import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
 import { toastManager } from "~/components/ui/toast";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { readThreadShell, useQuietThreadShell } from "~/state/entities";
+import { readThreadShell } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
@@ -91,19 +88,6 @@ export function ForkNextStepsCard(props: {
       onDismiss={props.dismissible ? () => dismiss(threadRef, offer) : undefined}
       className={props.className}
     />
-  );
-}
-
-/** The conversation's own offer, under the last reply of the turn that made it, or under the tool
-    calls that follow that reply. Lined up with the composer, so it cancels the reply's inset. */
-export function ForkReplyNextSteps(props: { readonly runId: RunId | null }) {
-  const threadRef = use(TimelineRowCtx).threadRef ?? null;
-  const shell = useQuietThreadShell(threadRef);
-  if (threadRef === null || shell === null) return null;
-  const offer = forkOffersOnShell(shell.source).find(({ runId }) => runId === props.runId);
-  if (offer === undefined) return null;
-  return (
-    <ForkNextStepsCard offer={offer} threadRef={threadRef} dismissible className="-mx-1 mt-3" />
   );
 }
 

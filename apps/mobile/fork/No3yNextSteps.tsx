@@ -1,6 +1,6 @@
 /**
  * One-click next steps on the phone — see `.fork/customizations.yaml#fork-next-steps`. The Mac's
- * ForkNextSteps: the agent's own offer sits under its reply, a thread's latest offer under that
+ * ForkNextSteps: the agent's own offer sits under its reply (No3yReplyNextSteps), a thread's latest offer under that
  * thread's row in its project's chat. A tap sends the step as the owner's message to the agent that
  * offered it; a risky one asks in an alert first. Dismiss, under the steps, puts the whole card away.
  */
@@ -16,10 +16,11 @@ import {
 } from "@t3tools/client-runtime/fork-next-steps";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
 import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
-import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
+import type { ComponentProps } from "react";
 import { Pressable, View } from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
@@ -37,6 +38,7 @@ import {
 import { No3yGlassCard, no3yCardDivider } from "./No3yGlassCard";
 import { No3yPillButton } from "./No3yPillButton";
 import { tellNo3yThread } from "./no3yTellThread";
+import { useNo3yOffersShown } from "./no3yTimelineCards";
 
 type OfferThread = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
 
@@ -206,25 +208,31 @@ function DismissLine(props: {
   );
 }
 
-/** The thread's latest open offer, or with `runId` the one that turn made. */
-export function No3yNextSteps(props: OfferThread & { readonly runId?: RunId | null }) {
-  const { runId } = props;
+/** An offer's steps and their Dismiss, for a card that holds other things too. */
+export function No3yNextStepsSection(props: {
+  readonly thread: OfferThread;
+  readonly offer: ForkNextStepsOffer;
+}) {
   const { themeAppearance } = useAppearancePreferences();
-  const offer = useAtomValue(
-    environmentThreadShells.threadShellAtom(scopeThreadRef(props.environmentId, props.threadId)),
-    (shell) =>
-      shell === null
-        ? undefined
-        : forkOffersOnShell(shell.source).find(
-            (candidate) => runId === undefined || candidate.runId === runId,
-          ),
-  );
-  if (offer === undefined) return null;
-  const palette = flatGlassPalette(themeAppearance);
   return (
-    <No3yGlassCard palette={palette}>
-      <No3yNextStepRows thread={props} offer={offer} />
-      <DismissLine thread={props} offer={offer} palette={palette} />
+    <>
+      <No3yNextStepRows {...props} />
+      <DismissLine {...props} palette={flatGlassPalette(themeAppearance)} />
+    </>
+  );
+}
+
+export function No3yNextStepsCard(props: ComponentProps<typeof No3yNextStepsSection>) {
+  const { themeAppearance } = useAppearancePreferences();
+  return (
+    <No3yGlassCard palette={flatGlassPalette(themeAppearance)}>
+      <No3yNextStepsSection {...props} />
     </No3yGlassCard>
   );
+}
+
+/** The thread's latest offer the feed shows, under its row. */
+export function No3yNextSteps(props: OfferThread) {
+  const [offer] = useNo3yOffersShown(scopeThreadRef(props.environmentId, props.threadId));
+  return offer === undefined ? null : <No3yNextStepsCard thread={props} offer={offer} />;
 }

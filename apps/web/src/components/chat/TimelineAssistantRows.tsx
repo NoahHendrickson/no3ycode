@@ -42,7 +42,7 @@ import { ForkSubagentLinkScope } from "../../custom/ForkSubagentLinkChip";
 import { ForkThreadRowList } from "../../custom/threadLaunchCards/ForkThreadLaunchCards";
 /* fork:end fork-thread-launch-cards */
 /* fork:begin fork-next-steps — see .fork/customizations.yaml#fork-next-steps */
-import { ForkReplyNextSteps } from "../../custom/nextSteps/ForkNextSteps";
+import { ForkReplyNextSteps } from "../../custom/nextSteps/ForkReplyNextSteps";
 /* fork:end fork-next-steps */
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {

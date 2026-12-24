@@ -104,8 +104,8 @@ export interface SidebarV2StatusSection<TThread> {
 }
 
 /** Every section the active list can paint. */
-export type SidebarV2ListSection<TThread> =
-  | SidebarV2ActiveSection<TThread>
+export type SidebarV2ListSection<TThread, TProject> =
+  | SidebarV2ActiveSection<TThread, TProject>
   | SidebarV2StatusSection<TThread>;
 
 const isStatusSectionKey = (key: string): key is SidebarV2StatusSectionKey =>

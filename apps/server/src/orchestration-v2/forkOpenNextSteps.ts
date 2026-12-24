@@ -154,11 +154,17 @@ export function forkOpenOffers(
   for (const call of read.calls) {
     const offered = forkNextStepsCallOf({ ...call, status: "completed" });
     if (offered === null) continue;
-    const { steps, close } = offered;
+    const { steps, close, about } = offered;
     // A turn that offers twice corrected itself.
     if (steps.length > 0 && offeredIn !== call.turn) {
       offeredIn = call.turn;
-      const offer = { id: call.id, runId: call.runId, offeredAt: call.at, steps };
+      const offer = {
+        id: call.id,
+        runId: call.runId,
+        offeredAt: call.at,
+        ...(about !== undefined && { about }),
+        steps,
+      };
       const answered = messages.some(
         (message) =>
           (message.turn > call.turn ||

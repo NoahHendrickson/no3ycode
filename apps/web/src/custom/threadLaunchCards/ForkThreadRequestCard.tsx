@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import {
   useChildApproval,
   useChildQuestion,
+  useChildRequestAskedAt,
   useChildRequestPending,
 } from "../childRequestControls";
 import { ForkAnswering } from "./ForkAnswering";
@@ -23,6 +24,7 @@ import {
   givenApprovalAnswer,
   givenQuestionAnswers,
 } from "@t3tools/client-runtime/fork-child-requests";
+import { useForkQuestionShown } from "./forkMergeCards";
 import { useForkThreadHost } from "./forkThreadHost";
 import {
   ForkAnsweredRequestCardView,
@@ -62,16 +64,21 @@ function RequestFrame(props: {
 }
 
 /** The thread's open question or approval `requestId`, to answer here; `settled` once the
-    thread no longer waits on it, another of its requests still open. */
+    thread no longer waits on it, another of its requests still open; `hidden` once a question has
+    left a project lead's chat, still open in its thread. */
 export function ForkThreadRequestCard(props: {
   readonly thread: EnvironmentThreadShell;
   readonly hostRef: ScopedThreadRef | null;
   readonly kind: "question" | "approval";
   readonly requestId: RuntimeRequestId;
   readonly settled: ReactNode;
+  readonly hidden: ReactNode;
 }) {
   const pending = useChildRequestPending(props.thread, props.requestId);
+  const askedAt = useChildRequestAskedAt(props.thread, props.requestId);
+  const shown = useForkQuestionShown(props.requestId, askedAt);
   if (pending === false) return props.settled;
+  if (props.kind === "question" && !shown) return props.hidden;
   return (
     <RequestFrame thread={props.thread} hostRef={props.hostRef} kind={props.kind}>
       <ForkAnswering>

@@ -137,12 +137,14 @@ export interface SidebarV2GroupableThread {
 /** A run of cards under one optional header. Flat is `header: null`, so there
     is no second list shape and no mode flag to keep in step. `kind` tells it
     apart from a status section (`SidebarV2StatusSection`). */
-export interface SidebarV2ActiveSection<TThread> {
+export interface SidebarV2ActiveSection<TThread, TProject> {
   readonly kind: "project";
   readonly header: {
     readonly projectKey: string;
     /** Null for the unresolved-project section — see `UNGROUPED_PROJECT_KEY`. */
     readonly displayName: string | null;
+    /** The project the section was built from; null like `displayName`. */
+    readonly group: TProject | null;
   } | null;
   readonly threads: readonly TThread[];
 }
@@ -201,7 +203,7 @@ export function buildActiveThreadSections<
   readonly projectGroups: readonly TProject[];
   readonly projectRefIndex: ReadonlyMap<string, string>;
   readonly grouped: boolean;
-}): ReadonlyArray<SidebarV2ActiveSection<TThread>> {
+}): ReadonlyArray<SidebarV2ActiveSection<TThread, TProject>> {
   if (!input.grouped) return [{ kind: "project", header: null, threads: input.threads }];
 
   const threadsByProjectKey = new Map<string, TThread[]>();
@@ -217,13 +219,13 @@ export function buildActiveThreadSections<
     }
   }
 
-  const sections: SidebarV2ActiveSection<TThread>[] = [];
+  const sections: SidebarV2ActiveSection<TThread, TProject>[] = [];
   for (const group of input.projectGroups) {
     const grouped = threadsByProjectKey.get(group.projectKey);
     if (grouped === undefined) continue;
     sections.push({
       kind: "project",
-      header: { projectKey: group.projectKey, displayName: group.displayName },
+      header: { projectKey: group.projectKey, displayName: group.displayName, group },
       threads: grouped,
     });
   }
@@ -231,7 +233,7 @@ export function buildActiveThreadSections<
   if (ungrouped !== undefined) {
     sections.push({
       kind: "project",
-      header: { projectKey: UNGROUPED_PROJECT_KEY, displayName: null },
+      header: { projectKey: UNGROUPED_PROJECT_KEY, displayName: null, group: null },
       threads: ungrouped,
     });
   }

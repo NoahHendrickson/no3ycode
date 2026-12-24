@@ -1759,6 +1759,8 @@ export const ForkNextStepsOffer = Schema.Struct({
   runId: RunId,
   /** ISO. Absent from older servers. */
   offeredAt: Schema.optional(Schema.String),
+  /** The thread a project's lead said its steps are about. */
+  about: Schema.optional(ThreadId),
   steps: Schema.Array(
     Schema.Struct({
       label: Schema.String,

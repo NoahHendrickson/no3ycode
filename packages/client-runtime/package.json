@@ -308,6 +308,7 @@
     "./fork-timeline-cards": "./src/forkTimelineCards.ts",
     "./fork-thread-row-live-state": "./src/forkThreadRowLiveState.ts",
     "./fork-next-steps": "./src/forkNextSteps.ts",
+    "./fork-card-visibility": "./src/forkCardVisibility.ts",
     "./fork-waiting": "./src/forkWaiting.ts",
     "./fork-turn-fold-summary": "./src/forkTurnFoldSummary.ts",
     "./fork-work-reports": "./src/forkWorkReports.ts"

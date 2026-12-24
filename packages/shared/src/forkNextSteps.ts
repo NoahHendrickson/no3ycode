@@ -9,6 +9,7 @@ import {
   type OrchestrationV2ThreadShell,
   type OrchestrationV2TurnItemStatus,
 } from "@t3tools/contracts/orchestrationV2";
+import { ThreadId } from "@t3tools/contracts/baseSchemas";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
@@ -23,7 +24,11 @@ export const FORK_OFFER_NEXT_STEPS_TOOL_NAME = "offer_next_steps";
 export const FORK_NEXT_STEPS_LOOKBACK = 50;
 
 const decodeCall = Schema.decodeUnknownOption(
-  Schema.Struct({ steps: ForkNextSteps, close: Schema.Array(Schema.String) }),
+  Schema.Struct({
+    steps: ForkNextSteps,
+    close: Schema.Array(Schema.String),
+    about: Schema.optional(ThreadId),
+  }),
 );
 
 /** What a finished `offer_next_steps` call offered and closed; null for any other call, one refused,
@@ -33,7 +38,11 @@ export function forkNextStepsCallOf(item: {
   readonly input?: unknown;
   readonly output?: unknown;
   readonly status: OrchestrationV2TurnItemStatus;
-}): { readonly steps: ForkNextSteps; readonly close: ReadonlyArray<string> } | null {
+}): {
+  readonly steps: ForkNextSteps;
+  readonly close: ReadonlyArray<string>;
+  readonly about?: ThreadId | undefined;
+} | null {
   if (
     item.status !== "completed" ||
     resolveT3McpToolId(item.toolName) !== FORK_OFFER_NEXT_STEPS_TOOL_NAME ||

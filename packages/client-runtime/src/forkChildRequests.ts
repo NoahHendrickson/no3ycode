@@ -4,12 +4,14 @@
  * it still waits, and what the owner answered. Shared by the Mac and iOS.
  */
 import type {
+  OrchestrationV2PendingRuntimeRequestSummary,
   OrchestrationV2RuntimeRequest,
   OrchestrationV2TurnItem,
 } from "@t3tools/contracts/orchestrationV2";
 import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
 import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 
@@ -121,6 +123,8 @@ export function childApprovalAnswers(
   ];
 }
 
+const askedNow = Atom.family((iso: string) => Atom.make<string | null>(iso));
+
 const NO_ANSWERS = Atom.make<ForkRequestAnswer[] | null>(null).pipe(
   Atom.withLabel("child-answers:none"),
 );
@@ -152,6 +156,15 @@ export function createForkChildRequestAtoms(
     }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`child-request-status:${key}`));
   });
 
+  const askedAt = Atom.family((key: string) => {
+    const { ref, requestId } = read(key);
+    return Atom.make((get): string | null => {
+      const projection = Option.getOrNull(get(threadStateAtom(ref)).data);
+      const request = projection?.runtimeRequests.find((candidate) => candidate.id === requestId);
+      return request === undefined ? null : DateTime.formatIso(request.createdAt);
+    }).pipe(Atom.setIdleTTL(0), Atom.withLabel(`child-request-asked-at:${key}`));
+  });
+
   /** An answer never changes once given, so a card that has read one stops following its child. */
   const answeredByKey = new Map<string, ForkRequestAnswer[]>();
 
@@ -181,6 +194,16 @@ export function createForkChildRequestAtoms(
     /** One request's status in the child's detail: undefined while it loads, null when it lacks it. */
     requestStatusAtom: (ref: ScopedThreadRef, requestId: RuntimeRequestId) =>
       statuses(keyOf(ref, requestId, null)),
+    /** When the open request `requestId` was asked (ISO): from the shell's `pending` when that is
+        it, which needs no wait, else from the child's detail, null while that loads. */
+    requestAskedAtAtom: (
+      ref: ScopedThreadRef,
+      requestId: RuntimeRequestId,
+      pending: OrchestrationV2PendingRuntimeRequestSummary | null,
+    ): Atom.Atom<string | null> =>
+      pending?.id === requestId
+        ? askedNow(DateTime.formatIso(pending.createdAt))
+        : askedAt(keyOf(ref, requestId, null)),
     /** The answers to the child's question or approval `requestId`, for a settled card, wherever
         the owner gave them; at null it never subscribes to the child. */
     answersAtom: (ref: ScopedThreadRef, requestId: string | null, kind: Kind) => {

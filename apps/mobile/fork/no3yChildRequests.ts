@@ -65,7 +65,7 @@ import type { No3yAnswering } from "./no3yAnsweringHold";
 import { no3yQuestionAfterSelect } from "./no3yQuestionPaging";
 import type { No3yFeedHost } from "./no3yTimelineCards";
 
-const { requestStatusAtom, answersAtom } = createForkChildRequestAtoms(
+const { requestStatusAtom, requestAskedAtAtom, answersAtom } = createForkChildRequestAtoms(
   environmentThreadDetails.stateAtom,
 );
 
@@ -81,6 +81,16 @@ export function useNo3yRequestPending(
     useAtomValue(requestStatusAtom(refOf(thread), requestId)),
     requestId,
     thread.source.pendingRuntimeRequest?.id ?? null,
+  );
+}
+
+/** When the thread's open request `requestId` was asked (ISO), or null while that loads. */
+export function useNo3yRequestAskedAt(
+  thread: EnvironmentThreadShell,
+  requestId: RuntimeRequestId,
+): string | null {
+  return useAtomValue(
+    requestAskedAtAtom(refOf(thread), requestId, thread.source.pendingRuntimeRequest),
   );
 }
 
