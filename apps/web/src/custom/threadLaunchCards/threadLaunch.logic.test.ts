@@ -398,6 +398,8 @@ describe("launch rows", () => {
       flags: {
         readonly entries?: TimelineEntry[];
         readonly status?: "running" | "completed" | "interrupted";
+        readonly turnEnded?: boolean;
+        readonly expanded?: boolean;
         readonly forkHosted?: boolean;
         readonly forkLiveReplyHold?: "all" | "chunks" | undefined;
         readonly forkShowLatestHeldReply?: boolean;
@@ -419,9 +421,11 @@ describe("launch rows", () => {
             status,
             startedAt: at,
             completedAt: running ? null : at,
-            turnEnded: !running,
+            turnEnded: flags.turnEnded ?? !running,
           },
-          expandedRunIds: new Set(status === "interrupted" ? [run2] : []),
+          expandedRunIds: new Set(
+            status === "interrupted" && flags.expanded !== false ? [run2] : [],
+          ),
           turnDiffSummaries: [],
           supportsConversationRollback: false,
           forkHost: flags.forkHosted === false ? null : SPRINT_HOST,
@@ -465,6 +469,36 @@ describe("launch rows", () => {
     expect(stopped).toContain("work");
     expect(stopped.at(-1)).toBe("fork-thread-launch b c");
     expect(stopped.filter((row) => row.startsWith("fork-thread-launch"))).toHaveLength(1);
+    // What it said before more steps was no reply.
+    const stop = {
+      id: "stop",
+      kind: "event",
+      createdAt: at,
+      projectedItem: {
+        sourceItemId: "stop",
+        item: { id: "stop", runId: run2, type: "run_interrupt_result", status: "completed" },
+      },
+    } as unknown as TimelineEntry;
+    expect(rows({ entries: [...said, stop], status: "interrupted" }).slice(-3)).toEqual([
+      "event",
+      "assistant-meta",
+      "fork-thread-launch b c",
+    ]);
+    // Nor does the closed fold of the work after a steer drop below them.
+    const steer = reply("steer", "run-2") as Extract<TimelineEntry, { kind: "message" }>;
+    const steered = rows({
+      entries: [
+        ...turn,
+        { ...steer, message: { ...steer.message, role: "user", inputIntent: "steer" } },
+        step("test"),
+      ],
+      status: "interrupted",
+      expanded: false,
+    });
+    expect(steered.slice(-2)).toEqual(["turn-fold", "fork-thread-launch b c"]);
+    // Ended with no reply but not settled: still under the line. A call sent twice shows once.
+    const again = { ...launchEntry("b", "run-2"), id: "b-again" };
+    expect(rows({ entries: [...turn, again], turnEnded: true }).slice(-2)).toEqual(live);
   });
 
   it("shows a launched thread once: its later turn reports add no second row", () => {

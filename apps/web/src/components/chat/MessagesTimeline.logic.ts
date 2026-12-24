@@ -2187,12 +2187,20 @@ export function deriveMessagesTimelineRows(
   /* fork:end fork-quiet-live-turn */
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
      A running turn's launches leave its steps for one row under the working line, until its reply
-     can carry them. */
+     can carry them; a turn that ended without one keeps them there until it settles. */
   const forkHost = input.forkHost ?? null;
   const forkHosted = forkHost !== null;
+  const forkUnsettledRunId = input.isWorking
+    ? deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null)
+    : null;
+  const forkReplyLanded =
+    forkAnsweringRunId(input) === null &&
+    forkRowEntries.some(
+      (entry) => entry.kind === "message" && timelineEntryRunId(entry) === forkUnsettledRunId,
+    );
   const { entries: timelineEntries, liveRow: forkLiveLaunches } = splitLiveLaunches(
     forkRowEntries,
-    forkAnsweringRunId(input),
+    forkReplyLanded ? null : forkUnsettledRunId,
   );
   const forkLaunched = forkLaunchedThreads(forkRowEntries, forkHosted);
   for (const id of forkLaunched.hiddenReportIds) forkUnshownEntryIds.add(id);

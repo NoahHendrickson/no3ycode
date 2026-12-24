@@ -6005,7 +6005,8 @@
     it. placeLaunchesUnderReplies, the only place launches group, then moves a turn's launches, as
     one group, onto the turn's last reply shown (forkLaunches), which draws them between its text
     and its hover-only actions (TimelineAssistantRows), so the three hover as one; when neither its
-    launch turn nor any later referring turn shows a reply (a turn stopped early), a launch follows
+    launch turn nor any later referring turn shows a reply (a turn stopped early, whatever it
+    said before its last steps), a launch follows
     its turn's last row, never among its steps.
     While the turn still answers, in every chat and with every reply hold, its launches sit in one
     row under the working line, apart from its steps (owner, 2026-12-23: "I don't like seeing the

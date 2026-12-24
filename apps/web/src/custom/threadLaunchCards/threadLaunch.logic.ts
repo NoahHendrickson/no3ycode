@@ -19,9 +19,12 @@ import {
   type ForkReplyPlace,
 } from "@t3tools/client-runtime/fork-timeline-cards";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { EnvironmentId, RunId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import { type EnvironmentId, RunId, type ScopedThreadRef, type ThreadId } from "@t3tools/contracts";
 
-import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
+import {
+  type MessagesTimelineRow,
+  timelineEntryRunId,
+} from "~/components/chat/MessagesTimeline.logic";
 import type { TimelineEntry } from "~/session-logic";
 
 import { readTimelineEntry } from "../bots/quietBotWakes";
@@ -71,7 +74,7 @@ export function splitLiveLaunches(
       id: first.id,
       createdAt: first.createdAt,
       runId: answeringRunId,
-      launches: live.map(({ id, launch }) => ({ kind: "launch", id, launch })),
+      launches: oncePerThread(live.map(({ id, launch }) => ({ kind: "launch", id, launch }))),
       live: true,
     },
   };
@@ -189,8 +192,10 @@ function rowRunId(row: MessagesTimelineRow): RunId | null | undefined {
       return row.message.runId;
     case "work":
       return row.groupedEntries[0]?.runId;
-    case "work-toggle":
     case "turn-fold":
+      // Work after a steer folds under a key of its own.
+      return RunId.make(row.runId.split(":steer:")[0]!);
+    case "work-toggle":
     case "attempt-fold":
     case "fork-thread-launch":
       return row.runId;
@@ -257,6 +262,31 @@ function forkThreadRowKey(row: ForkThreadRow): string {
     : JSON.stringify([row.report.environmentId, row.report.threadId ?? row.report.key]);
 }
 
+/** A thread's first launch; a retry of a call that did start names the same thread. */
+function oncePerThread(launches: LaunchRow["launches"]): LaunchRow["launches"] {
+  const keys = launches.map(forkThreadRowKey);
+  return launches.filter((_, index) => keys.indexOf(keys[index]!) === index);
+}
+
+/** Runs stopped while still at work, whose last message was narration rather than a reply. */
+function runsStoppedAtWork(entries: ReadonlyArray<TimelineEntry>): ReadonlySet<RunId> {
+  const atWork = new Set<RunId>();
+  const stopped = new Set<RunId>();
+  for (const entry of entries) {
+    if (entry.kind === "event") {
+      const { runId, type } = entry.projectedItem.item;
+      if (type !== "run_interrupt_request" && type !== "run_interrupt_result") continue;
+      if (runId !== null && atWork.has(runId)) stopped.add(runId);
+      continue;
+    }
+    const runId = timelineEntryRunId(entry);
+    if (runId === null) continue;
+    if (entry.kind === "message") atWork.delete(runId);
+    else atWork.add(runId);
+  }
+  return stopped;
+}
+
 /** Hangs thread rows in replies above their actions, once per thread: a launch on its turn's last
     reply or a later settled one about its thread, a finished report on its settled wake's reply or
     the one before a quiet wake. A launch with no such reply follows its turn's last row; other
@@ -303,15 +333,17 @@ export function placeThreadRowsUnderReplies(
     ),
     { ...launched, launched: launchedThreadIds },
   );
+  const stoppedAtWork = runsStoppedAtWork(timelineEntries);
   // The rows that move into replies, and what each reply gets of them, in row order.
   const moved = new Set<number>();
   const moves: Array<{ readonly reply: number; readonly items: ReadonlyArray<ForkThreadRow> }> = [];
   rows.forEach((row, rowIndex) => {
     if (row.kind === "fork-thread-launch") {
       const threadId = launchThreadId(row);
-      const ownReply = row.runId === null ? undefined : replyByRun.get(row.runId);
+      const own = row.runId === null ? undefined : replyByRun.get(row.runId);
+      const ownReply = row.runId !== null && stoppedAtWork.has(row.runId) ? undefined : own;
       const later = (threadId === null ? undefined : repliesAbout.get(threadId))?.filter(
-        ({ index }) => index >= rowIndex && (ownReply === undefined || index > ownReply.index),
+        ({ index }) => index >= rowIndex && (own === undefined || index > own.index),
       );
       const replies: ForkReplyPlace[] = [
         ...(ownReply === undefined
@@ -373,7 +405,9 @@ export function placeThreadRowsUnderReplies(
     const group = launchesAfter.get(at);
     launchesAfter.set(
       at,
-      group === undefined ? row : { ...group, launches: [...group.launches, ...row.launches] },
+      group === undefined
+        ? row
+        : { ...group, launches: oncePerThread([...group.launches, ...row.launches]) },
     );
     moved.add(index);
   });

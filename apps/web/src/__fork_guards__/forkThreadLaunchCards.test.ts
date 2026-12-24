@@ -43,9 +43,6 @@ describe("fork guard: fork-thread-launch-cards", () => {
     expect(readSibling("../components/chat/MessagesTimeline.logic.ts")).toContain(
       "if (forkLiveLaunches !== null) result.push(forkLiveLaunches);",
     );
-    expect(readSibling("../custom/forkWorkingRowLast.ts")).toContain(
-      "[...fold(rows.slice(0, -1), lineYields), last]",
-    );
   });
 
   it("draws the panel row's pull requests with the state-coloured row PR chip and no loose stage label", () => {
