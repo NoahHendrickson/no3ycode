@@ -284,6 +284,24 @@ Ship search
     expect(list).toContain("<ThreadMachineLabel ");
   });
 
+  it("shows a project's arrow on hover, focus or touch, and its machine only for running threads", () => {
+    const list = readSibling("../custom/sprints/SidebarV2SprintList.tsx");
+    const fold = list.slice(list.indexOf("fold: ("), list.indexOf("<SidebarV2SectionCaret"));
+    for (const reveal of [
+      "opacity-0",
+      "group-has-focus-visible/v2-row:opacity-100",
+      "group-focus-visible/v2-row:opacity-100",
+      "group-any-hover/v2-row:opacity-100",
+      "[@media(any-hover:none)]:opacity-100",
+    ]) {
+      expect(fold).toContain(reveal);
+    }
+    // botWork.test.ts covers which machine that is.
+    expect(readSibling("../components/Sidebar.tsx")).toMatch(
+      /machineEnvironmentId = !isSprintThread\(thread\.source\)\s*\? thread\.environmentId\s*: props\.sprintList\?\.childrenVisible\s*\? null\s*: \(props\.botWork\?\.machine \?\? null\);/,
+    );
+  });
+
   it("keeps idle rows for ten minutes after work stops or the open thread is left", () => {
     const key = "environment-test:sprint-fix";
     const start = Date.parse("2026-12-13T10:00:00Z");

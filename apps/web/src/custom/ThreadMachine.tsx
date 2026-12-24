@@ -13,11 +13,12 @@ export function useShowsThreadMachines(): boolean {
   return useEnvironmentIdentities().length >= 2;
 }
 
-export function useThreadMachine(environmentId: EnvironmentId, linkedLabel?: string | null) {
+/** Null for a row that names no machine. */
+export function useThreadMachine(environmentId: EnvironmentId | null, linkedLabel?: string | null) {
   const shows = useShowsThreadMachines();
   const saved = useEnvironmentIdentities();
   const machines = useEnvironmentMachines();
-  if (!shows) return null;
+  if (!shows || environmentId === null) return null;
   const label = saved.find((entry) => entry.environmentId === environmentId)?.label ?? linkedLabel;
   return label ? { label, kind: machines.get(environmentId) ?? "server" } : null;
 }

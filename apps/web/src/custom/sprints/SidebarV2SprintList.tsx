@@ -309,16 +309,19 @@ function SprintWithThreads(
       />
     ),
     fold: (
-      <SidebarV2IconButton
-        aria-expanded={!collapsed}
-        aria-label={gt`Threads in ${{ name: sprint.title }}`}
-        onClick={(event) => {
-          event.stopPropagation();
-          onToggle(key);
-        }}
-      >
-        <SidebarV2SectionCaret className="size-3.5" collapsed={collapsed} />
-      </SidebarV2IconButton>
+      // Hidden, not unmounted, so the name holds still and the arrow stays in the tab order.
+      <span className="flex shrink-0 opacity-0 group-focus-visible/v2-row:opacity-100 group-any-hover/v2-row:opacity-100 group-has-focus-visible/v2-row:opacity-100 [@media(any-hover:none)]:opacity-100">
+        <SidebarV2IconButton
+          aria-expanded={!collapsed}
+          aria-label={gt`Threads in ${{ name: sprint.title }}`}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggle(key);
+          }}
+        >
+          <SidebarV2SectionCaret className="size-3.5" collapsed={collapsed} />
+        </SidebarV2IconButton>
+      </span>
     ),
     childActive,
     childrenVisible,
