@@ -25,21 +25,22 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
+  questionAnswerModel,
   seedUserInputDraftAnswers,
   userInputDraftKey,
 } from "@t3tools/client-runtime/state/thread-requests";
-import {
-  AuthOrchestrationOperateScope,
-  type ProjectReadFileResult,
-  type ProviderApprovalDecision,
-  type RuntimeRequestId,
-} from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ProjectReadFileResult } from "@t3tools/contracts/project";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import * as Haptics from "expo-haptics";
 import { useState } from "react";
 
 import * as Dialog from "../src/components/ui/Dialog";
-import { m } from "../src/i18n/messages";
+import { useMessages } from "gt-react-native";
+import { scopedThreadKey } from "../src/lib/scopedEntities";
 import { appAtomRegistry } from "../src/state/atom-registry";
 import { projectEnvironment } from "../src/state/projects";
 import {
@@ -155,6 +156,7 @@ export function useNo3yGivenAnswers(
 
 /** Sends one request's answer at a time; a failure shows `failureTitle`, an interrupt not. */
 function useOneResponse() {
+  const m = useMessages();
   const [responding, setResponding] = useState(false);
   const run = async <A, E>(
     send: () => Promise<AtomCommandResult<A, E>>,
@@ -211,6 +213,7 @@ export function useNo3yChildQuestion({ host, thread, requestId, answering }: No3
   const respond = useAtomCommand(threadEnvironment.respondToUserInput, { reportFailure: false });
   const dismissInput = useAtomCommand(threadEnvironment.dismissUserInput, { reportFailure: false });
   const { responding, run } = useOneResponse();
+  const m = useMessages();
   const draftKey = userInputDraftKey(thread.environmentId, thread.id, requestId);
   const stored = useAtomValue(userInputDraftsByRequestKeyAtom, (drafts) => drafts[draftKey]);
   const savedIndex = useAtomValue(questionIndexAtom, (indexes) => indexes[draftKey] ?? 0);
@@ -244,7 +247,7 @@ export function useNo3yChildQuestion({ host, thread, requestId, answering }: No3
     setIndex,
     select: (option: string) => {
       void Haptics.selectionAsync().catch(() => {});
-      if (!selectUserInputOption(thread, requestId, question, option)) return;
+      if (!selectUserInputOption(thread, requestId, question, option, m)) return;
       setIndex(
         no3yQuestionAfterSelect({
           index,
@@ -262,11 +265,19 @@ export function useNo3yChildQuestion({ host, thread, requestId, answering }: No3
       }
       if (answers === null) return;
       const answered = answering.sending();
+      const pick =
+        appAtomRegistry.get(composerDraftsAtom)[scopedThreadKey(thread.environmentId, thread.id)]
+          ?.modelSelection;
       const sent = await run(
         () =>
           respond({
             environmentId: thread.environmentId,
-            input: { threadId: thread.id, requestId, answers },
+            input: {
+              threadId: thread.id,
+              requestId,
+              answers,
+              ...questionAnswerModel(input, thread.modelSelection, pick),
+            },
           }),
         "Could not send your answer",
       );
@@ -285,9 +296,8 @@ export function useNo3yChildQuestion({ host, thread, requestId, answering }: No3
           }),
         "Could not dismiss the question",
       );
-      if (!sent) return;
-      collectDrafts();
-      answered();
+      // Its drafts stay: once the request resolves, a typed answer returns to the thread's composer.
+      if (sent) answered();
     },
   };
 }

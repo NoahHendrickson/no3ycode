@@ -1,7 +1,8 @@
 /* oxlint-disable t3code/no-untranslated-copy -- test data (fork copy stays English, fork-i18n-catalog) */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { expect, it, vi } from "vite-plus/test";
 
 import "~/index.css";

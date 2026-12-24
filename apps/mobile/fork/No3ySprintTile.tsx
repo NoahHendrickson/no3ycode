@@ -15,7 +15,7 @@ import {
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import { Image } from "expo-image";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { memo } from "react";
 import { View } from "react-native";
 

@@ -1,14 +1,12 @@
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 import * as Effect from "effect/Effect";
-import { AtomRegistry } from "effect/reactivity";
+import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { peerLinkEnvironment } from "~/state/peerLinks";
-import {
-  type ContextMenuItem,
-  AuthOrchestrationOperateScope,
-  isListedThreadLineage,
-} from "@t3tools/contracts";
+import type { ContextMenuItem } from "@t3tools/contracts/ipc";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   forkWorkOwnerRef,
@@ -25,8 +23,7 @@ import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
 /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
-import { msg } from "gt-react";
-import { m } from "~/i18n/messages";
+import { msg, useMessages } from "gt-react";
 import { canForkStartSprint } from "@t3tools/shared/forkBotTags";
 import { projectEnvironment } from "~/state/projects";
 import { sprintConversion, canDraftSprint } from "../sprints/sprintConversion";
@@ -47,6 +44,9 @@ function targets(thread: EnvironmentThreadShell) {
 }
 
 export function useProjectMembership() {
+  /* fork:begin fork-thread-to-sprint — see .fork/customizations.yaml#fork-thread-to-sprint */
+  const m = useMessages();
+  /* fork:end fork-thread-to-sprint */
   const setMembership = useOrchestrationCommand(threadEnvironment.setProjectMembership);
   function items(
     thread: EnvironmentThreadShell,

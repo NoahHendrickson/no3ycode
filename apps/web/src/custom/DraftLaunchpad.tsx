@@ -3,9 +3,12 @@
     picked from the composer's chip. See
     `.fork/customizations.yaml#fork-draft-project-quick-picks`. */
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, PullRequestListInput, ScopedProjectRef } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestListInput } from "@t3tools/contracts/pullRequest";
+import type { ScopedProjectRef } from "@t3tools/contracts/environment";
 import * as Equal from "effect/Equal";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { type MouseEvent, type ReactNode, useLayoutEffect, useState } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";

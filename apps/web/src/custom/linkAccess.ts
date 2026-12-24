@@ -1,4 +1,4 @@
-import type { PeerLinkSummary } from "@t3tools/contracts";
+import type { PeerLinkSummary } from "@t3tools/contracts/peerLink";
 import { isLocalLoopbackHost } from "@t3tools/shared/hostClassification";
 
 export function hasRemoteAddress(urls: readonly string[]) {

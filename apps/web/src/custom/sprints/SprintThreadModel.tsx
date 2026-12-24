@@ -5,15 +5,10 @@ import {
   parseSprintThreadModels,
   SPRINT_PLAN_FILE,
 } from "@t3tools/client-runtime/fork-sprint-threads";
-import {
-  AuthFilesystemWriteScope,
-  AuthOrchestrationOperateScope,
-  CommandId,
-  type ThreadId,
-  type ModelSelection,
-  type ProjectId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthFilesystemWriteScope, AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import { CommandId, type ThreadId, type ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
 import { choosePoolModel } from "@t3tools/shared/usageLimits";
 import { useNavigate } from "@tanstack/react-router";

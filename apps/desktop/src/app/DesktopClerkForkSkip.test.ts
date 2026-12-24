@@ -48,6 +48,7 @@ import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopClerk from "./DesktopClerk.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
+import * as DesktopState from "./DesktopState.ts";
 import * as DesktopWebLinks from "./DesktopWebLinks.ts";
 
 interface ConfigureProbe {
@@ -118,6 +119,7 @@ const runConfigure = (probe: ConfigureProbe) =>
             ElectronWindow.ElectronWindow,
             {} as unknown as ElectronWindow.ElectronWindow["Service"],
           ),
+          Effect.provide(DesktopState.layer),
           Effect.provideService(HostProcess.Arguments, ["t3"]),
           Effect.provideService(DesktopWebLinks.DesktopWebLinks, {
             receive: () => Effect.void,

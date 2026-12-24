@@ -4,21 +4,23 @@
  * filtering, and the presentation of runs and triggers live here so the
  * components stay dumb and the guard tests can exercise the decisions.
  */
-import type { ModelSelection } from "@t3tools/contracts";
-import {
-  EnvironmentId,
-  githubPrRunContext,
-  ScheduledTaskId,
-  type OrchestrationV2RunStatus,
-  type ScheduledTask,
-  type ScheduledTaskRun,
-  type ScheduledTaskRunTrigger,
-  type ScheduledTaskWebhookDeliveryOutcome,
-} from "@t3tools/contracts";
+import { mSource } from "gt-react";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { EnvironmentId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
+import { githubPrRunContext } from "@t3tools/contracts/githubPrAutomation";
+import type { OrchestrationV2RunStatus } from "@t3tools/contracts/orchestrationV2";
+import type {
+  ScheduledTask,
+  ScheduledTaskWebhookDeliveryOutcome,
+} from "@t3tools/contracts/scheduledTask";
+import type {
+  ScheduledTaskRun,
+  ScheduledTaskRunTrigger,
+} from "@t3tools/contracts/scheduledTaskRuns";
 
 import type { TimestampFormat } from "@t3tools/contracts/settings";
 import { scheduleLabel } from "~/components/settings/scheduledTasksSettings.logic";
-import { formatRelativeTime } from "~/timestampFormat";
+import { formatRelativeTimeLabel } from "@t3tools/client-runtime/relative-time";
 
 export type ScheduledPageTab = "settings" | "runs";
 
@@ -258,9 +260,7 @@ export function relativeLabel(value: string | null): string {
   if (!value) return "Not scheduled";
   const diffMs = new Date(value).getTime() - Date.now();
   if (diffMs <= 0) {
-    const relative = formatRelativeTime(value);
-    if (!relative) return "Not scheduled";
-    return relative.suffix ? `${relative.value} ${relative.suffix}` : relative.value;
+    return formatRelativeTimeLabel(value, mSource) || "Not scheduled";
   }
   const minutes = Math.ceil(diffMs / 60_000);
   if (minutes < 2) return "in under a minute";

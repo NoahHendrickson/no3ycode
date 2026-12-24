@@ -18,18 +18,20 @@ import { useAtomValue } from "@effect/atom-react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeftIcon, PlayIcon, Trash2Icon } from "../icons/lucide-hugeicons";
 import { useMemo, useRef, useState, type ReactNode } from "react";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
-  AuthOrchestrationOperateScope,
   MIN_SCHEDULED_TASK_INTERVAL_MS,
-  type EnvironmentId,
-  type OrchestrationV2ThreadLaunchWorkspaceStrategy,
-  type ProjectId,
   type ScheduledTask,
-  ScheduledTaskId,
   type ScheduledTaskUpsertInput,
   type ScheduledTaskWebhookDeliverySummary,
+} from "@t3tools/contracts/scheduledTask";
+import {
+  type EnvironmentId,
+  type ProjectId,
+  ScheduledTaskId,
   type ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2ThreadLaunchWorkspaceStrategy } from "@t3tools/contracts/orchestrationV2";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -95,6 +97,7 @@ const EMPTY_DRAFT: DraftState = {
   threadId: "",
   savedThreadId: "",
   threadMode: "new_thread",
+  sendMode: "queue",
   workspaceMode: "worktree",
   baseRef: "main",
   startFromOrigin: true,

@@ -2,7 +2,9 @@
  * The picked iPhone interface font as app state — see `.fork/customizations.yaml#no3y-mobile-interface-font`.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult, Atom, type AtomRegistry } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { Uniwind } from "uniwind";
 
 import { UNIWIND_THEME_NAMES } from "../src/lib/mobileThemeRuntime";

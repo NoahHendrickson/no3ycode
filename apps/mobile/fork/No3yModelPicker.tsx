@@ -12,7 +12,9 @@ import {
   getDescriptorStringValue,
   isReasoningSelect,
 } from "@t3tools/client-runtime/model-traits";
-import type { ModelSelection, ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { getProviderOptionCurrentValue } from "@t3tools/shared/model";
 import * as Haptics from "expo-haptics";
 import type { MenuAction } from "@react-native-menu/menu";
@@ -201,11 +203,12 @@ function RowLead(props: ModelRowProps) {
         />
       ) : null}
       <Text
-        numberOfLines={1}
+        numberOfLines={2}
         style={{
           ...(props.selected ? NO3Y_FONT.medium : NO3Y_FONT.regular),
           flex: 1,
           fontSize: 17,
+          lineHeight: 21,
           color: palette.foreground,
         }}
       >

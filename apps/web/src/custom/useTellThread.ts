@@ -1,6 +1,7 @@
 /** Telling a thread something as its owner — see `.fork/customizations.yaml#fork-thread-launch-cards`
     and `#fork-coordinator-threads`. */
-import type { MessageId, ScopedThreadRef } from "@t3tools/contracts";
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { newMessageId } from "~/lib/utils";
 import { readThreadShell } from "~/state/entities";

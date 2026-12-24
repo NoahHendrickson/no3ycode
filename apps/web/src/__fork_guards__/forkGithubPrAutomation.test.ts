@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
-import { ScheduledTask, githubPrRunContext } from "@t3tools/contracts";
+import { ScheduledTask } from "@t3tools/contracts/scheduledTask";
+import { githubPrRunContext } from "@t3tools/contracts/githubPrAutomation";
 import {
   automationScheduleFromDraft,
   automationTaskToDraft,

@@ -1,7 +1,7 @@
 /** Automation runs section for the mobile Automations screen (mirrors Mac Automations runs). */
 import { useAtomValue } from "@effect/atom-react";
 import { resolveThreadActivityTimestamp } from "@t3tools/client-runtime/state/thread-sort";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -10,7 +10,7 @@ import { AppText as Text } from "../src/components/ui/AppText";
 import { useSelectWorkspaceDetail } from "../src/features/layout/workspace/useSelectWorkspaceDetail";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { SettingsSection } from "../src/features/settings/components/SettingsSection";
-import { relativeTime } from "../src/lib/time";
+import { RelativeTime } from "../src/components/RelativeTime";
 import { useProjects } from "../src/state/entities";
 import { steadyNavigationThreadShellsAtom } from "../src/state/threads";
 import { useThreadListNow } from "../src/features/threads/use-thread-list-now";
@@ -128,12 +128,10 @@ export function No3yAutomationRunsSection(props: {
                       color: palette.quietInk,
                     }}
                   >
-                    {[
-                      project?.title,
-                      relativeTime(resolveThreadActivityTimestamp(thread) ?? thread.createdAt),
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    {project?.title ? `${project.title} · ` : null}
+                    <RelativeTime
+                      timestamp={resolveThreadActivityTimestamp(thread) ?? thread.createdAt}
+                    />
                   </Text>
                 </View>
                 <No3yStatusMark kind={statusKind} palette={palette} idleMode="dot" />

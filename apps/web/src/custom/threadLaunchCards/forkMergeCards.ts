@@ -13,7 +13,7 @@ import {
   type ForkTimelineCards,
   type ForkTimelinePlaces,
 } from "@t3tools/client-runtime/fork-timeline-cards";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { use, useSyncExternalStore } from "react";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";

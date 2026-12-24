@@ -3,7 +3,8 @@
  * `.fork/customizations.yaml#fork-branch-link-copy`.
  */
 import { projectCommitUrl } from "@t3tools/client-runtime/change-request-links";
-import type { RepositoryIdentity, VcsRef } from "@t3tools/contracts";
+import type { RepositoryIdentity } from "@t3tools/contracts/environment";
+import type { VcsRef } from "@t3tools/contracts/git";
 
 /** `branch: null` is Azure DevOps, which names the branch in `?version=GB<name>`. */
 const BRANCH_ROUTES: Readonly<

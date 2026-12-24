@@ -6,15 +6,15 @@
 import type {
   OrchestrationV2RuntimeRequest,
   OrchestrationV2TurnItem,
-  ProviderApprovalDecision,
-  RuntimeRequestId,
-  ScopedThreadRef,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/orchestrationV2";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Option from "effect/Option";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import type { EnvironmentThreadState } from "./state/threadState.ts";
-import { getQuestionAnswerText } from "./work-log/userInput.ts";
+import { getQuestionAnswerText } from "@t3tools/shared/questionAnswers";
 
 /** One question and what the owner answered; for an approval, what it asked and the decision. */
 export interface ForkRequestAnswer {

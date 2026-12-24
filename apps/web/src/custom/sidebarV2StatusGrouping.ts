@@ -34,6 +34,9 @@
  * (`SidebarV2ListSection`), so Sidebar.tsx renders and flattens both through
  * one path and tells them apart by `kind`.
  */
+import { useSyncExternalStore } from "react";
+
+import { minuteTick } from "@t3tools/client-runtime/clock";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
@@ -139,6 +142,7 @@ export function sidebarV2StatusBucketForKind(
   switch (kind) {
     case "approval":
     case "input":
+    case "action":
     case "request":
     case "failed":
     case "limited":
@@ -156,6 +160,20 @@ export function sidebarV2StatusBucketForKind(
     case null:
       return "idle";
   }
+}
+
+const subscribeToNothing = () => () => {};
+const noMinute = () => "";
+
+/** The minute clock that releases Completed holds. It ticks only while status grouping is on, so
+    the other modes never re-render the whole sidebar on the minute. */
+export function useSidebarV2HoldMinute(enabled: boolean): string {
+  const getSnapshot = enabled ? minuteTick.getSnapshot : noMinute;
+  return useSyncExternalStore(
+    enabled ? minuteTick.subscribe : subscribeToNothing,
+    getSnapshot,
+    getSnapshot,
+  );
 }
 
 /**
@@ -181,8 +199,8 @@ export function sidebarV2StatusBucketForKind(
  * clock, so a hold started when you leave counts from that moment.
  *
  * Expiry needs a call to land: the sidebar rebuilds its sections on every
- * minute tick (`useNowMinute` feeds the partition memo), so a hold you left
- * is released within a minute of running out.
+ * minute tick (`useSidebarV2HoldMinute` feeds the partition memo), so a hold
+ * you left is released within a minute of running out.
  */
 export function createSidebarV2CompletedHoldTracker(holdMs = SIDEBAR_V2_COMPLETED_HOLD_MS) {
   let previous: ReadonlyMap<string, SidebarV2StatusBucket> | null = null;

@@ -4,7 +4,7 @@
  * which breaks backdrop-filter on Glass.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { flushSync } from "react-dom";
 
 import { findSplitPair, type SplitSide } from "./splitThreadPairs";

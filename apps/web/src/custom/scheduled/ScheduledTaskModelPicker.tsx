@@ -1,4 +1,4 @@
-import type { ModelSelection } from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import type { ComponentProps } from "react";
 import { ProviderModelPicker } from "~/components/chat/ProviderModelPicker";
 import { readPromptUltrathink } from "~/components/chat/TraitsPicker";

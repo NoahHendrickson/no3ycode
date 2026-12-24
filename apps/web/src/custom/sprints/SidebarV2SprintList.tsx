@@ -8,11 +8,9 @@ import {
 import { hostChildGroupKey, threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { canSnooze, effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
-import {
-  AuthOrchestrationOperateScope,
-  type ContextMenuSource,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 import * as Schema from "effect/Schema";
 import { useGT } from "gt-react";

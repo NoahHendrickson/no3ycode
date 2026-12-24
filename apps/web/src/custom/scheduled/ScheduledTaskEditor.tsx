@@ -31,10 +31,10 @@ import { useMemo, useState, type Dispatch, type ReactNode, type SetStateAction }
 import {
   MAX_WEBHOOK_DELIVERY_AGE_MINUTES,
   MIN_SCHEDULED_TASK_INTERVAL_MS,
-  ProviderInstanceId,
-  type EnvironmentId,
   type ScheduledTask,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/scheduledTask";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { DEFAULT_WEBHOOK_PROMPT } from "@t3tools/client-runtime/scheduled-task-webhook";
 import { fileBasename } from "@t3tools/shared/path";
 import {
@@ -43,12 +43,13 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { webhookAddress } from "@t3tools/client-runtime/webhook-address";
 
+import { scheduledTaskDefaultModel } from "@t3tools/client-runtime/scheduled-task-model";
 import {
-  scheduledTaskDefaultModel,
   toDateTimeLocalValue,
   type ScheduleMode,
   type WorkspaceMode,
 } from "~/components/settings/scheduledTasksSettings.logic";
+import { useManagedPolicy } from "~/state/managedPolicy";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
@@ -115,6 +116,7 @@ export function useScheduledTaskModel(input: {
   const providers =
     useAtomValue(serverEnvironment.providersValueAtom(input.environmentId)) ??
     EMPTY_SERVER_PROVIDERS;
+  const managedPolicy = useManagedPolicy(input.environmentId);
   const instanceEntries = sortProviderInstanceEntries(
     applyProviderInstanceSettings(
       deriveProviderInstanceEntries(providers),
@@ -126,7 +128,7 @@ export function useScheduledTaskModel(input: {
   const activeSelection = scheduledTaskDraftSelection(
     input.draft.modelSelection,
     instanceEntries,
-    () => scheduledTaskDefaultModel(settings, input.project, instanceEntries),
+    () => scheduledTaskDefaultModel({ settings, providers, managedPolicy }, input.project),
   );
   const activeInstanceId =
     activeSelection?.instanceId ?? firstInstance?.instanceId ?? ProviderInstanceId.make("");

@@ -305,9 +305,12 @@ describe("fork guard: fork-cool-darker-sidebar-vibrancy", () => {
     const filtered = new Set(
       [
         ...utilities.matchAll(
-          /@utility ([a-z-]+)\s*\{[^}]*?(?<!-webkit-)backdrop-filter:\s*(?!none)[^;]+;/gu,
+          /@utility ([a-z-]+)\s*\{[^}]*?(?:(?<!-webkit-)backdrop-filter:\s*(?!none)[^;]+|@apply glass-backdrop);/gu,
         ),
-      ].map((match) => match[1] ?? ""),
+      ]
+        .map((match) => match[1] ?? "")
+        // Only applied inside the other utilities, never a class of its own.
+        .filter((name) => name !== "glass-backdrop"),
     );
     const clearRule = glassRules.find((rule) => /backdrop-filter:\s*none/u.test(rule.body));
     for (const name of filtered) {

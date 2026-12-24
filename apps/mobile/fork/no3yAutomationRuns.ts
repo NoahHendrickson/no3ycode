@@ -3,10 +3,11 @@
  * runs that need you first, then working, then the rest by recency, a page at a time, and each
  * automation tile's result line.
  */
-import type { ScheduledTask } from "@t3tools/contracts";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
+import { mSource } from "gt-react-native";
 
 import { formatNextScheduledTaskRun } from "../src/features/settings/scheduledTaskPresentation";
-import { relativeTime } from "../src/lib/time";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 
 export const NO3Y_RUNS_PAGE = 25;
@@ -17,6 +18,7 @@ export function no3yRunGroup(kind: SidebarV2CardStatusKind | null): No3yRunGroup
   switch (kind) {
     case "approval":
     case "input":
+    case "action":
     case "request":
     case "limited":
     case "failed":
@@ -63,7 +65,10 @@ export function no3yAutomationTileStatus(
     return { line: formatNextScheduledTaskRun(task.nextRunAt, now), mark: null };
   }
   if (task.lastRunAt !== null) {
-    return { line: `Last run ${relativeTime(task.lastRunAt, now)} ago`, mark: null };
+    return {
+      line: `Last run ${formatCompactRelativeTime(task.lastRunAt, mSource, now)} ago`,
+      mark: null,
+    };
   }
   return { line: "Not run yet", mark: null };
 }

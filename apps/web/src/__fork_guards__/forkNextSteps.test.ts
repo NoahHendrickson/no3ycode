@@ -57,7 +57,7 @@ describe("fork guard: fork-next-steps", () => {
       "  ForkOfferNextStepsTool,",
     );
     expect(readSibling(`${server}/orchestration-v2/ProjectionStore.ts`)).toContain(
-      "send.to.user|offer.next.steps",
+      "send.to.user|t3.widget.set|offer.next.steps",
     );
   });
 

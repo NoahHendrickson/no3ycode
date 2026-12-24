@@ -3,12 +3,13 @@
  * thread's own question (the override's ComposerPendingUserInputPanel) and an approval
  * (ForkApprovalCard) fill its slots, so its markup and the theme hooks it carries exist once.
  */
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
 import { cn } from "~/lib/utils";
 
 export function ForkQuestionCard(props: {
+  readonly ref?: Ref<HTMLDivElement>;
   readonly dir?: ComponentProps<"div">["dir"];
   /** The question box's contents; a long one scrolls in place and unbroken words wrap. */
   readonly question: ReactNode;
@@ -30,6 +31,7 @@ export function ForkQuestionCard(props: {
   const hasOptions = props.options !== undefined && props.options !== null;
   return (
     <div
+      ref={props.ref}
       data-fork-pending-user-input="true"
       data-pending-user-input-options={props.optionKeyCount || undefined}
       dir={props.dir}
@@ -37,7 +39,10 @@ export function ForkQuestionCard(props: {
     >
       {/* The question is the card's header, ruled off from its options. */}
       <div data-fork-pending-user-input-question className="flex items-start gap-4 px-4 py-3">
-        <div className="flex max-h-40 min-w-0 flex-1 flex-col gap-1 overflow-y-auto text-sm wrap-anywhere">
+        <div
+          data-fork-question-scroll
+          className="flex max-h-40 min-w-0 flex-1 flex-col gap-1 overflow-y-auto text-sm wrap-anywhere"
+        >
           {props.question}
         </div>
         {props.aside}

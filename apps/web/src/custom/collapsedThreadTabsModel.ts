@@ -64,11 +64,6 @@ export function buildCollapsedThreadTabs<TProject extends SidebarV2GroupableProj
   readonly now: string;
   readonly openThreadKey: string | null;
   readonly holds: SidebarV2CompletedHoldTracker;
-  /** The sidebar's capability gates: an environment without them never parks a thread. */
-  readonly supports: (environmentId: EnvironmentThreadShell["environmentId"]) => {
-    readonly settlement: boolean;
-    readonly snooze: boolean;
-  };
 }): { readonly tabs: CollapsedThreadTab[]; readonly projects: TProject[] } {
   // The open thread keeps its tab whatever its status, settled or snoozed included, so
   // collapsing the sidebar never hides it.
@@ -113,17 +108,13 @@ export function collapsedDraftTabKey(input: {
   return input.tabs.some((tab) => tab.threadKey === threadKey) ? null : threadKey;
 }
 
-/** Settled or snoozed, under the sidebar's capability gates: never a tab, and never split by a
-    drag, as the sidebar's shelf rows are not. */
+/** Settled or snoozed: never a tab, and never split by a drag, as the sidebar's shelf rows are
+    not. */
 export function collapsedThreadShelved(
   thread: EnvironmentThreadShell,
-  input: Pick<Parameters<typeof buildCollapsedThreadTabs>[0], "now" | "supports">,
+  input: Pick<Parameters<typeof buildCollapsedThreadTabs>[0], "now">,
 ): boolean {
-  const supports = input.supports(thread.environmentId);
-  return (
-    (supports.settlement && thread.settledOverride === "settled") ||
-    (supports.snooze && effectiveSnoozed(thread, { now: input.now }))
-  );
+  return thread.settledOverride === "settled" || effectiveSnoozed(thread, { now: input.now });
 }
 
 export type CollapsedPaneTab =

@@ -9,7 +9,7 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { ForkRequestAnswer } from "@t3tools/client-runtime/fork-child-requests";
 import { forkRequestPlace } from "@t3tools/client-runtime/fork-timeline-cards";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { RuntimeRequestId } from "@t3tools/contracts";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 

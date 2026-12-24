@@ -26,7 +26,7 @@ const editor = readSibling("../custom/scheduled/ScheduledTaskEditor.tsx");
 const runs = readSibling("../custom/scheduled/ScheduledRunsTable.tsx");
 const chrome = readSibling("../custom/scheduled/scheduledPageChrome.tsx");
 const palettes = readSibling("../theme.custom.palettes.css");
-const contractsIndex = readSibling("../../../../packages/contracts/src/index.ts");
+const contractsPackage = readSibling("../../../../packages/contracts/package.json");
 const rpc = readSibling("../../../../packages/contracts/src/rpc.ts");
 const clientRuntime = readSibling("../../../../packages/client-runtime/src/state/server.ts");
 const service = readSibling("../../../server/src/scheduledTasks/ScheduledTaskService.ts");
@@ -84,7 +84,7 @@ describe("fork guard: fork-scheduled-page", () => {
   });
 
   it("wires scheduledTasks.listRuns at every registration point", () => {
-    expect(contractsIndex).toContain('export * from "./scheduledTaskRuns.ts"');
+    expect(contractsPackage).toContain('"./scheduledTaskRuns": "./src/scheduledTaskRuns.ts"');
     expect(rpc).toContain('scheduledTasksListRuns: "scheduledTasks.listRuns"');
     expect(rpc).toContain(
       "WsScheduledTasksListRunsRpc = Rpc.make(WS_METHODS.scheduledTasksListRuns",
@@ -100,15 +100,7 @@ describe("fork guard: fork-scheduled-page", () => {
     );
     expect(instrumentation).toContain('[WS_METHODS.scheduledTasksListRuns]: "scheduledTasks"');
     expect(clientRuntime).toContain("tag: WS_METHODS.scheduledTasksListRuns");
-    for (const source of [
-      contractsIndex,
-      rpc,
-      clientRuntime,
-      service,
-      ws,
-      authorization,
-      instrumentation,
-    ]) {
+    for (const source of [rpc, clientRuntime, service, ws, authorization, instrumentation]) {
       expect(source).toContain("fork:begin fork-scheduled-page");
     }
   });

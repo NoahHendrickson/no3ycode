@@ -2,7 +2,7 @@
  * Fork-owned — see `.fork/customizations.yaml#fork-scheduled-page`.
  */
 import { assert, it } from "@effect/vitest";
-import { ScheduledTaskId } from "@t3tools/contracts";
+import { ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import * as SqlClient from "effect/sql/SqlClient";
 

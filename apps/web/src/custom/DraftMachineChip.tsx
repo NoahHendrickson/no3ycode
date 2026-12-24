@@ -4,7 +4,7 @@
  * `useLogicalProjectEnvironments`, whose selector takes over once a project is picked.
  */
 import { canCreateProjectInEnvironment } from "@t3tools/client-runtime/operations/projects";
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 
 import type { EnvironmentOption } from "~/components/BranchToolbar.logic";
 import { BranchToolbarEnvironmentSelector } from "~/components/BranchToolbarEnvironmentSelector";

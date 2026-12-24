@@ -15,14 +15,10 @@ import {
   sendForkNextStep,
 } from "@t3tools/client-runtime/fork-next-steps";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type ForkNextStepsOffer,
-  type RunId,
-  type ScopedThreadRef,
-  type ThreadId,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
 import { Pressable, View } from "react-native";
 

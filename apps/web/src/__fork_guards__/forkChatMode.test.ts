@@ -61,7 +61,7 @@ describe("fork guard: fork-chat-mode", () => {
       'type: "thread.tag.set"',
     );
     expect(read("../../../../packages/client-runtime/src/state/threadCommands.ts")).toContain(
-      "execute: setThreadTag",
+      'threadCommand("set-tag", setThreadTag)',
     );
   });
 });

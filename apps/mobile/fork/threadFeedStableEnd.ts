@@ -37,7 +37,8 @@ export function resolveFeedEndBehavior(feed: {
         : "whenAtEnd";
   return {
     maintainScrollAtEnd:
-      feed.jumpReady || feed.answering
+      // A send with the keyboard open scrolls to the end once the keyboard has closed.
+      feed.jumpReady || feed.answering || feed.sendingWithKeyboard
         ? (false as const)
         : glide
           ? FEED_END_FOLLOW_GLIDE

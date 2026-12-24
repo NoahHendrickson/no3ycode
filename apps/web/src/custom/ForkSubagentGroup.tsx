@@ -21,7 +21,8 @@ import {
 } from "@t3tools/client-runtime/state/subagent-display";
 import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execution";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { ChevronRightIcon, ListTreeIcon } from "./icons/lucide-hugeicons";
 import { type ComponentProps, memo, type ReactNode, use, useId } from "react";
 

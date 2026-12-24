@@ -1,7 +1,7 @@
 /** Runs refreshSprintRules for each listed sprint, once a session and after a rename — see
     `#fork-sprint-rules-refresh` — then keepSprintTile (`#fork-sprint-tiles`). */
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
 import { liveShellEnvironmentIdsAtom } from "~/state/shell";
 

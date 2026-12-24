@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { EnvironmentId } from "@t3tools/contracts";
+import { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ComponentProps } from "react";
 
 import type { ProjectFaviconProject } from "~/components/ProjectFavicon";

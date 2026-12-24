@@ -7,11 +7,11 @@ import { effectiveSnoozed, threadWokeAt } from "@t3tools/client-runtime/state/th
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import {
   type EnvironmentId,
-  ProviderInstanceId,
   RunId,
   ScheduledTaskId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveThreadListSection } from "@t3tools/client-runtime/state/thread-list";
@@ -728,7 +728,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(threadRoute).toMatch(
       /no3yRetryStatus=\{[^}]*connectionAwaitingApproval[^}]*delayedConnectionLabel/u,
     );
-    expect(threadDetail).toMatch(/<ThreadFeed\b(?:(?!\/>)[\s\S])*?liveUnavailable=/u);
+    expect(threadDetail).toMatch(/const feedProps = \{(?:(?!\n  \})[\s\S])*?\bliveUnavailable,/u);
     expect(feed).toMatch(/no3yLivePresentation\([^)]*liveUnavailable:/u);
     // Where upstream says Thinking (the thinking row and live reasoning), the line shows a word.
     expect(feed.split("forkThinkingWord(no3yLiveWordSeed(entry))")).toHaveLength(3);

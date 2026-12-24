@@ -3,7 +3,7 @@
  * A host (the composer's ComposerModelPicker) renders one control per row before its pin; a
  * checklist (a project's models for new threads) leads each row with a checkbox.
  */
-import type { ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 
 import { CheckboxMark } from "~/components/ui/checkbox";

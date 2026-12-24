@@ -8,7 +8,8 @@
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ProviderInstanceId, RunId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import {
   FORK_BOT_THREAD_TAG,
   FORK_BOT_WORK_TAG_PREFIX,

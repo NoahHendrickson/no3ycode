@@ -2,13 +2,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   EnvironmentId,
   MessageId,
-  type OrchestrationV2ConversationMessage,
-  type OrchestrationV2Run,
-  ProviderInstanceId,
   RunId,
   RuntimeRequestId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type {
+  OrchestrationV2ConversationMessage,
+  OrchestrationV2Run,
+} from "@t3tools/contracts/orchestrationV2";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { ComposerBanner } from "~/components/chat/ComposerBanner";
@@ -69,6 +71,7 @@ function UsageLimitStack({
   const item = useUsageLimitRecoveryBannerItem({
     runId: RUN,
     errorCode,
+    isRetry: false,
     resetAt,
     stoppedAt,
     settled: false,
@@ -126,7 +129,6 @@ function ResumeCompactionNotice({
     dismissed: false,
     hidden: false,
     provider: "claudeAgent",
-    nowMinute: now.toISOString().slice(0, 16),
     compactDisabledReason,
     composerRef: compactRef,
   });
@@ -193,6 +195,7 @@ function ApprovalCard(props: {
     <ComposerBanner.Attachment>
       <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
         <ForkApprovalCard
+          environmentId={environmentId}
           approval={props.approval}
           pendingCount={props.pendingCount ?? 1}
           disabled={false}

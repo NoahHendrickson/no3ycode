@@ -6,7 +6,7 @@
  * threads as ordinary separate cards.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import { ScopedThreadRef, type ScopedProjectRef } from "@t3tools/contracts";
+import { ScopedThreadRef, type ScopedProjectRef } from "@t3tools/contracts/environment";
 import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { createJSONStorage, persist, type StateStorage } from "zustand/middleware";

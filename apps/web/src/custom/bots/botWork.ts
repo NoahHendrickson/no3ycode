@@ -66,6 +66,7 @@ function attentionStatus(status: ThreadListStatus): BotWorkAttention["status"] |
     case "approval":
       return "approval";
     case "input":
+    case "action":
     case "request":
       return "input";
     case "failed":

@@ -1,10 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  EnvironmentId,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  ThreadId,
-} from "@t3tools/contracts";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 
 import {
   ComposerBackgroundWorkChip,
@@ -39,9 +35,16 @@ const TASKS: ComposerBackgroundWorkViewProps["items"] = [
     kind: "subagent",
     label: "Research jellyfish",
     childThreadId: ThreadId.make("thread-child-1"),
+    needsUserAction: false,
     subagent: SUBAGENT,
   },
-  { taskId: "monitor-1", kind: "monitor", label: "Watch CI on #377", childThreadId: undefined },
+  {
+    taskId: "monitor-1",
+    kind: "monitor",
+    label: "Watch CI on #377",
+    childThreadId: undefined,
+    needsUserAction: false,
+  },
 ];
 
 const base = {

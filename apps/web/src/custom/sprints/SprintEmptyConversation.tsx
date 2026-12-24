@@ -5,7 +5,7 @@
  */
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ReactNode } from "react";
 
 import { useComposerDraftStore } from "~/composerDraftStore";

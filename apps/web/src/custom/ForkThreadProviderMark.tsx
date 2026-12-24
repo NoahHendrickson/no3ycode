@@ -4,7 +4,7 @@
  * a conversation's thread row (ForkThreadHookRow) at a subagent line's 16px, wearing its status.
  */
 import { useAtomValue } from "@effect/atom-react";
-import type { ProviderDriverKind } from "@t3tools/contracts";
+import type { ProviderDriverKind } from "@t3tools/contracts/providerInstance";
 
 import { ProviderInstanceIcon } from "~/components/chat/ProviderInstanceIcon";
 import { serverEnvironment } from "~/state/server";

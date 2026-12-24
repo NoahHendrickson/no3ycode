@@ -3,11 +3,11 @@ import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-searc
 import {
   EnvironmentId,
   ProjectId,
-  ProviderInstanceId,
   RunId,
   ScheduledTaskId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadShellFixture } from "../src/test-fixtures";

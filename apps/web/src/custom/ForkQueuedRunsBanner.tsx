@@ -10,13 +10,9 @@ import {
 import { deriveThreadQueueWorkflowState } from "@t3tools/client-runtime/state/thread-workflows";
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
 import { replaceComposerContextReferences } from "@t3tools/shared/composerContextReferences";
-import type {
-  ChatAttachment as ContractChatAttachment,
-  EnvironmentId,
-  KeybindingShortcut,
-  RunId,
-  ThreadId,
-} from "@t3tools/contracts";
+import type { ChatAttachment as ContractChatAttachment } from "@t3tools/contracts/chatAttachment";
+import type { EnvironmentId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { KeybindingShortcut } from "@t3tools/contracts/keybindings";
 import { trimMessageText } from "@t3tools/shared/model";
 import {
   ArrowUpIcon,
@@ -43,7 +39,6 @@ import {
 import { InboxDownloadIcon, PencilEditIcon, QueueIcon } from "./icons/lucide-hugeicons";
 
 import { useAssetUrls } from "~/assets/assetUrls";
-import { m } from "~/i18n/messages";
 import { formatShortcutLabel } from "~/keybindings";
 import { MAX_STASH_ENTRIES } from "~/promptStashStore";
 import { assetEnvironment } from "~/state/assets";
@@ -124,6 +119,8 @@ export function ForkQueuedRunsBanner({
     Pick<ChatMessage, "id" | "inputIntent" | "text" | "attachments">
   >;
   readonly editingRunId: RunId | null;
+  /** A save is on its way, so no edit starts or stops until it lands. */
+  readonly isSavingEdit?: boolean;
   readonly workspaceMissing?: boolean;
   /** Set while something else holds the composer, such as an open question. */
   readonly editBlockedReason: string | null;
@@ -282,11 +279,11 @@ export function ForkQueuedRunsBanner({
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: m(msg("Could not send queued message")),
+        title: messages(msg("Could not send queued message")),
         description:
           error instanceof Error
-            ? (thrownErrorMessage(error, m) ?? error.message)
-            : m(msg("An error occurred.")),
+            ? (thrownErrorMessage(error, messages) ?? error.message)
+            : messages(msg("An error occurred.")),
       });
     }
   };
@@ -326,6 +323,7 @@ export function ForkQueuedRunsBanner({
         !latest ||
         latest.context?.guest !== undefined ||
         props.editingRunId !== null ||
+        props.isSavingEdit === true ||
         props.editBlockedReason !== null ||
         busyRunId !== null
       ) {
@@ -549,7 +547,11 @@ export function ForkQueuedRunsBanner({
                       </Button>
                     ) : null}
                   </ComposerBanner.Icon>
-                  <QueuedRowText rowActive={activeKey === item.key} text={previewText}>
+                  <QueuedRowText
+                    environmentId={props.environmentId}
+                    rowActive={activeKey === item.key}
+                    text={previewText}
+                  >
                     {isEditing ? <span className="sr-only">Editing queued message: </span> : null}
                     {item.pending ? (
                       <Clock3Icon
@@ -601,6 +603,7 @@ export function ForkQueuedRunsBanner({
                         size="xs"
                         variant="ghost"
                         aria-label="Cancel editing queued message"
+                        disabled={props.isSavingEdit === true}
                         onClick={props.onCancelEdit}
                       >
                         Cancel
@@ -641,6 +644,7 @@ export function ForkQueuedRunsBanner({
                                 item.runId === null ||
                                 !item.editable ||
                                 busyRunId !== null ||
+                                props.isSavingEdit === true ||
                                 props.editBlockedReason !== null
                               }
                               onClick={() => {
@@ -710,6 +714,7 @@ const isCutOff = (text: HTMLElement | null) => text !== null && text.scrollWidth
 /** A queued row's text cell: cut-off text offers a chevron while its row is hovered or focused,
     and a click anywhere in the cell (the chevron's included) toggles the full text. */
 function QueuedRowText(props: {
+  readonly environmentId: EnvironmentId;
   readonly rowActive: boolean;
   readonly text: string;
   readonly children: ReactNode;
@@ -722,7 +727,7 @@ function QueuedRowText(props: {
     if (props.rowActive && !expanded) setCutOff(isCutOff(textRef.current));
   }, [props.rowActive, expanded]);
   const showChevron = expanded || (props.rowActive && cutOff);
-  const { parts, direction } = queuedMessageParts(props.text);
+  const { parts, direction } = queuedMessageParts(props.text, props.environmentId);
   return (
     <ComposerBanner.Content
       className={cn("text-sm text-foreground", showChevron && "cursor-pointer")}

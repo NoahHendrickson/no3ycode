@@ -4,14 +4,10 @@ import {
   sourceControlClients,
   type ChangeRequestTerminology,
 } from "@t3tools/client-runtime/source-control-clients";
-import type {
-  EnvironmentId,
-  ProjectId,
-  PullRequestDetail,
-  PullRequestRef,
-  ThreadPullRequestLink,
-} from "@t3tools/contracts";
-import type { AsyncResult } from "effect/reactivity";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { PullRequestDetail, PullRequestRef } from "@t3tools/contracts/pullRequest";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useEnvironmentQuerySelector } from "~/state/query";

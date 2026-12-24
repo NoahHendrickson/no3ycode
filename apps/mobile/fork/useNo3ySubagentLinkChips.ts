@@ -9,10 +9,11 @@ import {
   type EnvironmentThreadShell,
 } from "@t3tools/client-runtime/state/models";
 import { selectEnvironmentQueryData } from "@t3tools/client-runtime/state/runtime";
-import { isLiveSubagentShell, type EnvironmentId, type ThreadId } from "@t3tools/contracts";
+import { isLiveSubagentShell } from "@t3tools/contracts/orchestrationV2";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { hasThreadLinks, parseThreadLinkHref } from "@t3tools/shared/threadLinks";
 import * as Equal from "effect/Equal";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 import { useEffect } from "react";
 import type { ImageSourcePropType } from "react-native";
 

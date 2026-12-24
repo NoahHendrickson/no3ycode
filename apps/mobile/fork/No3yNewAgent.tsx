@@ -63,6 +63,7 @@ import {
 import { resolveProjectThreadCreationBranch } from "../src/features/threads/projectThreadCreationValidation";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../src/native/native-glass";
 import { useServerConfigs } from "../src/state/entities";
+import { readNewThreadProject } from "../src/state/new-thread-project";
 import { projectEnvironment } from "../src/state/projects";
 import { steadyNavigationThreadShellsAtom } from "../src/state/threads";
 import { useAtomCommand } from "../src/state/use-atom-command";
@@ -543,7 +544,9 @@ function ProjectTiles(props: {
   const pickScope = (scope: HomeProjectScope) => {
     if (locked) return;
     pickVersionRef.current += 1;
-    const target = getProjectScopeSelectionTarget(scope, flow.selectedEnvironmentId, connectedIds);
+    const target = readNewThreadProject(
+      getProjectScopeSelectionTarget(scope, flow.selectedEnvironmentId, connectedIds),
+    );
     if (
       !picked ||
       flow.selectedProject?.environmentId !== target.environmentId ||

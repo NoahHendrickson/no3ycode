@@ -3,9 +3,12 @@
  * `.fork/customizations.yaml#fork-sprint-rules-refresh`. Failures are never toasted. Shared by the
  * Mac and iOS, each with its own registry and project atoms.
  */
-import type { EnvironmentId, ProjectReadFileResult } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ProjectReadFileResult } from "@t3tools/contracts/project";
 import * as DateTime from "effect/DateTime";
-import type { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
+import type * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import { sprintOwnerEditMarker } from "./forkSprintThreads.ts";
 import { type AtomCommand, executeAtomQuery, runAtomCommand } from "./state/runtime.ts";

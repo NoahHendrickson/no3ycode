@@ -1,5 +1,6 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import { EnvironmentId, ProjectId, ProviderInstanceId, ThreadId } from "@t3tools/contracts";
+import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -72,7 +73,6 @@ describe("buildCollapsedThreadTabs", () => {
     },
   ];
   const build = (
-    supported: boolean,
     statuses: readonly CollapsedThreadTabStatus[] = DEFAULT_COLLAPSED_TAB_STATUSES,
     openThreadKey: string | null = null,
   ) =>
@@ -84,10 +84,9 @@ describe("buildCollapsedThreadTabs", () => {
       now: NOW,
       openThreadKey,
       holds: createSidebarV2CompletedHoldTracker(),
-      supports: () => ({ settlement: supported, snooze: supported }),
     });
   it("orders needs-input before working whatever their age, with only their projects", () => {
-    const { tabs, projects } = build(true);
+    const { tabs, projects } = build();
     expect(tabs.map((tab) => [tab.thread.id, tab.projectKey])).toEqual([
       ["asking", "p1"],
       ["working", "p2"],
@@ -96,34 +95,26 @@ describe("buildCollapsedThreadTabs", () => {
   });
 
   it("adds idle threads after working, and drops statuses left out", () => {
-    expect(build(true, ["input", "working", "idle"]).tabs.map((tab) => tab.thread.id)).toEqual([
+    expect(build(["input", "working", "idle"]).tabs.map((tab) => tab.thread.id)).toEqual([
       "asking",
       "working",
       "idle",
     ]);
-    expect(build(true, ["working"]).tabs.map((tab) => tab.thread.id)).toEqual(["working"]);
+    expect(build(["working"]).tabs.map((tab) => tab.thread.id)).toEqual(["working"]);
   });
 
   it("keeps the open thread as a tab when its status is left out, or it is parked", () => {
     const keyOf = (id: string) => scopedThreadKey(scopeThreadRef(environmentId, ThreadId.make(id)));
-    expect(build(true, ["working"], keyOf("idle")).tabs.map((tab) => tab.thread.id)).toEqual([
+    expect(build(["working"], keyOf("idle")).tabs.map((tab) => tab.thread.id)).toEqual([
       "working",
       "idle",
     ]);
-    expect(build(true, ["working"], keyOf("settled")).tabs.map((tab) => tab.thread.id)).toContain(
+    expect(build(["working"], keyOf("settled")).tabs.map((tab) => tab.thread.id)).toContain(
       "settled",
     );
-    expect(build(true, ["working"], keyOf("snoozed")).tabs.map((tab) => tab.thread.id)).toContain(
+    expect(build(["working"], keyOf("snoozed")).tabs.map((tab) => tab.thread.id)).toContain(
       "snoozed",
     );
-  });
-
-  it("keeps parked threads where the environment cannot park them, as the sidebar does", () => {
-    expect(
-      build(false)
-        .tabs.map((tab) => tab.thread.id)
-        .toSorted(),
-    ).toEqual(["asking", "settled", "snoozed", "working"]);
   });
 });
 

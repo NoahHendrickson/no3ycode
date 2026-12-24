@@ -2,7 +2,7 @@
  * project, worktree and branch in a pane beside it; pressed in a split, it dissolves the pair and
  * leaves this thread on screen alone. */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedProjectRef, ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useRef, type MouseEvent, type PointerEvent } from "react";
 
 import { Toggle } from "~/components/ui/toggle";

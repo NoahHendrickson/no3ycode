@@ -13,6 +13,8 @@ import * as FileSystem from "effect/FileSystem";
 import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
+import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
 import * as DesktopCliCommand from "./DesktopCliCommand.ts";
 import * as DesktopCliShim from "./DesktopCliShim.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
@@ -60,6 +62,10 @@ it.layer(NodeServices.layer)("DesktopCliCommand fork identity", (it) => {
             appImagePath: Option.none(),
           } as unknown as DesktopEnvironment.DesktopEnvironment["Service"]),
         ),
+        Effect.provide([
+          DesktopAppSettings.layerTest(),
+          DesktopWslEnvironment.layerTest({ isAvailable: false }),
+        ]),
       );
 
       expect((yield* command.state).installedPath).toBeNull();

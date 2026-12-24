@@ -21,7 +21,13 @@ import {
 } from "@t3tools/shared/usageLimits";
 import { T, useGT, useMessages, plural, part } from "gt-react";
 import type { Popover as PopoverPrimitive } from "@base-ui/react/popover";
-import { AlertTriangleIcon, ChevronRightIcon, ExternalLinkIcon, TicketIcon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  ChevronRightIcon,
+  ExternalLinkIcon,
+  InfoIcon,
+  TicketIcon,
+} from "lucide-react";
 import {
   createContext,
   Fragment,
@@ -33,10 +39,11 @@ import {
   useState,
 } from "react";
 
-import { useAtomValue } from "@effect/atom-react";
-import { useNowMinute } from "../../hooks/useNowMinute";
-import { environmentPresentations } from "../../state/presentation";
-import { UsageAccessQuestion, type UsageAccessPrompt } from "./UsageAccessDialog";
+import {
+  deriveProviderInstanceEntries,
+  resolveProviderInstanceInitials,
+  sortProviderInstanceEntries,
+} from "../../providerInstances";
 import { ensureLocalApi } from "../../localApi";
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
 import { cn } from "../../lib/utils";
@@ -61,7 +68,7 @@ import {
   resetCreditChoices,
 } from "@t3tools/shared/usageLimitsCopy";
 
-function accountInitials(email: string): string {
+export function accountInitials(email: string): string {
   const [local = "", domain = ""] = email.split("@");
   return `${local[0] ?? ""}${domain[0] ?? ""}`.toUpperCase() || "?";
 }
@@ -74,7 +81,7 @@ function accountHue(email: string): number {
   return Math.abs(hash) % 360;
 }
 
-function AccountChip({ email }: { readonly email: string }) {
+export function AccountChip({ email }: { readonly email: string }) {
   const hue = accountHue(email);
   const gt = useGT();
   return (
@@ -89,11 +96,26 @@ function AccountChip({ email }: { readonly email: string }) {
   );
 }
 
+type LimitPresentations = Parameters<typeof collectLimitAccounts>[0];
+
+/** The model picker's initials for the instance that names this account. */
+function pickerInitials(account: LimitAccount, presentations: LimitPresentations) {
+  if (!account.namedBy) return undefined;
+  const { environmentId, instanceId } = account.namedBy;
+  const entries = sortProviderInstanceEntries(
+    deriveProviderInstanceEntries(presentations.get(environmentId)?.serverConfig?.providers ?? []),
+  );
+  const entry = entries.find((candidate) => candidate.instanceId === instanceId);
+  return entry && resolveProviderInstanceInitials(entry, entries);
+}
+
 function AccountAvatar({
   account,
+  badgeText,
   className,
 }: {
   readonly account: LimitAccount;
+  readonly badgeText: string | undefined;
   readonly className?: string;
 }) {
   if (account.redeem) {
@@ -107,6 +129,7 @@ function AccountAvatar({
         }
         accentColor={account.accentColor}
         showBadge={Boolean(account.displayName)}
+        badgeText={badgeText}
         indicatorBackground="var(--popover)"
         className={cn("size-5", className)}
         iconClassName="size-4 text-foreground/80"
@@ -150,6 +173,7 @@ function Row({ label, children }: { readonly label: string; readonly children: R
 
 function SegmentPopover({
   account,
+  badgeText,
   window,
   reset,
   now,
@@ -157,6 +181,7 @@ function SegmentPopover({
   onRedeem,
 }: {
   readonly account: LimitAccount;
+  readonly badgeText: string | undefined;
   readonly window: LimitPoolMember["window"];
   readonly reset: LimitPoolWindow["resets"][number] | undefined;
   readonly now: number;
@@ -182,7 +207,7 @@ function SegmentPopover({
     <div className="flex w-72 max-w-[calc(100vw-3rem)] flex-col gap-2.5 text-xs">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-          <AccountAvatar account={account} />
+          <AccountAvatar account={account} badgeText={badgeText} />
           <span className="truncate">
             {account.displayName ?? providerClients.get(account.driver)?.label ?? account.driver}
           </span>
@@ -271,7 +296,7 @@ function SegmentPopover({
  * segment moves it instead of opening a second one. The payload is the segment
  * it currently describes.
  */
-type SegmentPayload = Omit<Parameters<typeof SegmentPopover>[0], "now" | "onRedeem">;
+type SegmentPayload = Omit<Parameters<typeof SegmentPopover>[0], "now" | "onRedeem" | "badgeText">;
 const SegmentPopoverContext = createContext<ReturnType<
   typeof PopoverCreateHandle<SegmentPayload>
 > | null>(null);
@@ -281,6 +306,7 @@ function ActiveSegmentPopover({
   actions,
   payload,
   pools,
+  presentations,
   now,
   compact,
 }: {
@@ -288,6 +314,7 @@ function ActiveSegmentPopover({
   readonly actions: RefObject<PopoverPrimitive.Root.Actions | null>;
   readonly payload: SegmentPayload;
   readonly pools: readonly LimitPool[];
+  readonly presentations: LimitPresentations;
   readonly now: number;
   readonly compact: boolean;
 }) {
@@ -315,6 +342,7 @@ function ActiveSegmentPopover({
     <PopoverPopup side="top" sideOffset={6}>
       <SegmentPopover
         {...payload}
+        badgeText={pickerInitials(payload.account, presentations)}
         now={now}
         onRedeem={(choice) => {
           handle.close();
@@ -357,11 +385,7 @@ function RedeemableSegment({
 }: Omit<Parameters<typeof SegmentTriggers>[0], "redeem"> & {
   readonly redeemAt: NonNullable<LimitAccount["redeem"]>;
 }) {
-  const accountLabel =
-    props.account.displayName ??
-    providerClients.get(props.account.driver)?.label ??
-    String(props.account.driver);
-  const redeem = useResetCredit(redeemAt.environmentId, accountLabel);
+  const redeem = useResetCredit(redeemAt.environmentId);
   const gt = useGT();
   return (
     <>
@@ -370,7 +394,6 @@ function RedeemableSegment({
         open={redeem.confirming}
         onOpenChange={redeem.setConfirming}
         choice={redeem.choice}
-        accountLabel={accountLabel}
         onConfirm={() => void redeem.redeem()}
         disabled={!redeem.canManageProviders}
       />
@@ -548,10 +571,12 @@ const COMPACT_EXPANDED_DRIVERS: ReadonlySet<string> = new Set(["codex", "claudeA
 function PoolSection({
   pool,
   now,
+  links,
   compact,
 }: {
   readonly pool: LimitPool;
   readonly now: number;
+  readonly links: readonly ExternalUsageLink[];
   readonly compact: boolean;
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
@@ -659,7 +684,14 @@ function PoolSection({
     </LimitsCard>
   ) : (
     <LimitsCard compact={false} className="flex flex-col gap-3">
-      <h2 className="flex items-center gap-2 text-sm font-medium text-foreground">{header}</h2>
+      <div className="flex items-center gap-1">
+        <h2 className="flex min-w-0 flex-1 items-center gap-2 text-sm font-medium text-foreground">
+          {header}
+        </h2>
+        {links.map((link) => (
+          <ExternalUsageInfo key={`${link.driver}:${link.url}`} link={link} />
+        ))}
+      </div>
       {rows}
     </LimitsCard>
   );
@@ -682,17 +714,61 @@ function LimitsCard({
   );
 }
 
-export function UsageLimitsSection({
-  now: refreshedAt,
-  accessPrompts,
-}: {
-  readonly now: number;
-  readonly accessPrompts: readonly UsageAccessPrompt[];
-}) {
-  const now = Math.max(refreshedAt, Date.parse(`${useNowMinute()}:00Z`));
-  const presentations = useAtomValue(environmentPresentations.presentationsWithProvidersAtom);
+type ExternalUsageLink = ReturnType<typeof collectExternalUsageLinks>[number];
+
+function ExternalUsageMessage({ link }: { readonly link: ExternalUsageLink }) {
+  return link.url === CHATGPT_USAGE_URL ? (
+    <T>
+      T3 Code cannot show limits for ChatGPT connections. View your usage in ChatGPT, or use a Codex
+      CLI subscription login to see limits here.
+    </T>
+  ) : (
+    (link.message ?? null)
+  );
+}
+
+function ManageUsageButton({ link }: { readonly link: ExternalUsageLink }) {
+  const gt = useGT();
   return (
-    <UsageLimitsPooled presentations={presentations} now={now} accessPrompts={accessPrompts} />
+    <Button
+      variant="ghost-muted"
+      size="xs"
+      onClick={() => void ensureLocalApi().shell.openExternal(link.url)}
+    >
+      {gt`Manage usage`}
+      <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+    </Button>
+  );
+}
+
+/** A provider that already has limit bars keeps its external usage note behind an info button. */
+function ExternalUsageInfo({ link }: { readonly link: ExternalUsageLink }) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        openOnHover
+        render={<Button size="icon-micro" variant="ghost-muted" aria-label={link.label} />}
+      >
+        <InfoIcon className="size-3.5" />
+      </PopoverTrigger>
+      <PopoverPopup
+        side="bottom"
+        align="start"
+        width="md"
+        padding="compact"
+        aria-label={link.label}
+      >
+        <div className="flex flex-col items-start gap-1.5 text-xs">
+          <p className="text-foreground">
+            <ExternalUsageMessage link={link} />
+          </p>
+          <p className="break-words text-muted-foreground">{link.accounts.join(", ")}</p>
+          <span className="-ms-2">
+            <ManageUsageButton link={link} />
+          </span>
+        </div>
+      </PopoverPopup>
+    </Popover>
   );
 }
 
@@ -700,10 +776,8 @@ export function UsageLimitsPooled({
   presentations,
   now,
   compact = false,
-  accessPrompts = [],
 }: {
-  readonly accessPrompts?: readonly UsageAccessPrompt[];
-  readonly presentations: Parameters<typeof collectLimitAccounts>[0];
+  readonly presentations: LimitPresentations;
   readonly now: number;
   /** The composer's limits menu: providers split by dividers instead of cards, smaller type. */
   readonly compact?: boolean;
@@ -715,18 +789,15 @@ export function UsageLimitsPooled({
   const segmentPopoverActions = useRef<PopoverPrimitive.Root.Actions | null>(null);
   const pools = collectLimitPools(collectLimitAccounts(presentations), now);
   const quotaSources = collectHttpQuotaSources(presentations);
-  const hasBalances =
-    pools.length > 0 ||
-    quotaSources.some((source) =>
-      source.quotaAccounts?.some((account) => account.windows.length > 0),
-    );
-  const prompts = hasBalances ? [] : accessPrompts;
-  const notices = actionableLimitNotices(presentations, m, prompts);
+  const notices = actionableLimitNotices(presentations, m);
   const externalLinks = collectExternalUsageLinks(presentations, m);
+  // The compact menu's provider header is itself a button, so its links stay below as rows.
+  const unplacedLinks = compact
+    ? externalLinks
+    : externalLinks.filter((link) => !pools.some((pool) => pool.driver === link.driver));
   return (
     <div className={compact ? "flex flex-col divide-y divide-border" : "flex flex-col gap-4"}>
-      {prompts.length === 0 &&
-      pools.length === 0 &&
+      {pools.length === 0 &&
       notices.length === 0 &&
       externalLinks.length === 0 &&
       quotaSources.length === 0 ? (
@@ -737,7 +808,12 @@ export function UsageLimitsPooled({
       <SegmentPopoverContext value={segmentPopover}>
         {pools.map((pool) => (
           <Fragment key={pool.driver}>
-            <PoolSection pool={pool} now={now} compact={compact} />
+            <PoolSection
+              pool={pool}
+              now={now}
+              links={externalLinks.filter((link) => link.driver === pool.driver)}
+              compact={compact}
+            />
           </Fragment>
         ))}
       </SegmentPopoverContext>
@@ -749,6 +825,7 @@ export function UsageLimitsPooled({
               actions={segmentPopoverActions}
               payload={payload}
               pools={pools}
+              presentations={presentations}
               now={now}
               compact={compact}
             />
@@ -782,7 +859,7 @@ export function UsageLimitsPooled({
           ))}
         </section>
       ))}
-      {externalLinks.map((link) => (
+      {unplacedLinks.map((link) => (
         <LimitsCard
           key={`${link.driver}:${link.url}`}
           compact={compact}
@@ -797,26 +874,14 @@ export function UsageLimitsPooled({
               <p className="text-xs break-words text-muted-foreground">
                 {link.accounts.join(", ")}
               </p>
-              {link.url === CHATGPT_USAGE_URL ? (
-                <p className="text-xs text-muted-foreground">
-                  <T>View usage in ChatGPT with your connected account.</T>
-                </p>
-              ) : link.message ? (
-                <p className="max-w-xl text-xs text-muted-foreground">{link.message}</p>
-              ) : null}
+              <p className="max-w-xl text-xs text-muted-foreground empty:hidden">
+                <ExternalUsageMessage link={link} />
+              </p>
             </div>
           </div>
-          <Button
-            variant="ghost-muted"
-            size="xs"
-            onClick={() => void ensureLocalApi().shell.openExternal(link.url)}
-          >
-            {gt`Manage usage`}
-            <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
-          </Button>
+          <ManageUsageButton link={link} />
         </LimitsCard>
       ))}
-      {prompts.length > 0 ? <UsageAccessQuestion prompts={prompts} /> : null}
       {notices.length > 0 ? (
         <div className={cn(compact && "px-3 py-2.5")}>
           <LimitNotices notices={notices} />

@@ -14,7 +14,7 @@ import {
   cursorUsageWindowDetails,
   limitsNotice,
 } from "@t3tools/shared/usageLimitsCopy";
-import type { ServerProviderUsageWindow } from "@t3tools/contracts";
+import type { ServerProviderUsageWindow } from "@t3tools/contracts/providerUsageLimits";
 
 const FIVE_HOURS_MINS = 300;
 const CLAUDE_FABLE_WINDOW_ID = "seven_day_fable";

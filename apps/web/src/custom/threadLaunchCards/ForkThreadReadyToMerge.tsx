@@ -8,12 +8,10 @@ import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { MergeRequest } from "@t3tools/client-runtime/fork-merge-requests";
 import type { SyncedPullRequestLink } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import {
-  AuthOrchestrationOperateScope,
-  type ProjectId,
-  type ScopedThreadRef,
-  type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 
 import { useThreadDisplayedPullRequest } from "~/components/ThreadStatusIndicators";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";

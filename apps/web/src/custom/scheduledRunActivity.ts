@@ -64,8 +64,9 @@ export function listScheduledRunActivity<T extends ScheduledRunActivityShell>(
     if (thread.archivedAt !== null || !isScheduledRunOffSidebar(thread)) continue;
     const status = resolveThreadListStatus(thread);
     if (status === "working") runs.push({ thread, kind: "working" });
-    else if (status === "approval" || status === "input") runs.push({ thread, kind: "needsYou" });
-    else if ((status === "failed" || status === "limited") && failureUnseen(thread)) {
+    else if (status === "approval" || status === "input" || status === "action") {
+      runs.push({ thread, kind: "needsYou" });
+    } else if ((status === "failed" || status === "limited") && failureUnseen(thread)) {
       runs.push({ thread, kind: "failed" });
     }
   }

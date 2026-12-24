@@ -4,7 +4,7 @@
  * switch is the `coordinator` tag (what is one: shared forkBotTags isForkCoordinatorThread); the
  * standing rules travel as the owner's message when it is switched on. Shared with iOS.
  */
-import { type EnvironmentId, type MessageId } from "@t3tools/contracts";
+import type { EnvironmentId, MessageId } from "@t3tools/contracts/baseSchemas";
 import {
   FORK_COORDINATOR_RULE,
   canForkCoordinate,

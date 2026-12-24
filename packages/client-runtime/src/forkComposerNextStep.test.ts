@@ -1,5 +1,5 @@
-import { ThreadPullRequestLink } from "@t3tools/contracts";
-import { Schema } from "effect";
+import { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
+import * as Schema from "effect/Schema";
 import { describe, expect, it } from "vite-plus/test";
 
 import { lastOwnerPrompt, pickComposerNextStep } from "./forkComposerNextStep.ts";

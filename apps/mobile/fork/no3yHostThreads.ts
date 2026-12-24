@@ -69,6 +69,7 @@ export function liftedHostStatus(
     case "working":
     case "approval":
     case "input":
+    case "action":
     case "request":
     case "limited":
     case "failed":

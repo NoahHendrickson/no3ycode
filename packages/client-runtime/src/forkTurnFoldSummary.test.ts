@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { mFallback } from "gt-i18n";
+import { mSource } from "gt-i18n";
 
 import { forkTurnFoldSummary } from "./forkTurnFoldSummary.ts";
 
@@ -29,7 +29,7 @@ const t3Tool = (toolName: string, input: unknown) =>
   });
 
 const summary = (...entries: WorkLogEntry[]) =>
-  forkTurnFoldSummary(entries, null, mFallback)?.forkSummary.text ?? null;
+  forkTurnFoldSummary(entries, null, mSource)?.forkSummary.text ?? null;
 
 describe("forkTurnFoldSummary", () => {
   it("leads with the last thought's heading", () => {

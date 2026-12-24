@@ -3,7 +3,7 @@
  * `.fork/customizations.yaml#fork-sprints` and `#fork-coordinator-threads`.
  */
 import { isSprintThread } from "@t3tools/client-runtime/fork-sprint-threads";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 
 import { useQuietThreadShell } from "~/state/entities";

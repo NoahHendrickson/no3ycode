@@ -4,11 +4,8 @@
  * at session start and after compaction, but not mid-session; the hooks show what changed between
  * and shape the compaction summary.
  */
-import {
-  FORK_SPRINT_NOTE_MAX_BYTES,
-  type ForkSprintSeedPath,
-  type ModelSelection,
-} from "@t3tools/contracts";
+import { FORK_SPRINT_NOTE_MAX_BYTES, type ForkSprintSeedPath } from "@t3tools/contracts/rpc";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { FORK_BOT_CREW_FILE, FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
 
 import {

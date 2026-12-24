@@ -1,4 +1,4 @@
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { PaintbrushIcon, X } from "../icons/lucide-hugeicons";
 
 import type { DraftId } from "~/composerDraftStore";

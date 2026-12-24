@@ -43,6 +43,7 @@ describe("fork guard: fork-transcript-spacing", () => {
       "attempt-fold",
       "html-render",
       "sent-message",
+      "home-widget",
       "mcp-app",
       "viewed-images",
     ]);

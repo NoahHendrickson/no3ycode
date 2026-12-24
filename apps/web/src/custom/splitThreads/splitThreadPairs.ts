@@ -9,7 +9,7 @@
  * keeps, so a pair survives the first send without being rewritten.
  */
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 export interface SplitThreadPair {
   readonly a: ScopedThreadRef;

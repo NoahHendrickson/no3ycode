@@ -1,6 +1,6 @@
 /** The sidebar card's docked glyph (fork-split-threads): in the title line's trailing group beside
  * the pin glyph, styled like it, on the thread docked as the column's right pane. */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { DockRightIcon } from "../icons/lucide-hugeicons";
 import { SIDEBAR_V2_TITLE_GLYPH_CLASS } from "../sidebarV2TrailingColumn";

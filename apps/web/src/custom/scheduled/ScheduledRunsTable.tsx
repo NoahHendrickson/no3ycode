@@ -10,12 +10,11 @@
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowUpRightIcon } from "../icons/lucide-hugeicons";
 import { useEffect, useRef, useState } from "react";
+import type { EnvironmentId, ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
 import type {
-  EnvironmentId,
-  ScheduledTaskId,
   ScheduledTaskRun,
   ScheduledTaskListRunsInput,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/scheduledTaskRuns";
 
 import { useRelativeTimeTick } from "./useRelativeTimeTick";
 import { Button } from "~/components/ui/button";

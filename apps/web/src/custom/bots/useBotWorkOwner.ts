@@ -2,7 +2,7 @@
     `.fork/customizations.yaml#fork-bot-work-threads`. */
 import { isForkCoordinatorThread } from "@t3tools/shared/forkBotTags";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { useQuietThreadShell } from "~/state/entities";
 

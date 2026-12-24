@@ -3,7 +3,6 @@
  * `.fork/customizations.yaml#fork-stage-header`. On Inlet only: the other palettes show the
  * breadcrumb's parent crumb, which already opens the parent in one click.
  */
-import type { ThreadId } from "@t3tools/contracts";
 import { ArrowLeftIcon } from "../icons/lucide-hugeicons";
 
 import { Button } from "~/components/ui/button";
@@ -12,8 +11,8 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { useIsInletActive } from "../forkActivePalette";
 
 export function StageHeaderBackButton(props: {
-  readonly parent: { readonly threadId: ThreadId; readonly title: string } | null;
-  readonly onOpen: (threadId: ThreadId) => void;
+  readonly parent: { readonly title: string } | null;
+  readonly onOpen: () => void;
 }) {
   const inlet = useIsInletActive();
   const { parent } = props;
@@ -28,7 +27,7 @@ export function StageHeaderBackButton(props: {
             size="icon-sm"
             aria-label={label}
             data-fork-stage-header-back=""
-            onClick={() => props.onOpen(parent.threadId)}
+            onClick={props.onOpen}
           />
         }
       >

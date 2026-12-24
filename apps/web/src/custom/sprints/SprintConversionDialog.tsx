@@ -8,13 +8,13 @@ import type {
 } from "@t3tools/client-runtime/state/models";
 import {
   ForkCreateSprintInput,
-  type MessageId,
   FORK_SPRINT_NOTE_PATHS as paths,
   oversizedSprintNote,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/rpc";
+import type { MessageId } from "@t3tools/contracts/baseSchemas";
 import * as Schema from "effect/Schema";
 import { useRouter } from "@tanstack/react-router";
-import { useGT } from "gt-react";
+import { useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { Button } from "~/components/ui/button";
@@ -31,7 +31,6 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { Textarea } from "~/components/ui/textarea";
 import { useScratchProject } from "~/hooks/useScratchProject";
-import { m } from "~/i18n/messages";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { useProject, useThreadShell } from "~/state/entities";
 import { projectEnvironment } from "~/state/projects";
@@ -72,6 +71,7 @@ function ConversionForm({
   project: EnvironmentProject;
 }) {
   const gt = useGT();
+  const messages = useMessages();
   const router = useRouter();
   const { scratchWorkspaceRootFor } = useScratchProject();
   const { environmentId, id: threadId } = thread;
@@ -152,7 +152,7 @@ function ConversionForm({
     setCreating(false);
     if (result._tag === "Failure") {
       setError(
-        errorDisplayMessage(squashAtomCommandFailure(result), m) ??
+        errorDisplayMessage(squashAtomCommandFailure(result), messages) ??
           gt`Could not convert this thread.`,
       );
       return;

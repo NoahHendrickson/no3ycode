@@ -39,6 +39,8 @@ export function statusAccessibilityLabel(
       return "Needs approval";
     case "input":
       return "Needs input";
+    case "action":
+      return "Needs you";
     case "request":
       return "Message request";
     case "limited":
@@ -69,6 +71,7 @@ export function statusGlyphShare(
       return 1;
     case "approval":
     case "input":
+    case "action":
     case "request":
     case "limited":
       return 13 / 16;
@@ -100,6 +103,7 @@ function statusGlyph(
       return <No3yBeadRing color={color} size={glyph} />;
     case "approval":
     case "input":
+    case "action":
     case "request":
     case "limited":
       return <ProgressMark color={color} size={glyph} />;

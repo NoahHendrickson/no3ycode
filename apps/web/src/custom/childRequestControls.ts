@@ -26,17 +26,14 @@ import {
   seedUserInputDraftAnswers,
   userInputDraftKey,
 } from "@t3tools/client-runtime/state/thread-requests";
-import {
-  AuthOrchestrationOperateScope,
-  type ProviderApprovalDecision,
-  type RuntimeRequestId,
-} from "@t3tools/contracts";
-import { msg } from "gt-react";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ProviderApprovalDecision } from "@t3tools/contracts/providerPolicy";
+import type { RuntimeRequestId } from "@t3tools/contracts/baseSchemas";
+import { msg, useMessages } from "gt-react";
 import { type ComponentProps, useState } from "react";
 
 import type { ComposerPendingUserInputPanel } from "~/components/chat/ComposerPendingUserInputPanel";
 import { toastManager } from "~/components/ui/toast";
-import { m } from "~/i18n/messages";
 import { derivePendingUserInputProgress } from "~/pendingUserInput";
 import {
   usePendingUserInputAnswers,
@@ -58,6 +55,7 @@ const NO_ANSWERS: Record<string, PendingUserInputDraftAnswer> = {};
 
 /** Sends one request's answer at a time; a failure toasts under `failureTitle`, an interrupt not. */
 function useOneResponse() {
+  const m = useMessages();
   const [responding, setResponding] = useState<RuntimeRequestId | null>(null);
   const run = async <A, E>(
     requestId: RuntimeRequestId,
@@ -129,6 +127,7 @@ export function useChildQuestion(
     reportFailure: false,
   });
   const { responding, run } = useOneResponse();
+  const m = useMessages();
   const input =
     requests === null || requests.userInputs.length === 0
       ? undefined
@@ -237,6 +236,7 @@ export function useChildApproval(
     reportFailure: false,
   });
   const { responding, run } = useOneResponse();
+  const m = useMessages();
   const approvals =
     requests === null || requests.approvals.length === 0
       ? []
@@ -262,6 +262,7 @@ export function useChildApproval(
     return result;
   };
   return {
+    environmentId: child.environmentId,
     approval,
     pendingCount: approvals.length,
     disabled: !canOperate,

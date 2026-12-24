@@ -1,16 +1,17 @@
 /* oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
 /** Where a folder's icon comes from — see `.fork/customizations.yaml#fork-folder-icons`. */
 import { useAtomValue } from "@effect/atom-react";
-import { projectFaviconResource } from "@t3tools/client-runtime/state/assets";
-import type { AssetCreateUrlResult } from "@t3tools/contracts";
+import type { AssetCreateUrlResult } from "@t3tools/contracts/assets";
 import { isProjectFaviconFallbackUrl } from "@t3tools/shared/projectFavicon";
-import { AsyncResult, Atom } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import * as Atom from "effect/reactivity/Atom";
 import { useEffect } from "react";
 
 import { hasDefaultProjectIcon } from "~/components/settings/ProjectSettingsPanel.logic";
 import { Badge } from "~/components/ui/badge";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
-import { assetEnvironment, refreshProjectFaviconUrl } from "~/state/assets";
+
+import { folderIconAssetAtom, refreshFolderIconAsset } from "./folderIconAsset";
 
 const NOT_ASKED = Atom.make(AsyncResult.initial<AssetCreateUrlResult, never>(false)).pipe(
   Atom.withLabel("folder-icon:not-asked"),
@@ -27,15 +28,11 @@ function useServedIconFile(folder: SidebarProjectSnapshot, ask: boolean): string
   const chosen = folder.projectIcon == null ? (folder.faviconPath ?? null) : null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the answer is kept for half an hour, and the file may have been deleted on its host since
   useEffect(() => {
-    if (ask && chosen !== null)
-      refreshProjectFaviconUrl({ environmentId, cwd, faviconPath: chosen });
+    if (ask && chosen !== null) refreshFolderIconAsset({ environmentId, cwd, faviconPath: chosen });
   }, [ask, chosen, cwd, environmentId]);
   const result = useAtomValue(
     ask && folder.projectIcon == null
-      ? assetEnvironment.createUrl({
-          environmentId: folder.environmentId,
-          input: { resource: projectFaviconResource(folder.workspaceRoot, folder.faviconPath) },
-        })
+      ? folderIconAssetAtom({ environmentId, cwd, faviconPath: folder.faviconPath ?? null })
       : NOT_ASKED,
   );
   const asset = AsyncResult.getOrElse(result, () => null);

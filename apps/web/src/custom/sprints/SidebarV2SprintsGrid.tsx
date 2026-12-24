@@ -5,7 +5,8 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
-import type { ContextMenuSource, ScopedThreadRef } from "@t3tools/contracts";
+import type { ContextMenuSource } from "@t3tools/contracts/ipc";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import {
   SPRINT_TILE_ASPECT,
   sprintGridBadge,
@@ -87,7 +88,7 @@ function sprintGridTileIndicator(
   topStatus: SidebarV2CardTopStatus,
   count: number,
 ): SprintGridTileIndicator {
-  const badge = sprintGridBadge(kind, count);
+  const badge = sprintGridBadge(kind === "action" ? "input" : kind, count);
   if (badge?.kind !== "mark") return badge;
   return topStatus === null ? null : { kind: "mark", mark: topStatus };
 }

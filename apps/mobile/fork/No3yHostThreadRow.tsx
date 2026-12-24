@@ -11,7 +11,8 @@ import {
 import { forkThreadEffort } from "@t3tools/client-runtime/fork-thread-effort";
 import { pullRequestChipStateOf } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { PullRequestChecksState, ThreadPullRequestSnapshot } from "@t3tools/contracts";
+import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
+import type { ThreadPullRequestSnapshot } from "@t3tools/contracts/threadPullRequest";
 import { formatModelSlugName } from "@t3tools/shared/model";
 import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";

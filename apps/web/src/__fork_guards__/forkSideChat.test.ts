@@ -26,6 +26,7 @@ const desktopPreload = readSibling("../../../desktop/src/preload.ts");
 const main = readSibling("../main.tsx");
 const root = readSibling("../routes/__root.tsx");
 const appInit = readSibling("../appInit.tsx");
+const appRoot = readSibling("../AppRoot.tsx");
 const shell = readSibling("../custom/sideChat/SideChatShell.tsx");
 const settings = readSibling("../hooks/useSettings.ts");
 const surface = readSibling("../custom/sideChat/surface.ts");
@@ -47,9 +48,10 @@ describe("fork guard: fork-side-chat", () => {
     // the one function the main window uses, not a copy.
     expect(sideChatWindow).toContain("yield* desktopWindow.wireRendererWindow(window);");
     expect(desktopWindow).toMatch(
-      /const prepareRendererWindow = Effect\.fn\("DesktopWindow\.prepareRendererWindow"\)\(function\* \(\s*window: Electron\.BrowserWindow,\s*\) \{[\s\S]*?installContextMenu\(window, window\.webContents\);[\s\S]*?isSameOriginRendererNavigation\([\s\S]*?makeQuitShortcutHandler\(/u,
+      /const prepareRendererWindow = Effect\.fn\("DesktopWindow\.prepareRendererWindow"\)\(function\* \(\s*window: Electron\.BrowserWindow,\s*popouts\?: ReadonlyMap<string, Electron\.BrowserWindow>,\s*\) \{[\s\S]*?installContextMenu\(window, window\.webContents\);[\s\S]*?isSameOriginRendererNavigation\([\s\S]*?makeQuitShortcutHandler\(/u,
     );
-    expect(desktopWindow.match(/yield\* prepareRendererWindow\(window\);/gu)).toHaveLength(2);
+    expect(desktopWindow.match(/yield\* prepareRendererWindow\(window\);/gu)).toHaveLength(1);
+    expect(desktopWindow).toContain("yield* prepareRendererWindow(window, threadPopouts);");
     // Quitting is the app's own state, not a second flag.
     expect(sideChatWindow).toContain("if (Ref.getUnsafe(state.quitting)) return;");
   });
@@ -152,8 +154,16 @@ describe("fork guard: fork-side-chat", () => {
     expect(appInit).toContain("if (!isSideChatSurface) startMainAppLocationTracking(router);");
     expect(appInit).toContain("if (!isSideChatSurface) startAgentOpenedPreviews();");
     expect(appInit).toContain("if (!isSideChatSurface) startPreviewTitleRecording();");
-    for (const service of ["startThreadNotifications(", "startDesktopUpdateLaunchNotice("]) {
-      expect(appInit.indexOf(service), service).toBeGreaterThan(stop);
+    expect(appInit).toMatch(
+      /if \(!isSideChatSurface\) \{\s*startKeybindingsUpdateToasts\(\);\s*startThreadNotifications\(appAtomRegistry, router\);\s*\}/u,
+    );
+    const gate = appRoot.indexOf("if (!isSideChatSurface) {");
+    expect(gate).toBeGreaterThan(-1);
+    for (const service of [
+      "startBackgroundThreadAnnouncements(",
+      "startDesktopUpdateLaunchNotice(",
+    ]) {
+      expect(appRoot.indexOf(service), service).toBeGreaterThan(gate);
     }
   });
 });

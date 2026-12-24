@@ -1,5 +1,7 @@
 import { resolveActiveThreadRun } from "@t3tools/client-runtime/state/thread-workflows";
-import type { MessageId, OrchestrationV2Run, RunId, ScopedThreadRef } from "@t3tools/contracts";
+import type { MessageId, RunId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2Run } from "@t3tools/contracts/orchestrationV2";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useEffect, useRef } from "react";
 
 import type { ComposerSubmissionIntent } from "~/composer-logic";

@@ -1,5 +1,5 @@
 /** Whether a thread is a bot — see `.fork/customizations.yaml#fork-bots`. */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import { useQuietThreadShell } from "~/state/entities";
 

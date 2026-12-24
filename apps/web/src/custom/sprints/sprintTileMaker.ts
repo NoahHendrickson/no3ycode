@@ -5,7 +5,7 @@
  * generator, or made from a favicon that has since changed.
  */
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/models";
-import { projectFaviconResource, resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
+import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";
 import { executeAtomQuery } from "@t3tools/client-runtime/state/runtime";
 import {
   coordinatorTilePath,
@@ -18,18 +18,18 @@ import {
   type SprintTileChoices,
   sprintTileColor,
 } from "@t3tools/client-runtime/fork-sprint-tile";
-import { ProjectId } from "@t3tools/contracts";
+import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   isProjectFaviconFallbackUrl,
   projectFaviconRevision,
 } from "@t3tools/shared/projectFavicon";
-import type { AtomRegistry } from "effect/reactivity";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import { readProject } from "~/state/entities";
-import { assetEnvironment } from "~/state/assets";
 import { readPreparedConnection } from "~/state/session";
 
 import type { HostFolder } from "@t3tools/client-runtime/fork-host-folder-files";
+import { folderIconAssetAtom } from "../folderIcons/folderIconAsset";
 import { quietFolderFiles } from "../hostFolderFiles";
 import { maskBounds, readTileArt } from "./sprintTileArt";
 
@@ -64,9 +64,10 @@ async function faviconSource(
   if (project.projectIcon != null) return null;
   const result = await executeAtomQuery(
     registry,
-    assetEnvironment.createUrl({
+    folderIconAssetAtom({
       environmentId: project.environmentId,
-      input: { resource: projectFaviconResource(project.workspaceRoot, project.faviconPath) },
+      cwd: project.workspaceRoot,
+      faviconPath: project.faviconPath ?? null,
     }),
     { reportFailure: false, reportDefect: false },
   );

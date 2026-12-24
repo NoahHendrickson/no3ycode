@@ -1,24 +1,25 @@
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
 import {
-  AuthOrchestrationOperateScope,
   CommandId,
   EnvironmentId,
   MessageId,
   ProjectId,
-  ProviderInstanceId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import * as Effect from "effect/Effect";
+import * as Cause from "effect/Cause";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
+import type * as Atom from "effect/reactivity/Atom";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { threadOutboxRetryDelayMs, type QueuedThreadMessage } from "./thread-outbox-model";
 import { COORDINATOR_START_BEFORE_TASK_MESSAGE } from "@t3tools/client-runtime/fork-coordinator-threads";
 import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
 import { no3yCoordinatorResumes } from "../../fork/no3yCoordinatorDelivery";
 import { isNo3yCoordinatorDraft, setNo3yCoordinatorDraft } from "../../fork/no3yCoordinatorDraft";
 import { restoredNewTaskDraftKey } from "./new-task-draft-key";
-import * as Effect from "effect/Effect";
-import * as Cause from "effect/Cause";
-import { AsyncResult, type Atom } from "effect/reactivity";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { threadOutboxRetryDelayMs, type QueuedThreadMessage } from "./thread-outbox-model";
 
 const state = vi.hoisted(() => ({
   draftText: "Keep this draft separate",

@@ -25,11 +25,9 @@ import {
   ZapIcon,
 } from "../icons/lucide-hugeicons";
 import { useEffect, useMemo, useState } from "react";
-import {
-  AuthOrchestrationOperateScope,
-  type EnvironmentId,
-  type ScheduledTask,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,

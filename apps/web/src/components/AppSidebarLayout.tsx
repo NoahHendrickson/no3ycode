@@ -39,14 +39,9 @@ import {
   usePanelAnimationSettings,
   usePanelNavigationSuppression,
 } from "../panelAnimations";
-/* fork:begin narrow-workspace-layout — see .fork/customizations.yaml#narrow-workspace-layout */
-import { useSidebarOverlayOnNarrowChat } from "../custom/narrowChatOverlay";
-/* fork:end narrow-workspace-layout */
-/* fork:begin fork-sidebar-peek — see .fork/customizations.yaml#fork-sidebar-peek */
-import { useSidebarPeekState, useSidebarPeekTrigger } from "../custom/sidebarPeek";
-/* fork:end fork-sidebar-peek */
 import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
+import { RecentThreadSwitcher } from "./recentThreads/RecentThreadSwitcher";
 import ThreadSidebar from "./Sidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
@@ -68,10 +63,17 @@ import {
   useSidebar,
   useSidebarVisibility,
 } from "./ui/sidebar";
-import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { registerCommands, registerMenuAction } from "../shortcuts/dispatcher";
 import { resolveThreadRouteRef } from "../threadRoutes";
+
+import { Tooltip, TooltipPopup, TooltipTrigger } from "./ui/tooltip";
+/* fork:begin narrow-workspace-layout — see .fork/customizations.yaml#narrow-workspace-layout */
+import { useSidebarOverlayOnNarrowChat } from "../custom/narrowChatOverlay";
+/* fork:end narrow-workspace-layout */
+/* fork:begin fork-sidebar-peek — see .fork/customizations.yaml#fork-sidebar-peek */
+import { useSidebarPeekState, useSidebarPeekTrigger } from "../custom/sidebarPeek";
+/* fork:end fork-sidebar-peek */
 
 /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
    A 28px trigger starting at x=85 centers its 16px glyph at x=99, 10 points clear of the
@@ -94,7 +96,7 @@ function readViewportWidth(): number {
 let windowFullscreenSnapshot: boolean | null = null;
 
 function macosDesktopBridge() {
-  if (!isElectron || !isMacPlatform(navigator.platform)) return null;
+  if (!isMacPlatform(navigator.platform)) return null;
   return window.desktopBridge ?? null;
 }
 
@@ -467,7 +469,7 @@ export function AppSidebarLayout({
     panelAnimationsActive,
   );
   const routePanelAnimationsActive = panelAnimationsActive && !panelAnimationsSuppressed;
-  const isMacosDesktop = isElectron && isMacPlatform(navigator.platform);
+  const isMacosDesktop = macosDesktopBridge() !== null;
   const [sidebarWidth, setSidebarWidth] = useState(readInitialThreadSidebarWidth);
   // A clamped drag may not change width, so viewport changes need a separate subscription.
   const viewportWidth = useSyncExternalStore(subscribeToViewportWidth, readViewportWidth);
@@ -515,6 +517,7 @@ export function AppSidebarLayout({
         /* fork:begin fork-sidebar-peek — see .fork/customizations.yaml#fork-sidebar-peek */
         data-fork-sidebar-peek={sidebarPeek === "off" ? undefined : sidebarPeek}
         /* fork:end fork-sidebar-peek */
+        data-window-fullscreen={isWindowFullscreen ? "" : undefined}
         storageKey="chat_thread_sidebar_open"
         style={sidebarProviderStyle}
       >
@@ -553,6 +556,7 @@ export function AppSidebarLayout({
         ) : null}
         {children}
         <BackgroundThreadAnnouncer />
+        <RecentThreadSwitcher />
         <SidebarControl showSidebar={showSidebar} />
         {isElectron ? <HistorySwipeNavigation /> : null}
       </SidebarProvider>

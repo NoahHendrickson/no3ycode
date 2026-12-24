@@ -23,7 +23,8 @@ import {
   sortPinnedThreadsByOrderKey,
   sortSettledThreads,
 } from "@t3tools/client-runtime/state/thread-sort";
-import { isListedThreadLineage, type EnvironmentId, type ProjectId } from "@t3tools/contracts";
+import { isListedThreadLineage } from "@t3tools/contracts/orchestrationV2";
+import type { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 import { foldSearchQuery, rankSearchItems, scoreThreadSearch } from "@t3tools/shared/paletteSearch";
 import * as DateTime from "effect/DateTime";
@@ -53,16 +54,17 @@ import {
 } from "./forkStatusGrouping";
 
 import { scopedThreadKey } from "../src/lib/scopedEntities";
-import { relativeTime } from "../src/lib/time";
 import type { PendingNewTask } from "../src/state/use-pending-new-tasks";
-import type { ThreadMoveAvailability } from "../src/features/threads/threadOrder";
 import { isDraftThreadRoute } from "../src/features/threads/thread-route-state";
 import {
-  resolveThreadListV2Status,
-  resolveThreadListV2WokeAt,
+  resolveThreadListStatus,
+  resolveThreadListWokeAt,
   threadHasUnseenCompletion,
-  type ThreadListV2Item,
-} from "../src/features/threads/threadListV2";
+  type ThreadListItem,
+} from "@t3tools/client-runtime/state/thread-list";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import type { ThreadMoveAvailability } from "@t3tools/client-runtime/state/thread-order";
+import { mSource } from "gt-react-native";
 
 export type No3yStatusFilter = "all" | SidebarV2StatusBucket;
 export type No3yThreadSortOrder = "status" | "updated_at" | "created_at";
@@ -105,10 +107,10 @@ export function resolveNo3yThreadCardStatusKind(
     readonly now: string;
     readonly wokeAt?: string | null;
     /** The thread's status, when the caller already read it. */
-    readonly status?: ReturnType<typeof resolveThreadListV2Status>;
+    readonly status?: ReturnType<typeof resolveThreadListStatus>;
   },
 ): SidebarV2CardStatusKind | null {
-  const status = options.status ?? resolveThreadListV2Status(thread);
+  const status = options.status ?? resolveThreadListStatus(thread);
   const isUnread =
     status === "ready" &&
     (isForkBotThread(thread.source.tags) && !isSprintThread(thread.source)
@@ -117,7 +119,7 @@ export function resolveNo3yThreadCardStatusKind(
   const wokeAt =
     options.wokeAt !== undefined
       ? options.wokeAt
-      : resolveThreadListV2WokeAt(thread, { now: options.now });
+      : resolveThreadListWokeAt(thread, { now: options.now });
   return resolveSidebarV2CardStatusKind({
     status,
     isUnread,
@@ -145,7 +147,7 @@ export interface No3yPendingListItem {
 export interface No3yThreadListItem {
   readonly type: "no3y-thread";
   readonly key: string;
-  readonly item: ThreadListV2Item;
+  readonly item: ThreadListItem;
   readonly statusKind: SidebarV2CardStatusKind | null;
   readonly statusSection: SidebarV2StatusBucket | undefined;
   readonly snoozeWakeLabelText: string | undefined;
@@ -227,7 +229,7 @@ function sortThreadsByTimestamp(
 }
 
 function resolveRowTimeLabel(
-  item: ThreadListV2Item,
+  item: ThreadListItem,
   statusKind: SidebarV2CardStatusKind | null,
   hasSnoozeWakeLabel: boolean,
 ): string {
@@ -235,8 +237,9 @@ function resolveRowTimeLabel(
   if (item.variant === "card" && statusKind === "working") return "";
   const settledTimestamp =
     item.variant === "slim" && !item.snoozed ? resolveSettledThreadTimestamp(item.thread) : null;
-  return relativeTime(
+  return formatCompactRelativeTime(
     settledTimestamp ?? resolveThreadActivityTimestamp(item.thread) ?? item.thread.createdAt,
+    mSource,
   );
 }
 
@@ -474,8 +477,8 @@ export function buildNo3yStatusGroupedList(input: {
       readonly statusSection: SidebarV2StatusBucket | undefined;
     },
   ): No3yThreadListItem => {
-    const wokeAt = options.variant === "slim" ? null : resolveThreadListV2WokeAt(thread, { now });
-    const item: ThreadListV2Item = {
+    const wokeAt = options.variant === "slim" ? null : resolveThreadListWokeAt(thread, { now });
+    const item: ThreadListItem = {
       thread,
       variant: options.variant,
       snoozed: options.snoozed,

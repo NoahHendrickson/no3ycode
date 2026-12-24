@@ -2,7 +2,7 @@
  * Whether the music strip above the sidebar footer shows, and whether it is expanded into the
  * library: a per-device preference. See .fork/customizations.yaml#fork-music-panel.
  */
-import { Schema } from "effect";
+import * as Schema from "effect/Schema";
 
 import { useLocalStorage, writeLocalStorageValue } from "~/hooks/useLocalStorage";
 

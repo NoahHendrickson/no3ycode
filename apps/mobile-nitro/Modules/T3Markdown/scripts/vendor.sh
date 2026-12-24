@@ -16,11 +16,16 @@ fi
 destination="$module/vendor/enrm"
 stamp="$destination/.tarball"
 icons="$mobile/assets"
+# The stamp knows nothing of the icons, so they are copied on every run, restored caches included.
+mkdir -p "$module/vendor/icons"
+rm -rf "$module/vendor/icons/link-icons" "$module/vendor/icons/file-icons" "$module/vendor/icons/context-chip-icons"
+cp -R "$icons/link-icons" "$icons/file-icons" "$icons/context-chip-icons" "$module/vendor/icons/"
 # fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks
 marks=("$mobile/fork/assets/provider-mascot.png" "$mobile/fork/assets/provider-cloud.png")
-fingerprint="$(basename "$tarball") highlight math icons chips $(cksum "${marks[@]}")"
+cp "${marks[@]}" "$module/vendor/icons/context-chip-icons/"
 # fork:end fork-provider-marks
-if [[ -f "$stamp" && -d "$module/vendor/icons/link-icons" && -d "$module/vendor/icons/file-icons" && -d "$module/vendor/icons/context-chip-icons" && "$(cat "$stamp")" == "$fingerprint" ]]; then
+fingerprint="$(basename "$tarball") highlight math icons chips"
+if [[ -f "$stamp" && "$(cat "$stamp")" == "$fingerprint" ]]; then
   exit 0
 fi
 rm -rf "$destination"
@@ -33,10 +38,5 @@ node "$destination/vendor-grammars.mjs" --from-npm \
 node "$destination/vendor-ratex.mjs" \
   --manifest "$destination/ratex-version.json" \
   --output "$destination/ios/vendor"
-mkdir -p "$module/vendor/icons"
-rm -rf "$module/vendor/icons/link-icons" "$module/vendor/icons/file-icons" "$module/vendor/icons/context-chip-icons"
-cp -R "$icons/link-icons" "$icons/file-icons" "$icons/context-chip-icons" "$module/vendor/icons/"
-# fork:begin fork-provider-marks — see .fork/customizations.yaml#fork-provider-marks
-cp "${marks[@]}" "$module/vendor/icons/context-chip-icons/"
-# fork:end fork-provider-marks
+
 echo "$fingerprint" > "$stamp"

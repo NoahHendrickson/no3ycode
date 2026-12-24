@@ -17,7 +17,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { useNowMinuteMs } from "../src/lib/clock";
-import { relativeTime } from "../src/lib/time";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
+import { useMessages } from "gt-react-native";
 import { flatGlassPalette, NO3Y_CONTROL_SIZE } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import type { No3yAnswering } from "./no3yAnsweringHold";
@@ -66,6 +67,7 @@ export function No3yNeedsYouCard(props: {
       ? oldest
       : chosen;
   const nowMs = useNowMinuteMs();
+  const resolve = useMessages();
   const mergeAll = useMergeAll(card.mergeAll);
   const Card = props.flush === true ? No3yGlassCard : TranscriptCard;
   return (
@@ -94,7 +96,11 @@ export function No3yNeedsYouCard(props: {
               line={line}
               open={open === key}
               onToggle={() => setChosen(open === key ? null : key)}
-              waited={relativeTime(line.since, Math.max(nowMs, Date.parse(line.since)))}
+              waited={formatCompactRelativeTime(
+                line.since,
+                resolve,
+                Math.max(nowMs, Date.parse(line.since)),
+              )}
               host={host}
               answering={answering}
             />

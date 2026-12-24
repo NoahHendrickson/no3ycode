@@ -7,7 +7,7 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
-import { MessageId } from "@t3tools/contracts";
+import { MessageId } from "@t3tools/contracts/baseSchemas";
 import { FORK_BOT_THREAD_TAG, FORK_SPRINT_TAG, forkBotWorkTag } from "@t3tools/shared/forkBotTags";
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";

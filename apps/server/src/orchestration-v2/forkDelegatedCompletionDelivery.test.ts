@@ -5,20 +5,19 @@ import {
   MessageId,
   NodeId,
   ProjectId,
-  ProviderDriverKind,
-  ProviderInstanceId,
   ProviderThreadId,
   RunId,
   ThreadId,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
-import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
+import { CodexProviderCapabilities } from "./Adapters/CodexAdapterSupport.ts";
 import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
-import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
+import * as ProviderReplayHarness from "../../testkit/ProviderReplayHarness.ts";
 
 const completionText = "Delegated tasks completed";
 const driver = ProviderDriverKind.make("codex");
@@ -29,7 +28,7 @@ const layer = ProviderReplayHarness.layerWithRegistry(
   ProviderAdapterRegistry.layerSingle({
     instanceId,
     driver,
-    getCapabilities: () => Effect.succeed(CodexProviderCapabilitiesV2),
+    getCapabilities: () => Effect.succeed(CodexProviderCapabilities),
     planSelectionTransition: () => Effect.succeed({ type: "apply_on_next_turn" }),
     openSession: () => Effect.die("Completion wording never starts a provider session."),
   }),
@@ -188,7 +187,7 @@ it.effect.each([false, true])(
       const message = (yield* orchestrator.getThreadProjection(threadId)).messages.find(
         (row) => row.id === messageId,
       );
-      const result = `Delegated task ${taskId} [completed]:\nchild finished`;
+      const result = `Delegated task [completed] (…${taskId.slice(-4)}):\nchild finished`;
       assert.equal(
         message?.text,
         coordinator

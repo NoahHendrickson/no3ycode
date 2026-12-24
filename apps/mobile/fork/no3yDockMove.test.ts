@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
-import { registerPresentedRoutes } from "../src/features/layout/workspace-overlay-routes";
+import {
+  registerPresentedRoutes,
+  workspaceTabRoutesOf,
+} from "../src/features/layout/workspace-overlay-routes";
 import {
   no3yDockClearance,
   no3yDockPage,
   no3yDockRoutes,
-  no3yDockTapOverlays,
   no3yDraftContentBottomInset,
 } from "./no3yDockMove";
 
@@ -23,11 +25,11 @@ describe("iPhone dock", () => {
     expect(
       no3yDockRoutes([...pages, { name: "ThreadInspectorFullscreen" }, { name: "ThreadFile" }]),
     ).toEqual(pages);
-    const picker = [{ name: "NewTaskProject" }];
-    const sheet = [...picker, { name: "No3yUsage" }];
-    expect(no3yDockTapOverlays("threads", picker)).toEqual([]);
-    expect(no3yDockTapOverlays("threads", sheet)).toEqual(sheet);
-    expect(no3yDockTapOverlays("settings", picker)).toEqual(picker);
+    // A dock tap leaves pushed pickers and keeps native sheets.
+    expect(workspaceTabRoutesOf(pages).overlays).toEqual([]);
+    for (const name of ["No3yUsage", "ConnectionsNew"]) {
+      expect(workspaceTabRoutesOf([...pages, { name }]).overlays).toEqual([{ name }]);
+    }
   });
 
   it("reserves space only once for Home, threads and Settings pages", () => {

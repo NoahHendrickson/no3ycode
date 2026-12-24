@@ -10,7 +10,8 @@ import {
   sendCoordinatorFirstTurn,
   type StartTurnCommand,
 } from "@t3tools/client-runtime/fork-coordinator-threads";
-import type { ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type { ThreadId } from "@t3tools/contracts/baseSchemas";
 import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
 import { create } from "zustand";
 

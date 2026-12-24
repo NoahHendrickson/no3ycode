@@ -81,7 +81,7 @@ describe("fork guard: fork-brand-name", () => {
   it("wires the rewrite into the web build and both desktop pack entries", () => {
     expect(read("apps/web/vite.config.ts")).toContain("forkBrandName()");
     expect(
-      read("apps/desktop/vite.config.ts").match(/plugins: \[forkBrandName\(\)\]/gu),
+      read("apps/desktop/vite.config.ts").match(/plugins: \[(?:rawAssets, )?forkBrandName\(\)\]/gu),
     ).toHaveLength(2);
   });
 

@@ -3,7 +3,7 @@
  * `.fork/customizations.yaml#no3y-projects-grid`. Per device, in mobile preferences.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { mobilePreferencesAtom, saveMobilePreferences } from "../src/state/preferences";
 import { useAtomCommand } from "../src/state/use-atom-command";

@@ -7,7 +7,7 @@ import {
   readHostFolderFile,
   writeHostFolderFile,
 } from "@t3tools/client-runtime/fork-host-folder-files";
-import type { AtomRegistry } from "effect/reactivity";
+import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import { projectEnvironment } from "~/state/projects";
 

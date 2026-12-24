@@ -11,12 +11,10 @@ import {
   forkPickedStepsAtom,
   sendForkNextStep,
 } from "@t3tools/client-runtime/fork-next-steps";
-import {
-  AuthOrchestrationOperateScope,
-  type ForkNextStepsOffer,
-  type RunId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope } from "@t3tools/contracts/auth";
+import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
 import { type ReactNode, use } from "react";
 

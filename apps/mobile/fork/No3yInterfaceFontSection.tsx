@@ -2,7 +2,7 @@
  * Settings → Appearance → Font on the iPhone — see `.fork/customizations.yaml#no3y-mobile-interface-font`.
  */
 import { useAtomValue } from "@effect/atom-react";
-import { AsyncResult } from "effect/reactivity";
+import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { ListChoiceRow } from "../src/components/ui/ListChoiceRow";
 import { SettingsSection } from "../src/features/settings/components/SettingsSection";

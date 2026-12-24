@@ -22,7 +22,8 @@ import {
 import { installInletMenuMorph } from "~/custom/inletMenuMorph";
 import { setAppearanceMode, setTheme } from "~/hooks/useTheme";
 import { I18nProvider } from "~/i18n/I18nProvider";
-import { initializeI18n } from "~/i18n/initializeI18n";
+// English only: useGT, useMessages and m() read GT's config.
+import "~/i18n/initializeI18n";
 
 import { forceStateStyles } from "../stories/forcedStates.ts";
 import { DEFAULT_STORY_THEME, STORY_THEME_ITEMS, storyTheme } from "../stories/storyTheme.ts";
@@ -34,8 +35,6 @@ import { Surface, type SurfaceName } from "../stories/Surface.tsx";
 applyForkMarker(document.documentElement);
 initializeForkTheme();
 installInletMenuMorph();
-// AppRoot.tsx's i18n, English only: useGT, useMessages and m() read GT's config.
-initializeI18n();
 
 const withSurface: Decorator = (Story, context) => {
   const surface = (

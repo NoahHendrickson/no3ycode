@@ -3,7 +3,8 @@
  * that decides whether an offer is open: the clients draw what the thread's shell carries, and the
  * thread's agent is told of them with each message (forkNextStepsNote).
  */
-import { type ForkNextStepsOffer, type MessageId, RunId, TurnItemId } from "@t3tools/contracts";
+import type { ForkNextStepsOffer } from "@t3tools/contracts/orchestrationV2";
+import { type MessageId, RunId, TurnItemId } from "@t3tools/contracts/baseSchemas";
 import { FORK_BOT_THREAD_TAG, FORK_BOT_WORK_TAG_PREFIX } from "@t3tools/shared/forkBotTags";
 import {
   closesForkOffer,
@@ -46,7 +47,9 @@ export function forkOpenNextStepsColumn(
       OR instr(t.payload_json, ${`"${FORK_BOT_THREAD_TAG}"`}) > 0
       OR instr(t.payload_json, ${`"${FORK_BOT_WORK_TAG_PREFIX}`}) > 0
     )
-    AND json_extract(t.payload_json, '$.settledAt') IS NULL
+    -- Spelled as ProjectionStore's indexedField, so the shell read takes it from the index.
+    AND CASE WHEN json_valid(t.payload_json)
+      THEN json_extract(t.payload_json, '$.settledAt') END IS NULL
   THEN (
     SELECT json_object(
       'calls', json_group_array(json(call.value)),

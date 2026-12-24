@@ -9,7 +9,7 @@
  */
 
 import { useOwnerWindow, isElementOfAnyWindow } from "~/lib/ownerWindow";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type MouseEvent } from "react";
 
 import type { PendingUserInputDraftAnswer } from "@t3tools/client-runtime/state/pending-user-input";
 import { derivePendingUserInputProgress } from "~/pendingUserInput";
@@ -128,7 +128,39 @@ export function useComposerPendingUserInputCard({
     return () => ownerDocument.removeEventListener("keydown", handler);
   }, [ownerDocument, activeQuestion, shortcutOptionCount, handleOptionSelection]);
 
+  // Upstream starts a new question at the top and keeps a keyboard user on its options. The fork
+  // moves on from its own Next and Previous, which the next question disables or removes.
+  const cardRef = useRef<HTMLDivElement>(null);
+  const keyboardMoveRef = useRef(false);
+  const activeQuestionId = activeQuestion?.id;
+  const shownQuestionIdRef = useRef(activeQuestionId);
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (!card || shownQuestionIdRef.current === activeQuestionId) return;
+    shownQuestionIdRef.current = activeQuestionId;
+    for (const scroller of card.querySelectorAll(
+      '[data-fork-question-scroll], [data-slot="scroll-area-viewport"]',
+    )) {
+      scroller.scrollTop = 0;
+    }
+    if (!keyboardMoveRef.current) return;
+    keyboardMoveRef.current = false;
+    const active = ownerDocument.activeElement;
+    if (active !== null && active !== ownerDocument.body && !card.contains(active)) return;
+    const option =
+      card.querySelector<HTMLElement>('[data-fork-question-option][aria-checked="true"]') ??
+      card.querySelector<HTMLElement>("[data-fork-question-option]");
+    option?.focus();
+  }, [activeQuestionId, ownerDocument]);
+  /** Wraps Next and Previous: a click from the keyboard carries focus to the new question. */
+  const moveQuestion = (event: MouseEvent, move: () => void) => {
+    keyboardMoveRef.current = event.detail === 0;
+    move();
+  };
+
   return {
+    cardRef,
+    moveQuestion,
     progress,
     activeQuestion,
     responseDisabled,

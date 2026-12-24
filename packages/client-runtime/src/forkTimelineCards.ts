@@ -7,14 +7,16 @@ import {
   EnvironmentId,
   type RunId,
   RuntimeRequestId,
-  type ScopedThreadRef,
   ThreadId,
-  type ThreadPullRequestKey,
-  type ThreadPullRequestLink,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import type {
+  ThreadPullRequestKey,
+  ThreadPullRequestLink,
+} from "@t3tools/contracts/threadPullRequest";
 import * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { parseScopedThreadKey, scopedThreadKey, scopeThreadRef } from "./environment/scoped.ts";
 import {

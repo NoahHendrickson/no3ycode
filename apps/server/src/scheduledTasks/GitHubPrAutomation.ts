@@ -1,8 +1,6 @@
-import {
-  ScheduledTaskError,
-  type GitHubPrAutomationRepository,
-  type ProjectId,
-} from "@t3tools/contracts";
+import { ScheduledTaskError } from "@t3tools/contracts/scheduledTask";
+import type { GitHubPrAutomationRepository } from "@t3tools/contracts/githubPrAutomation";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

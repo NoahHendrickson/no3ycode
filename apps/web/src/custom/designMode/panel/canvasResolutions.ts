@@ -4,12 +4,12 @@ import {
   PREVIEW_VIEWPORT_MAX_DIMENSION,
   PREVIEW_VIEWPORT_MIN_DIMENSION,
   type PreviewViewportSetting,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/preview";
 
 /** The strategies below always produce a sized frame, never `fill` — saying so in the type
  * keeps callers (and the guard) from carrying an impossible branch. */
 type FramedViewport = Extract<PreviewViewportSetting, { readonly _tag: "freeform" }>;
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 
 import {
   type BrowserViewportTarget,
@@ -139,7 +139,9 @@ function reportCommitFailure(error: unknown): void {
   if (!(error instanceof Error && error.name === "BrowserViewportCommitTimeoutError")) return;
   toastManager.add({
     type: "error",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
     title: "Screen size didn't apply",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
     description: "The preview didn't answer in time. Try again, or reload the preview tab.",
   });
 }

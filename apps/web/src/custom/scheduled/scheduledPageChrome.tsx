@@ -11,7 +11,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import { useMemo } from "react";
 
-import { resolveEnvironmentMachineKind } from "@t3tools/contracts";
+import { resolveEnvironmentMachineKind } from "@t3tools/contracts/server";
 
 import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
 import { cn } from "~/lib/utils";

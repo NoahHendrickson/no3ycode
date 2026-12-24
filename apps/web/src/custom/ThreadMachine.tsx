@@ -1,8 +1,11 @@
-import type { EnvironmentId, EnvironmentMachineKind } from "@t3tools/contracts";
+import { useAtomValue } from "@effect/atom-react";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { EnvironmentMachineKind } from "@t3tools/contracts/environment";
 
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
-import { useEnvironmentIdentities, useEnvironmentMachines } from "~/state/environments";
+import { useEnvironmentMachine } from "~/state/environments";
+import { environmentSummaries } from "~/state/presentation";
 
 import { CloudIcon } from "./icons/lucide-hugeicons";
 
@@ -10,16 +13,20 @@ type Machine = { readonly label: string; readonly kind: EnvironmentMachineKind }
 
 /** Naming the machine adds little until several are saved. */
 export function useShowsThreadMachines(): boolean {
-  return useEnvironmentIdentities().length >= 2;
+  return useAtomValue(environmentSummaries.identitiesAtom, (saved) => saved.length >= 2);
 }
 
+/** Drawn per row and per link, so each selects its own machine: other machines' changes don't re-render. */
 export function useThreadMachine(environmentId: EnvironmentId, linkedLabel?: string | null) {
   const shows = useShowsThreadMachines();
-  const saved = useEnvironmentIdentities();
-  const machines = useEnvironmentMachines();
+  const savedLabel = useAtomValue(
+    environmentSummaries.identitiesAtom,
+    (saved) => saved.find((entry) => entry.environmentId === environmentId)?.label,
+  );
+  const kind = useEnvironmentMachine(environmentId);
   if (!shows) return null;
-  const label = saved.find((entry) => entry.environmentId === environmentId)?.label ?? linkedLabel;
-  return label ? { label, kind: machines.get(environmentId) ?? "server" } : null;
+  const label = savedLabel ?? linkedLabel;
+  return label ? { label, kind } : null;
 }
 
 const labelClass = {

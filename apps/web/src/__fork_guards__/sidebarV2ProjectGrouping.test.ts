@@ -175,7 +175,7 @@ describe("fork guard: sidebar-v2-project-grouping", () => {
     expect(sidebar).toContain("onSettleAllThreads={");
     expect(sidebar).toContain("const settleAllKeysByProjectKey = useMemo(() => {");
     expect(sidebar).toMatch(
-      /for \(const section of activeSections\)[\s\S]{0,600}?draftIdByThreadKey\.has\(threadKey\)[\s\S]{0,200}?settledOverride === "settled"[\s\S]{0,300}?threadSettlement/u,
+      /for \(const section of activeSections\)[\s\S]{0,600}?draftIdByThreadKey\.has\(threadKey\)[\s\S]{0,200}?settledOverride === "settled"[\s\S]{0,300}?AuthOrchestrationOperateScope[\s\S]{0,100}?serverConfigs\.has/u,
     );
     // The batch itself is the hoisted settleThreads (shared with multi-select
     // and upstream's sweep); the header's callback only looks up its keys.

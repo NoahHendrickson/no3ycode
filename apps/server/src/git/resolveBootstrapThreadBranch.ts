@@ -23,7 +23,7 @@
 import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import type { ProjectId, ThreadId } from "@t3tools/contracts";
+import type { ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { isTemporaryWorktreeBranch } from "@t3tools/shared/git";
 
 export interface BootstrapThreadBranchInput {

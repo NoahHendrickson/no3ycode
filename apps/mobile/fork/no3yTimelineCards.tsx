@@ -12,7 +12,8 @@ import {
   forkPlacesKey,
   forkThreadRowItems,
 } from "@t3tools/client-runtime/fork-timeline-cards";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { createContext, type ReactNode, use } from "react";
 import type { SharedValue } from "react-native-reanimated";
 

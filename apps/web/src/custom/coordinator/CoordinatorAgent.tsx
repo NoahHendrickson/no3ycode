@@ -1,10 +1,7 @@
 import { isActiveSubagentStatus } from "@t3tools/client-runtime/state/subagentRuntime";
-import type {
-  EnvironmentId,
-  OrchestrationV2TurnItemStatus,
-  ProviderDriverKind,
-  ProviderInstanceId,
-} from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
+import type { OrchestrationV2TurnItemStatus } from "@t3tools/contracts/orchestrationV2";
+import type { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { useGT, useMessages } from "gt-react";
 
 import { threadRelationshipStatusLabel } from "~/components/chat/ThreadRelationshipIcon";

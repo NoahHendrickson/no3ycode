@@ -6,11 +6,11 @@ import {
   type ThreadPullRequestBadge,
   visibleThreadPullRequests,
 } from "@t3tools/client-runtime/thread-pull-requests";
+import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
 import type {
-  PullRequestChecksState,
   ThreadPullRequestLink,
   ThreadPullRequestSnapshot,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/threadPullRequest";
 
 import type { ThreadPr } from "~/components/ThreadStatusIndicators";
 

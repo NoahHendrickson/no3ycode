@@ -3,27 +3,23 @@ import {
   squashAtomCommandFailure,
   type AtomCommandResult,
 } from "@t3tools/client-runtime/state/runtime";
-import type {
-  AssetCreateUrlInput,
-  AssetCreateUrlResult,
-  ChatAttachment,
-  ChatImageAttachment,
-  ComposerContextRecord,
-  EnvironmentId,
-} from "@t3tools/contracts";
+import type { AssetCreateUrlInput, AssetCreateUrlResult } from "@t3tools/contracts/assets";
+import type { ChatAttachment, ChatImageAttachment } from "@t3tools/contracts/chatAttachment";
+import type { ComposerContextRecord } from "@t3tools/contracts/composerContext";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import {
   stripAttachmentOnlyBootstrapPrompt,
   toKindScopedComposerContextId,
 } from "@t3tools/shared/composerContextReferences";
 
 import type { PersistedComposerImageAttachment } from "~/composerDraftStore";
-import { collectComposerPromptInlineTokens } from "~/composer-editor-mentions";
+import { collectComposerPromptInlineTokens } from "@t3tools/client-runtime/composer-editor/mentions";
 import { extractTrailingDesignChanges } from "~/custom/designMode/designChangeTranscript";
 import { isResponseContextRecord } from "~/lib/composerContextRecords";
 import {
   collectInlineContextIds,
   removeInlineContextReference,
-} from "~/lib/composerContextReferences";
+} from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import { compressImageForStash } from "~/lib/imageCompression";
 import { resizeSnapShotSource } from "~/lib/snapShotSource";
 import { randomUUID } from "~/lib/utils";

@@ -2,7 +2,7 @@ import { createContext, use, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 import { deriveDeviceType, isDuoDevice, type DeviceType } from "../lib/device-type";
 /* fork:begin fork-perf-optimizations — see .fork/customizations.yaml#fork-perf-optimizations */
-import { Equal } from "effect";
+import * as Equal from "effect/Equal";
 /* fork:end fork-perf-optimizations */
 import type { NativeLayoutMetrics } from "../lib/reserved-regions";
 import { NativeLayoutObserver } from "./NativeLayoutObserver";

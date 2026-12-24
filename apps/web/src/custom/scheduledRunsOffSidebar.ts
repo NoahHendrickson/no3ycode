@@ -13,7 +13,7 @@
  *
  * No imports from the sidebar here: Sidebar.logic depends on this module.
  */
-import type { OrchestrationV2ThreadShell } from "@t3tools/contracts";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
 
 /** Optional so roster callers that never carry a shell still type-check. */
 export interface ScheduledRunRosterFields {

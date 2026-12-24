@@ -3,13 +3,10 @@ import {
   parseSprintThreadModels,
   withSprintThreadModel,
 } from "@t3tools/client-runtime/fork-sprint-threads";
-import {
-  type ModelSelection,
-  ProviderDriverKind,
-  ProviderInstanceId,
-  type ProviderOptionDescriptor,
-  type ServerProvider,
-} from "@t3tools/contracts";
+import type { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/providerInstance";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
+import type { ServerProvider } from "@t3tools/contracts/server";
 import { choosePoolModel } from "@t3tools/shared/usageLimits";
 import { useRef, useState } from "react";
 import { expect, it, vi } from "vite-plus/test";

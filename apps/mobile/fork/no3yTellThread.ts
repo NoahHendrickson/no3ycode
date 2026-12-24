@@ -1,7 +1,7 @@
 /** Sends a thread a message the app writes for its owner, as web's useTellThread does. */
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { type EnvironmentId, MessageId, type ThreadId } from "@t3tools/contracts";
+import { type EnvironmentId, MessageId, type ThreadId } from "@t3tools/contracts/baseSchemas";
 
 import { uuidv4 } from "../src/lib/uuid";
 import { appAtomRegistry } from "../src/state/atom-registry";

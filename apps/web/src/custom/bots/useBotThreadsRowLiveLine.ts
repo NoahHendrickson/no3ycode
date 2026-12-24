@@ -1,5 +1,5 @@
 /** A working panel row's live line (botThreadsRowStatus.logic), in the desktop app. */
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useAtomValue } from "@effect/atom-react";
 
 import { environmentThreadDetails } from "~/state/threads";

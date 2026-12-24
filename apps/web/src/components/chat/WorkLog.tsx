@@ -47,6 +47,8 @@ export function WorkLogList({ children }: { children: ReactNode }) {
 type RowContent = {
   icon?: ReactNode;
   label: ReactNode;
+  /** Links right after the label. They sit outside a toggle, which would hide them from assistive tech. */
+  beside?: ReactNode;
   trailing?: ReactNode;
   wrapLabel?: boolean;
 };
@@ -56,14 +58,22 @@ const focusRingClassName =
 
 type LineProps = Omit<ComponentProps<"div">, "className" | "style" | "children">;
 
-function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowContent & LineProps) {
+function WorkLogLine({
+  icon,
+  label,
+  beside,
+  trailing,
+  wrapLabel,
+  ...lineProps
+}: RowContent & LineProps) {
+  const toggleRing = lineProps.role === "button" && focusRingClassName;
   return (
     <div
-      {...lineProps}
+      {...(beside ? {} : lineProps)}
       className={cn(
         "flex min-h-6 min-w-0 gap-1.5 text-sm leading-relaxed select-none [&_*]:select-none",
         wrapLabel ? "items-start" : "items-center",
-        lineProps.role === "button" && focusRingClassName,
+        !beside && toggleRing,
         /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary
            The label sizes to its text so a row's chevron hugs it; the hover timestamp still
            sits at the far end. */
@@ -72,14 +82,15 @@ function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowCont
       )}
     >
       <div
+        {...(beside ? lineProps : {})}
         /* fork:begin fork-trail-summary — see .fork/customizations.yaml#fork-trail-summary
            Upstream: flex-1, which parks trailing controls at the row's far end. */
-        className="flex min-w-0 flex-initial items-baseline gap-1.5"
+        className={cn("flex min-w-0 flex-initial items-baseline gap-1.5", beside && toggleRing)}
         /* fork:end fork-trail-summary */
       >
         {icon ? (
-          <span className="relative w-6 shrink-0 leading-0">
-            <span className="inline-block size-6 overflow-hidden align-[calc(0.5cap_-_0.75rem)]">
+          <span className="relative min-w-6 shrink-0 leading-0">
+            <span className="inline-block h-6 min-w-6 overflow-hidden align-[calc(0.5cap_-_0.75rem)]">
               <span className="flex size-full items-center justify-center">{icon}</span>
             </span>
           </span>
@@ -96,6 +107,11 @@ function WorkLogLine({ icon, label, trailing, wrapLabel, ...lineProps }: RowCont
           {label}
         </div>
       </div>
+      {beside ? (
+        <div className="mr-auto flex max-w-1/2 shrink-0 flex-wrap items-baseline gap-x-1.5">
+          {beside}
+        </div>
+      ) : null}
       {trailing}
     </div>
   );
@@ -137,6 +153,7 @@ type RowProps = Omit<ComponentProps<"div">, "className" | "style"> & {
 export function WorkLogRow({
   icon,
   label,
+  beside,
   trailing,
   wrapLabel = false,
   toggle,
@@ -152,6 +169,7 @@ export function WorkLogRow({
         {...toggle}
         icon={icon}
         label={label}
+        beside={beside}
         trailing={trailing}
         wrapLabel={wrapLabel}
       />
@@ -193,10 +211,10 @@ export function WorkLogDetails({
         kind === "text"
           ? "ms-7 flex max-h-96 flex-col gap-3 overflow-auto px-0.5 py-1 select-text"
           : kind === "panel"
-            ? "ms-7.5 mt-0.5 mb-1.5 pb-2"
+            ? "ms-1 mt-0.5 mb-1.5 pb-2"
             : kind === "compact-panel"
-              ? "ms-7.5 my-0.5"
-              : "ms-7.5 mt-1",
+              ? "ms-1 my-0.5"
+              : "ms-1 mt-1",
       )}
       onClick={(event) => event.stopPropagation()}
       onPointerDown={(event) => event.stopPropagation()}

@@ -133,7 +133,7 @@ describe("fork guard: geist-typography", () => {
     // loadingdone. If a sync drops either, Geist Mono measures at fallback
     // advances with the PTY wrapping to a column count nobody re-derived —
     // silently. This is the tripwire for that upstream dependency.
-    const surface = readSibling("../terminal/ghostty/surface.ts");
+    const surface = readSibling("../../../../packages/terminal-ghostty/src/surface.ts");
     expect(surface).toContain("fonts.load(font, text)");
     expect(surface).toContain("mount.ownerDocument.fonts");
     expect(surface).toContain('"loadingdone"');

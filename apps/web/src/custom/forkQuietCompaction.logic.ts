@@ -9,7 +9,8 @@ import {
   forkCompactionReadOfMessage,
   forkQuietCompactions as sharedQuietCompactions,
 } from "@t3tools/client-runtime/fork-quiet-transcript";
-import { isOrchestrationV2WorkActive, type RunId } from "@t3tools/contracts";
+import { isOrchestrationV2WorkActive } from "@t3tools/contracts/orchestrationV2";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 
 import type { TimelineEntry } from "~/session-logic";
 

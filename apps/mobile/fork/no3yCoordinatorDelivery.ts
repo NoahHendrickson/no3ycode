@@ -8,7 +8,7 @@ import {
   coordinatorFirstSendTurns,
   type StartTurnCommand,
 } from "@t3tools/client-runtime/fork-coordinator-threads";
-import { CommandId, MessageId } from "@t3tools/contracts";
+import { CommandId, MessageId } from "@t3tools/contracts/baseSchemas";
 import { FORK_COORDINATOR_TAG } from "@t3tools/shared/forkBotTags";
 
 import type { QueuedThreadMessage } from "../src/state/thread-outbox-model";

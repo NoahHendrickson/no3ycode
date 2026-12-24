@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
-import { ModelSelection, ScheduledTask } from "@t3tools/contracts";
+import { ModelSelection } from "@t3tools/contracts/modelSelection";
+import { ScheduledTask } from "@t3tools/contracts/scheduledTask";
 import { taskToDraft } from "../components/settings/scheduledTasksSettings.logic";
 import { scheduledTaskModelWithOptions } from "../custom/scheduled/scheduledTaskModel.logic";
 

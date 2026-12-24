@@ -11,8 +11,9 @@
  * upstream's traits picker. Controlled editors supply their own options callback so scheduled
  * tasks can reuse the menu without a conversation draft.
  */
-import type { ProviderInstanceId } from "@t3tools/contracts";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { getProviderOptionCurrentLabel, getProviderOptionDescriptors } from "@t3tools/shared/model";
+import { useMessages } from "gt-react";
 import { type ComponentProps, useState } from "react";
 
 // Through the alias: a relative import type-checks against upstream's module,
@@ -120,7 +121,7 @@ export function ComposerModelPicker({
 }: Omit<ComponentProps<typeof ProviderModelPicker>, "traits" | "combined" | "renderRowControl"> & {
   traitsInput: ComposerModelTraitsInput;
 }) {
-  const traits = resolveComposerModelTraits(traitsInput);
+  const traits = resolveComposerModelTraits(traitsInput, useMessages());
   const previewEffort = useEffortPreview(pickerProps.instanceEntries, traitsInput);
   // The model whose effort menu is open, so a pick of another model closes it on its own, and a
   // click on another row's preview opens it for the model that click picks.

@@ -6,7 +6,7 @@ import {
   type SprintTileDrawn,
 } from "@t3tools/client-runtime/fork-sprint-tile";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { AuthFilesystemWriteScope } from "@t3tools/contracts";
+import { AuthFilesystemWriteScope } from "@t3tools/contracts/auth";
 import { projectMonogram } from "@t3tools/shared/projectMonogram";
 
 import {

@@ -9,16 +9,16 @@
  * So the run history is a prefix scan over the turn-item primary key, joined
  * to the run and thread projections.
  */
+import { OrchestrationV2RunStatus } from "@t3tools/contracts/orchestrationV2";
+import { ScheduledTaskError } from "@t3tools/contracts/scheduledTask";
 import {
-  OrchestrationV2RunStatus,
-  ScheduledTaskError,
   ScheduledTaskRun,
   SCHEDULED_TASK_RUNS_DEFAULT_LIMIT,
-  type ScheduledTaskId,
   type ScheduledTaskListRunsInput,
   type ScheduledTaskListRunsResult,
   type ScheduledTaskRunTrigger,
-} from "@t3tools/contracts";
+} from "@t3tools/contracts/scheduledTaskRuns";
+import type { ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";

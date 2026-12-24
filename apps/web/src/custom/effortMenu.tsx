@@ -4,7 +4,7 @@
  * models for new threads, which draws it as a dropdown.
  */
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
-import type { ProviderOptionDescriptor } from "@t3tools/contracts";
+import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
 import {
   applyClaudePromptEffortPrefix,
   buildProviderOptionSelectionsFromDescriptors,

@@ -37,6 +37,10 @@ export const isForkLiveRow = (row: MessagesTimelineRow): row is ForkLiveRow =>
 export const isForkGroupDetail = (row: MessagesTimelineRow) =>
   (row.kind === "work" && row.isExpandedToolGroup) || row.kind === "viewed-images";
 
+// Upstream lists a steer the provider has not placed yet after the live row.
+const isUserMessage = (row: MessagesTimelineRow) =>
+  row.kind === "message" && row.message.role === "user";
+
 // Upstream keeps the latest tool as the active live row after it succeeds; out of
 // the status line it would still read "Running". Only an end status settles it:
 // upstream counts an entry with no status as running (workEntryIsActiveTurnActivity).
@@ -85,7 +89,7 @@ function fold(rows: MessagesTimelineRow[], lineYields: boolean): MessagesTimelin
     return workingIndex === rows.length - 1 ? rows : [...rest, working];
   }
   const shown = live.kind === "thinking" ? live : settled(live);
-  if (rest.slice(liveIndex + 1).every(isForkGroupDetail)) {
+  if (rest.slice(liveIndex + 1).every((row) => isForkGroupDetail(row) || isUserMessage(row))) {
     const above = rest.toSpliced(liveIndex, 1);
     const seed = rowSeed(live.kind === "thinking" ? above.at(-1) : live);
     return [...above, mergedWorkingRow(working, shown, seed)];

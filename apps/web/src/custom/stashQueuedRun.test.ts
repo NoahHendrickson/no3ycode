@@ -1,20 +1,17 @@
+import { EnvironmentId, MessageId, ThreadId, TurnItemId } from "@t3tools/contracts/baseSchemas";
+import type { ImageContextRecord } from "@t3tools/contracts/composerContext";
 import {
-  EnvironmentId,
-  MessageId,
-  ThreadId,
-  TurnItemId,
-  type ImageContextRecord,
-} from "@t3tools/contracts";
-import { toKindScopedComposerContextId } from "@t3tools/shared/composerContextReferences";
+  environmentContextRecord,
+  toKindScopedComposerContextId,
+} from "@t3tools/shared/composerContextReferences";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
-  environmentContextRecord,
   environmentContextReference,
   responseContextRecord,
   responseContextReference,
 } from "~/lib/composerContextRecords";
-import { formatInlineContextReference } from "~/lib/composerContextReferences";
+import { formatInlineContextReference } from "@t3tools/client-runtime/composer-editor/inline-context-references";
 import {
   MAX_STASH_ENTRIES,
   usePromptStashStore,

@@ -1,4 +1,4 @@
-import type { RunId } from "@t3tools/contracts";
+import type { RunId } from "@t3tools/contracts/baseSchemas";
 import { turnChanges, turnHasChanges } from "@t3tools/client-runtime/state/thread-repositories";
 import { useGT, plural, part } from "gt-react";
 import { ChevronRightIcon } from "./icons/lucide-hugeicons";

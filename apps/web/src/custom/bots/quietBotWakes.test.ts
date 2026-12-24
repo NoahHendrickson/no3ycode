@@ -1,5 +1,6 @@
 /** Fork-owned — see `.fork/customizations.yaml#fork-bots`. */
-import type { ForkWorkRequestKind, MessageId, RunId, ThreadId } from "@t3tools/contracts";
+import type { ForkWorkRequestKind } from "@t3tools/contracts/orchestrationV2";
+import type { MessageId, RunId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { FORK_BOT_QUIET_REPLY } from "@t3tools/shared/forkBotTags";
 import { describe, expect, it } from "vite-plus/test";
 

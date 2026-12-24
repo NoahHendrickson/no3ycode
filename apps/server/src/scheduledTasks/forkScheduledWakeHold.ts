@@ -4,15 +4,13 @@
  * would otherwise collect a day of wakes and run them back to back, a usage-limited one would
  * hit the limit every interval, and a wake during a chat would start a fresh session under it.
  */
-import type {
-  OrchestrationV2ThreadShell,
-  ScheduledTask,
-  ScheduledTaskId,
-} from "@t3tools/contracts";
+import type { OrchestrationV2ThreadShell } from "@t3tools/contracts/orchestrationV2";
+import type { ScheduledTask } from "@t3tools/contracts/scheduledTask";
+import type { ScheduledTaskId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import type * as SqlClient from "effect/sql/SqlClient";
-import { ScheduledTaskError } from "@t3tools/contracts";
+import { ScheduledTaskError } from "@t3tools/contracts/scheduledTask";
 
 import { isForkBotThread } from "@t3tools/shared/forkBotTags";
 import { escapeGlobPrefix } from "./forkScheduledTaskRuns.ts";

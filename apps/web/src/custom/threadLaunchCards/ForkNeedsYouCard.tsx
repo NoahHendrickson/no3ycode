@@ -8,11 +8,12 @@ import type {
   ForkNeedsYouCardLine,
   PlacedForkNeedsYouCard,
 } from "@t3tools/client-runtime/fork-timeline-cards";
-import type { ScopedThreadRef } from "@t3tools/contracts";
+import type { ScopedThreadRef } from "@t3tools/contracts/environment";
+import { useMessages } from "gt-react";
 import { useState } from "react";
 
 import { useQuietThreadShell } from "~/state/entities";
-import { formatRelativeTime } from "~/timestampFormat";
+import { formatCompactRelativeTime } from "@t3tools/client-runtime/relative-time";
 
 import { useRelativeTimeTick } from "../scheduled/useRelativeTimeTick";
 import { ForkAnswering } from "./ForkAnswering";
@@ -47,6 +48,7 @@ export function ForkNeedsYouCard(props: {
       ? oldest
       : chosen;
   const nowMs = useRelativeTimeTick(60_000);
+  const messages = useMessages();
   const { linesMerge, aside } = useMergeAll(card.mergeAll);
   return (
     <ForkMergeCardView
@@ -76,7 +78,7 @@ export function ForkNeedsYouCard(props: {
             line={line}
             open={open === key}
             onToggle={() => setChosen(open === key ? null : key)}
-            waited={formatRelativeTime(line.since, nowMs)?.value ?? null}
+            waited={formatCompactRelativeTime(line.since, messages, nowMs) || null}
             hostRef={props.hostRef}
           />
         );

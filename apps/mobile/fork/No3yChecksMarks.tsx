@@ -3,7 +3,7 @@
  * request, and the marks on the linked pull request cards and the Pull requests list cards —
  * see `.fork/customizations.yaml#no3y-linked-pr-row`.
  */
-import type { PullRequestChecksState } from "@t3tools/contracts";
+import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
 import { View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 

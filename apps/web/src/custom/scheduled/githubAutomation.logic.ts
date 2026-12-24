@@ -1,4 +1,5 @@
-import type { ScheduledTask, ScheduledTaskUpsertSchedule, ProjectId } from "@t3tools/contracts";
+import type { ScheduledTask, ScheduledTaskUpsertSchedule } from "@t3tools/contracts/scheduledTask";
+import type { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   scheduleFromDraft,
   taskToDraft,

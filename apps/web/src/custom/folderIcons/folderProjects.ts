@@ -1,19 +1,21 @@
 /** The projects (sprints in code) based in a folder — see `.fork/customizations.yaml#fork-folder-icons`. */
-import { RegistryContext } from "@effect/atom-react";
+import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { listSidebarSprints } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { useContext } from "react";
 
 import type { ProjectGroupUpdate } from "~/hooks/useProjectGroupUpdate";
 import type { SidebarProjectGroupMember } from "~/sidebarProjectGrouping";
-import { readThreadShells, useThreadShells } from "~/state/entities";
+import { readThreadShells } from "~/state/entities";
+import { environmentThreadShells } from "~/state/threads";
 
 import { keepSprintTile } from "../sprints/sprintTileMaker";
+import { refreshFolderIconAsset } from "./folderIconAsset";
 
 type FolderMembers = ReadonlyArray<Pick<SidebarProjectGroupMember, "environmentId" | "id">>;
 
 export function useFolderProjects() {
-  return folderProjects(useThreadShells());
+  return folderProjects(useAtomValue(environmentThreadShells.threadShellsAtom));
 }
 
 /** Looks up a folder's projects among `threads`, oldest first. */
@@ -40,6 +42,12 @@ export function useRemakeFolderTiles() {
     members: ReadonlyArray<SidebarProjectGroupMember>,
     update: (member: SidebarProjectGroupMember) => ProjectGroupUpdate,
   ) => {
+    for (const member of members) {
+      const { faviconPath, projectIcon } = update(member);
+      if (faviconPath === undefined || projectIcon) continue;
+      const { environmentId, workspaceRoot: cwd } = member;
+      refreshFolderIconAsset({ environmentId, cwd, faviconPath });
+    }
     await Promise.allSettled(
       members.flatMap((member) =>
         basedIn(listSidebarSprints(readThreadShells()), [member]).map((project) =>

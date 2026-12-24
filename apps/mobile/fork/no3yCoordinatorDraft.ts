@@ -4,7 +4,7 @@
  * starts switched off. A send carries it on the queued task (`coordinator`).
  */
 import { useAtomValue } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
+import * as Atom from "effect/reactivity/Atom";
 
 import { appAtomRegistry } from "../src/state/atom-registry";
 

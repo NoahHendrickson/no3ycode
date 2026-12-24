@@ -2,7 +2,7 @@
  * Fork-owned — see `.fork/customizations.yaml#fork-linked-work`.
  */
 import { assert, it } from "@effect/vitest";
-import { CommandId, EnvironmentId } from "@t3tools/contracts";
+import { CommandId, EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";

@@ -33,6 +33,8 @@ export interface No3yStatusPillInput {
   readonly pullRequest: boolean;
   /** The thread's pending background task kinds. */
   readonly backgroundKinds: ReadonlyArray<string>;
+  /** The kinds among them only the owner can finish, such as unlocking a phone. */
+  readonly userActionKinds: ReadonlyArray<string>;
   readonly subagents: { readonly live: number; readonly total: number } | null;
   readonly childInputCount: number;
   readonly extension: boolean;
@@ -82,12 +84,18 @@ export function no3yStatusSegments(input: No3yStatusPillInput): ReadonlyArray<No
   const roster = input.subagents !== null && input.subagents.total > 0 ? input.subagents : null;
   const liveSubagents = roster === null ? backgroundSubagents : roster.live;
   const needsInput = input.childInputCount > 0;
+  const needsUser = (kinds: ReadonlyArray<string>) =>
+    input.userActionKinds.some((kind) => kinds.includes(kind));
   const grouped = [processes, monitors, liveSubagents].filter((live) => live > 0).length >= 2;
   if (grouped) {
-    push("backgroundGroup", processes + monitors + liveSubagents, liveSubagents > 0 && needsInput);
+    push(
+      "backgroundGroup",
+      processes + monitors + liveSubagents,
+      input.userActionKinds.length > 0 || (liveSubagents > 0 && needsInput),
+    );
   } else {
-    if (processes > 0) push("processes", processes);
-    if (monitors > 0) push("monitors", monitors);
+    if (processes > 0) push("processes", processes, needsUser(["command", "background_task"]));
+    if (monitors > 0) push("monitors", monitors, needsUser(["monitor"]));
   }
   if (!(grouped && liveSubagents > 0)) {
     if (roster !== null) {

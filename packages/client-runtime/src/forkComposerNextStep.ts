@@ -4,7 +4,7 @@
  * (forkComposerHabits) fill in where no rule speaks. See
  * `.fork/customizations.yaml#fork-composer-next-step`.
  */
-import type { ThreadPullRequestLink } from "@t3tools/contracts";
+import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 
 import type { HabitSuggestion } from "./forkComposerHabits.ts";
 import { threadOwnedPullRequests } from "./forkOwnedPullRequests.ts";

@@ -54,6 +54,7 @@ function ThreadApproval(props: No3yRequestProps) {
   const card = (
     <PendingApprovalCard
       no3yPalette={palette}
+      environmentId={props.thread.environmentId}
       canOperateThread={controls.canOperate}
       approval={controls.approval}
       respondingApprovalId={controls.responding ? controls.approval.requestId : null}
