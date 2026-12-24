@@ -177,7 +177,6 @@ export const DESIGN_LINT_ALLOWLIST = [
       CoordinatorHeaderTile: "SprintTileMark",
     },
     "sprints/SprintTile.tsx": { SprintTile: "SprintTileMark" },
-    "sidebarProfile/FolderTiles.tsx": { FolderMark: "SprintTileMark" },
     "sidebarProfile/SidebarProfileMenu.tsx": { SidebarProfileMenu: "SidebarProfileMenuPopup" },
     "sprints/SidebarV2SprintsSection.tsx": { SidebarSprintTile: "SprintTileMark" },
     // The header tile and its fill and size picker, whose swatches are the storied tile.

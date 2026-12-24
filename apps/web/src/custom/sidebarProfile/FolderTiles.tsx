@@ -15,12 +15,13 @@ import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { folderProjects } from "../folderIcons/folderProjects";
 import { ChevronUpIcon, FolderIcon, MoreHorizontalIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SidebarChromeGroup } from "../SidebarChromeButton";
-import { sidebarV2SectionLead } from "../sidebarV2CardAlignment";
+import { SIDEBAR_V2_CARD_ALIGNMENT_PX, sidebarV2SectionLead } from "../sidebarV2CardAlignment";
 import { SprintTileMark } from "../sprints/SprintTile";
 import {
   FOLDER_TILE_GAP,
   FOLDER_TILES,
   folderTileColumns,
+  hasFolderTile,
   orderFolderTiles,
   visibleFolderTiles,
 } from "./folderTiles.logic";
@@ -147,8 +148,8 @@ function AutomaticFolderMark(props: {
   );
 }
 
-/** The folder's tile, `size` px tall, here and on its header in the grouped list. */
-export function FolderMark(props: {
+/** The folder's tile, `size` px tall. */
+function FolderMark(props: {
   readonly folder: SidebarProjectSnapshot;
   /** The folder's own, as `folderProjects` lists them. */
   readonly projects: ReadonlyArray<EnvironmentThreadShell>;
@@ -160,6 +161,21 @@ export function FolderMark(props: {
   ) : (
     <BareFolderIcon folder={props.folder} size={props.size} />
   );
+}
+
+/** The tile heading a folder's group in the grouped list. Null, not a component drawing nothing,
+    when it has none, so the header can draw its folder icon instead. */
+export function folderHeaderTile(
+  folder: SidebarProjectSnapshot | null,
+  projectsIn: ReturnType<typeof folderProjects>,
+): ReactNode {
+  return folder !== null && hasFolderTile(folder) ? (
+    <FolderMark
+      folder={folder}
+      projects={projectsIn(folder.memberProjects)}
+      size={SIDEBAR_V2_CARD_ALIGNMENT_PX.headerMarkBox}
+    />
+  ) : null;
 }
 
 function FolderTile(props: {

@@ -167,7 +167,7 @@ describe("fork guard: sidebar-v2-project-grouping", () => {
       'data-fork-project-section={props.projectTitleHidden === true ? "" : undefined}',
     );
     expect(sidebar).toContain("onProjectSettings={");
-    expect(sidebar).toContain("if (group) openProjectSettings(group);");
+    expect(sidebar).toContain("() => openProjectSettings(headerGroup)");
     // Settle-all reuses the multi-select batch path (coSettlingKeys, so
     // post-settle navigation skips the batch) over the *unfiltered* sections
     // — a collapsed group still settles what it hides — with the same three

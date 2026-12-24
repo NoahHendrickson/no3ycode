@@ -215,9 +215,7 @@ describe("fork guard: fork-sidebar-profiles", () => {
 
   it("heads each folder's group with the folder's tile", () => {
     const sidebar = read("../components/Sidebar.tsx");
-    expect(sidebar).toMatch(
-      /headerFolder && hasFolderTile\(headerFolder\) \? \(\s*<FolderMark\s+folder=\{headerFolder\}/u,
-    );
+    expect(sidebar).toContain("tile={folderHeaderTile(");
   });
 
   it("is wired into the sidebar and sits directly left of Settings in the footer", () => {

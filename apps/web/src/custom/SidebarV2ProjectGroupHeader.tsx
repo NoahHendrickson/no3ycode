@@ -7,7 +7,7 @@
  * three-dot that opens the project's menu (settle every active thread in
  * it, or open its settings), and a 32px plus that starts a thread in it. The label button's hover fill is the row's own collapse
  * affordance: hovering it swaps the tile for a chevron. A header with no
- * tile (No folder, or a folder that is gone) draws FolderOpen when expanded
+ * tile (No folder, or Unknown folder) draws FolderOpen when expanded
  * and FolderClosed when collapsed instead.
  * Collapse is an absolutely-positioned hit layer behind the row content,
  * stopping short of the trailing buttons' columns, so they keep their own
@@ -90,7 +90,7 @@ export const SIDEBAR_V2_PROJECT_HEADER_SORTING_STRATEGY: SortingStrategy = () =>
 
 export function SidebarV2ProjectGroupHeader(props: {
   readonly label: string | null;
-  /** The folder's tile, `SIDEBAR_V2_CARD_ALIGNMENT_PX.headerMarkBox` tall. */
+  /** The folder's tile, from `folderHeaderTile`, which sizes it to the mark box. */
   readonly tile?: ReactNode;
   /** The section's project key — the sortable id under manual sort. */
   readonly projectKey: string;
