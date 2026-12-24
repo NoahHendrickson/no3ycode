@@ -652,7 +652,9 @@ describe("fork guard: fork-composer-shell", () => {
     expect(shellCss).toContain('[data-fork-pr-chip-variant="row"]');
     // Glass alone draws the Figma glass pill, on the composer's chip and never the row variant.
     const glassHover = rules.find((rule) =>
-      rule.selector.endsWith(':not([data-fork-pr-chip-variant="row"]):is(a, button):hover'),
+      rule.selector.endsWith(
+        '[data-fork-composer-status-chip="pull-request"]:not([data-fork-pr-chip-variant="row"]):is(a, button):hover',
+      ),
     );
     expect(glassHover?.selector).toContain('.dark[data-fork-theme="cool-darker"]');
     expect(glassHover?.body).toMatch(/var\(--fork-white-6\)\), var\(--fork-pr-chip-fill\)/u);
