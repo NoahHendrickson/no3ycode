@@ -8962,7 +8962,8 @@
     says one of its labels word for word (a click does), the owner dismisses it (a tag on the
     thread), its agent names it in a later call's `close`, or the thread is settled or archived. Any
     other message leaves it open (owner, 2026-12-07: "i dont like that questions disappear if i put
-    a new message"). Only the agent can tell an answer in words, so each message it gets while offers
+    a new message"). A project's own chat stops showing one after a day (fork-cards-hide-after-a-day).
+    Only the agent can tell an answer in words, so each message it gets while offers
     are open ends with a note of them (a lead's lists its whole project's cards instead,
     fork-lead-clears-cards), and of which one the message picks from. Calls from before
     `close` open nothing, so old offers never come back. Clients hold no rule of their own, since each
@@ -9061,10 +9062,14 @@
     pile up on the owner (owner, 2026-12-08: "the project main thread should also kind of be like
     looking at those and auto dismissing them if they're like irrelevant now"). It looks only on
     turns it already has: each message it gets ends with its project's open cards, oldest first
-    (forkNextStepsNote), with what each asks, its thread, its age and its thread's latest PRs. Past a
+    (forkNextStepsNote), with what each asks, its thread, its age and what happened since: the state
+    of the PRs its thread owns and its steps name, and whether its thread has worked again. Past a
     dozen, threads' cards lose what they ask but keep their key, so none is out of reach.
-    No timer, poll or extra turn. The seeded rules say when: never for age alone, never when unsure,
-    and quietly.
+    No timer, poll or extra turn. The seeded rules say when: once the subject was finished, merged,
+    replaced or decided, never for age alone, after at most one look, and quietly. Until 2026-12-23
+    the rules forbade that look and the note said nothing of a lead's own cards but their age, and
+    those are nearly all it leaves behind (owner: "project leads need to do a better job of
+    dismissing out of date questions and next steps").
     clear_waiting_cards takes only keys from that list (orchestration-v2/forkWaitingCards), so it
     can't reach another project's cards or an approval, which the list leaves out. Only leads see
     the tool, so it costs other agents no context (forkProjectLeadsOnly). Next steps go the way the
@@ -9096,6 +9101,36 @@
     - packages/shared/src/t3McpToolPresentation.ts
   verify:
     - apps/web/src/__fork_guards__/forkNextSteps.test.ts
+    - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
+- id: fork-cards-hide-after-a-day
+  intent: >
+    A question or next steps card the owner leaves unanswered for 24 hours stops showing in its
+    project's chat: transcript, chip and count, on the Mac and the phone (owner, 2026-12-23: "if a Q
+    goes unanswered for like 24hrs, it shouldnt show in the project lead thread unless i ask about
+    it"). This narrows "i dont like that questions disappear" (fork-next-steps) to a card's first
+    day. Hiding is only a way of drawing: the card stays open, the thread that asked still shows it,
+    can be answered there and keeps its waiting status. Approvals always show, and so does the
+    lead's own question, which is its composer and holds its turn.
+    One rule, forkCardHidesAt (@t3tools/shared/forkCardExpiry), is read by the server for the
+    lead's list and by every client. Clients wait on the moment itself (client-runtime
+    forkCardVisibility on clock's deadlineStore), so an open chat drops the card with no reload and
+    no server message. A question being answered in the transcript stays until the answering hold
+    ends (ForkHeldCards.atMs).
+    The lead's list names hidden cards apart, and clear_waiting_cards `show` brings one back for a
+    day when the owner asks. That is a tag on the lead's own thread
+    (`card-shown:<key>:<when>`), which reaches every client as dismissals do, needs no new field or
+    command, and works for a card on a linked machine. The lead's server can't list those, so
+    `all` covers them. Expired tags go when the next one is set.
+  tier: 3
+  files:
+    - packages/shared/src/forkCardExpiry.ts
+    - packages/client-runtime/src/forkCardVisibility.ts
+  shadows: []
+  watch:
+    - packages/client-runtime/src/clock.ts
+    - apps/web/src/components/chat/MessagesTimeline.tsx
+  verify:
+    - packages/client-runtime/src/forkCardVisibility.test.ts
     - apps/server/src/orchestration-v2/forkOpenNextSteps.test.ts
 - id: fork-bot-crew-rules
   intent: >

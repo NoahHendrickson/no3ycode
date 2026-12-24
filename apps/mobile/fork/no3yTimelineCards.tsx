@@ -6,13 +6,19 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useIsFocused } from "@react-navigation/native";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { createForkCardVisibilityAtoms } from "@t3tools/client-runtime/fork-card-visibility";
 import {
   createForkTimelineCardAtoms,
   type ForkHeldCards,
   forkPlacesKey,
   forkThreadRowItems,
 } from "@t3tools/client-runtime/fork-timeline-cards";
-import type { EnvironmentId, ScopedThreadRef, ThreadId } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  ForkNextStepsOffer,
+  ScopedThreadRef,
+  ThreadId,
+} from "@t3tools/contracts";
 import { createContext, type ReactNode, use } from "react";
 import type { SharedValue } from "react-native-reanimated";
 
@@ -32,6 +38,10 @@ export const readyCardsShown = new Set<string>();
 const { cardsAtom, rowThreadsAtom } = createForkTimelineCardAtoms(
   environmentThreadShells.quietThreadShellAtom,
   readyCardsShown,
+);
+
+const { questionShownAtom, offersAtom } = createForkCardVisibilityAtoms(
+  environmentThreadShells.quietThreadShellAtom,
 );
 
 /** The thread a row stands for; null for a report whose thread is unknown. */
@@ -144,11 +154,25 @@ export function No3yThreadPlaces(props: {
   );
 }
 
+const hostRefOf = (host: No3yFeedHost | null): ScopedThreadRef | null =>
+  host === null ? null : scopeThreadRef(host.environmentId, host.threadId);
+
 /** The feed's cards, live but for what a hold keeps. */
 export function useNo3yTimelineCards() {
-  return useAtomValue(
-    cardsAtom({ placesKey: use(PlacesKeyContext), inline: true }, use(HeldCardsContext)),
-  );
+  const host = hostRefOf(use(FeedHostContext));
+  return useAtomValue(cardsAtom({ placesKey: use(PlacesKeyContext), host }, use(HeldCardsContext)));
+}
+
+/** Whether the feed still shows an open question asked at `since`: a project lead's hides it after
+    a day, though not while the owner answers one. */
+export function useNo3yQuestionShown(id: string, since: string | null): boolean {
+  const heldAtMs = use(HeldCardsContext)?.atMs ?? null;
+  return useAtomValue(questionShownAtom(hostRefOf(use(FeedHostContext)), { id, since }, heldAtMs));
+}
+
+/** The next steps `threadRef` offers that the feed still shows, newest first. */
+export function useNo3yOffersShown(threadRef: ScopedThreadRef): ReadonlyArray<ForkNextStepsOffer> {
+  return useAtomValue(offersAtom(hostRefOf(use(FeedHostContext)), threadRef));
 }
 
 /** What a card in the feed row `rowId` needs to be answered: the host, and its hold. */
@@ -163,15 +187,18 @@ export function useNo3yAnswering(rowId: string): {
     answering:
       host === null
         ? null
-        : host.hold.card(rowId, () =>
-            appAtomRegistry.get(cardsAtom({ placesKey, inline: true }, null)),
-          ),
+        : host.hold.card(rowId, () => ({
+            needsYou: appAtomRegistry.get(cardsAtom({ placesKey, host: hostRefOf(host) }, null))
+              .needsYou,
+            atMs: Date.now(),
+          })),
   };
 }
 
 /** What a reply's thread rows (or a turn's, standing) draw, in the feed entry `listId`. */
 export function useNo3yThreadRowItems(listId: string, rows: ReadonlyArray<No3yThreadRow>) {
-  const threads = useAtomValue(rowThreadsAtom(rows.flatMap((row) => no3yThreadRowRef(row) ?? [])));
+  const refs = rows.flatMap((row) => no3yThreadRowRef(row) ?? []);
+  const threads = useAtomValue(rowThreadsAtom(refs, hostRefOf(use(FeedHostContext))));
   const items = forkThreadRowItems(listId, rows, useNo3yTimelineCards(), threads, no3yThreadRowRef);
   return { items, threads };
 }

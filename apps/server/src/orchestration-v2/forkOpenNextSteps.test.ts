@@ -25,6 +25,7 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import { McpSchema, McpServer } from "effect/ai";
 import * as SqlClient from "effect/sql/SqlClient";
+import * as TestClock from "effect/testing/TestClock";
 
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
@@ -369,12 +370,15 @@ const layerTool = McpHttpServer.layerMessageToolkit.pipe(
   Layer.provideMerge(layerOrchestrator),
 );
 
-const clear = Effect.fnUntraced(function* (
+const update = Effect.fnUntraced(function* (
   callerId: ThreadId,
-  ...cards: ReadonlyArray<{ readonly key: string; readonly because: string }>
+  input: {
+    readonly cards?: ReadonlyArray<{ readonly key: string; readonly because: string }>;
+    readonly show?: ReadonlyArray<string>;
+  },
 ) {
   const server = yield* McpServer.McpServer;
-  const result = yield* server.callTool({ name: "clear_waiting_cards", arguments: { cards } }).pipe(
+  const result = yield* server.callTool({ name: "clear_waiting_cards", arguments: input }).pipe(
     Effect.provideService(McpInvocationContext.McpInvocationContext, {
       environmentId: EnvironmentId.make("environment"),
       requestNamespace: "lead",
@@ -403,6 +407,11 @@ const clear = Effect.fnUntraced(function* (
   const [content] = result.content;
   return content?.type === "text" ? content.text : "";
 });
+
+const clear = (
+  callerId: ThreadId,
+  ...cards: ReadonlyArray<{ readonly key: string; readonly because: string }>
+) => update(callerId, { cards });
 
 /** A pending request on `threadId`: a question, or an approval. */
 const ask = Effect.fnUntraced(function* (
@@ -619,9 +628,66 @@ it.layer(layerTool)("a lead clearing its project's cards", (it) => {
     }),
   );
 
+  it.effect("hides a card after a day without closing it, until the lead shows it again", () =>
+    Effect.gen(function* () {
+      const { lead, work, cards } = yield* project("day");
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const requestId = yield* ask(work.threadId, "day", "user_input", "message");
+      const note = withForkNextStepsNote(
+        lead.store,
+        lead.threadId,
+        { id: MessageId.make("message:new"), role: "user", text: "Hello" },
+        "Hello",
+      );
+      const hidden = cards.pipe(Effect.map((open) => open.filter((card) => card.hidden)));
+      yield* TestClock.adjust("23 hours");
+      assert.deepEqual(yield* hidden, []);
+      assert.notInclude(yield* note, "Hidden from this chat");
+
+      yield* TestClock.adjust("2 hours");
+      const gone = yield* hidden;
+      assert.lengthOf(gone, 3);
+      assert.match(
+        yield* note,
+        /\[T3 Code: Hidden from this chat .*still open:\n- \w+: yours, next steps, 24h old/u,
+      );
+      const question = gone.find(({ kind }) => kind === "question");
+      assert.ok(question);
+      const shell = yield* lead.store.getThreadShell(work.threadId);
+      assert.equal(shell?.pendingRuntimeRequest?.id, requestId);
+
+      const shown = yield* update(lead.threadId, { show: [question.key, "nope"] });
+      assert.include(shown, `${question.key}: back in your chat for a day.`);
+      assert.include(shown, "nope: not open");
+      assert.deepEqual(
+        (yield* cards).filter((card) => !card.hidden).map(({ key }) => key),
+        [question.key],
+      );
+      assert.match(yield* update(lead.threadId, { show: [question.key] }), /already in your chat/u);
+      assert.match(yield* update(lead.threadId, { show: ["all"] }), /all: 2 hidden here/u);
+      assert.deepEqual(yield* hidden, []);
+      yield* TestClock.adjust("24 hours");
+      assert.lengthOf(yield* hidden, 3);
+
+      // Hidden from the lead's chat, its own thread still takes the answer.
+      yield* orchestrator.dispatch({
+        type: "runtime-request.respond",
+        commandId: CommandId.make("answer-hidden"),
+        threadId: work.threadId,
+        requestId,
+        answers: { pick: "Blue" },
+      });
+      const { request } = yield* lead.store.getRuntimeResponseContext(work.threadId, requestId);
+      assert.equal(request?.status, "resolved");
+      assert.lengthOf(yield* cards, 2);
+    }),
+  );
+
   it.effect("lists the project's cards with each message, for the lead only", () =>
     Effect.gen(function* () {
       const { lead, work } = yield* project("list");
+      // Past the turns the threads have run, so the question is their latest news.
+      yield* TestClock.adjust("1 minute");
       yield* ask(work.threadId, "color", "user_input", "message");
       const told = (threadId: ThreadId) =>
         withForkNextStepsNote(

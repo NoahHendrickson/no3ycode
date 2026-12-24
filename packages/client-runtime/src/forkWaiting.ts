@@ -16,6 +16,7 @@ import * as Equal from "effect/Equal";
 
 import { scopeThreadRef } from "./environment/scoped.ts";
 import { isHostChild } from "./forkBotWorkRoster.ts";
+import { forkCardShown, forkLeadTags } from "./forkCardVisibility.ts";
 import { isSprintThread } from "./forkSprintThreads.ts";
 import { parseThreadKey, threadKey } from "./state/entities.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
@@ -124,10 +125,11 @@ export function createForkWaitingAtom(shells: {
     Atom.make((get): ReadonlyArray<ForkWaitingItem> => {
       const host = get(shells.quietThreadShellAtom(parseThreadKey(key)));
       if (host === null) return [];
+      const leadTags = forkLeadTags(host);
       return forkWaitingItems(
         host,
         isSprintThread(host.source) ? get(shells.quietThreadShellsAtom) : [],
-      );
+      ).filter((item) => item.kind === "approval" || forkCardShown(get, leadTags, item));
     }).pipe(
       Atom.withEquality<ReadonlyArray<ForkWaitingItem>>(Equal.equals),
       Atom.withLabel(`fork-waiting:items:${key}`),

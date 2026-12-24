@@ -41,6 +41,7 @@ import {
 import { No3yGlassCard, no3yCardDivider } from "./No3yGlassCard";
 import { No3yPillButton } from "./No3yPillButton";
 import { tellNo3yThread } from "./no3yTellThread";
+import { useNo3yOffersShown } from "./no3yTimelineCards";
 
 type OfferThread = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
 
@@ -210,19 +211,12 @@ function DismissLine(props: {
   );
 }
 
-/** The thread's latest open offer, or with `runId` the one that turn made. */
+/** The thread's latest offer the feed shows, or with `runId` the one that turn made. */
 export function No3yNextSteps(props: OfferThread & { readonly runId?: RunId | null }) {
   const { runId } = props;
   const { themeAppearance } = useAppearancePreferences();
-  const offer = useAtomValue(
-    environmentThreadShells.threadShellAtom(scopeThreadRef(props.environmentId, props.threadId)),
-    (shell) =>
-      shell === null
-        ? undefined
-        : forkOffersOnShell(shell.source).find(
-            (candidate) => runId === undefined || candidate.runId === runId,
-          ),
-  );
+  const offers = useNo3yOffersShown(scopeThreadRef(props.environmentId, props.threadId));
+  const offer = offers.find((candidate) => runId === undefined || candidate.runId === runId);
   if (offer === undefined) return null;
   const palette = flatGlassPalette(themeAppearance);
   return (

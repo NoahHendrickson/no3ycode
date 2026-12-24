@@ -4,6 +4,7 @@
  * them; this reads the timeline's rows for it and holds them while the owner answers a question.
  */
 import { useAtomValue } from "@effect/atom-react";
+import { createForkCardVisibilityAtoms } from "@t3tools/client-runtime/fork-card-visibility";
 import {
   createForkTimelineCardAtoms,
   type ForkHeldCards,
@@ -13,7 +14,7 @@ import {
   type ForkTimelineCards,
   type ForkTimelinePlaces,
 } from "@t3tools/client-runtime/fork-timeline-cards";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ForkNextStepsOffer, ScopedThreadRef } from "@t3tools/contracts";
 import { use, useSyncExternalStore } from "react";
 
 import type { MessagesTimelineRow } from "~/components/chat/MessagesTimeline.logic";
@@ -65,18 +66,36 @@ const { cardsAtom, rowThreadsAtom } = createForkTimelineCardAtoms(
   readyCardsShown,
 );
 
+const { questionShownAtom, offersAtom } = createForkCardVisibilityAtoms(
+  environmentThreadShells.quietThreadShellAtom,
+);
+
 /** The cards a timeline shows now, as a hold begins. */
 export function readForkTimelineCards(places: ForkTimelinePlaces): ForkHeldCards {
-  return { needsYou: appAtomRegistry.get(cardsAtom(places, null)).needsYou };
+  return { needsYou: appAtomRegistry.get(cardsAtom(places, null)).needsYou, atMs: Date.now() };
+}
+
+/** Whether the conversation around still shows an open question asked at `since`: a project lead's
+    hides it after a day, though not while the owner answers one. */
+export function useForkQuestionShown(id: string, since: string | null): boolean {
+  const { forkAnsweringHold: hold } = use(TimelineRowCtx);
+  const heldAtMs = useSyncExternalStore(hold.subscribe, () => hold.held()?.atMs ?? null);
+  const host = useForkThreadHost()?.hostRef ?? null;
+  return useAtomValue(questionShownAtom(host, { id, since }, heldAtMs));
+}
+
+/** The next steps `threadRef` offers that the conversation around still shows, newest first. */
+export function useForkOffersShown(threadRef: ScopedThreadRef): ReadonlyArray<ForkNextStepsOffer> {
+  return useAtomValue(offersAtom(useForkThreadHost()?.hostRef ?? null, threadRef));
 }
 
 /** The merge cards and the "needs you" card of the timeline around, the latter kept as it was
     while the owner answers a question. */
 export function useForkTimelineCards(): ForkTimelineCards {
   const { forkMergeCardPlacesKey: placesKey, forkAnsweringHold: hold } = use(TimelineRowCtx);
-  const inline = useForkThreadHost() !== null;
+  const host = useForkThreadHost()?.hostRef ?? null;
   const held = useSyncExternalStore(hold.subscribe, hold.held);
-  return useAtomValue(cardsAtom({ placesKey, inline }, held));
+  return useAtomValue(cardsAtom({ placesKey, host }, held));
 }
 
 /** These rows' threads, as far as how they draw goes. */
@@ -84,7 +103,6 @@ export function useForkRowThreads(
   rows: ReadonlyArray<ForkThreadRow>,
   activeEnvironmentId: EnvironmentId,
 ): ReadonlyArray<ForkRowThread> {
-  return useAtomValue(
-    rowThreadsAtom(rows.flatMap((row) => forkThreadRowRef(row, activeEnvironmentId) ?? [])),
-  );
+  const refs = rows.flatMap((row) => forkThreadRowRef(row, activeEnvironmentId) ?? []);
+  return useAtomValue(rowThreadsAtom(refs, useForkThreadHost()?.hostRef ?? null));
 }

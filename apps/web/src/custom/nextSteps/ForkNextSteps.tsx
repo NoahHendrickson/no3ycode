@@ -17,17 +17,17 @@ import {
   type RunId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { forkOffersOnShell } from "@t3tools/shared/forkNextSteps";
 import { type ReactNode, use } from "react";
 
 import { TimelineRowCtx } from "~/components/chat/timelineRowContext";
 import { toastManager } from "~/components/ui/toast";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { readThreadShell, useQuietThreadShell } from "~/state/entities";
+import { readThreadShell } from "~/state/entities";
 import { useEnvironmentScope } from "~/state/session";
 import { threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
+import { useForkOffersShown } from "../threadLaunchCards/forkMergeCards";
 import { useTellThread } from "../useTellThread";
 import { ForkNextStepsCardView } from "./ForkNextStepsCardView";
 
@@ -100,11 +100,13 @@ export function ForkNextStepsCard(props: {
     calls that follow that reply. Lined up with the composer, so it cancels the reply's inset. */
 export function ForkReplyNextSteps(props: { readonly runId: RunId | null }) {
   const threadRef = use(TimelineRowCtx).threadRef ?? null;
-  const shell = useQuietThreadShell(threadRef);
-  if (threadRef === null || shell === null) return null;
-  const offer = forkOffersOnShell(shell.source).find(({ runId }) => runId === props.runId);
-  if (offer === undefined) return null;
-  return (
+  return threadRef === null ? null : <ReplyOffer threadRef={threadRef} runId={props.runId} />;
+}
+
+function ReplyOffer(props: { readonly threadRef: ScopedThreadRef; readonly runId: RunId | null }) {
+  const { threadRef } = props;
+  const offer = useForkOffersShown(threadRef).find(({ runId }) => runId === props.runId);
+  return offer === undefined ? null : (
     <ForkNextStepsCard offer={offer} threadRef={threadRef} dismissible className="-mx-1 mt-3" />
   );
 }
