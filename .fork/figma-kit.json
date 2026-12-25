@@ -302,7 +302,7 @@
     "reason": "Checked 4:2482 (2026-12-23): it draws the provider marks without the account initials that upstream sync #6 added beside them. The marks are unchanged."
   },
   "apps/fork-storybook/stories/fork/ListItem.stories.tsx": {
-    "hash": "b4425da857a7e80e",
+    "hash": "3768f9d3e9df2456",
     "node": "457:123"
   },
   "apps/fork-storybook/stories/fork/LiveStatusLine.stories.tsx": {
@@ -397,7 +397,7 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
-    "hash": "071822d9854855cd",
+    "hash": "170c792ec5a259fb",
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
@@ -429,7 +429,7 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "7edbfd316ccdca66",
+    "hash": "9d485e5e84d6642a",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadModelMenu.stories.tsx": {

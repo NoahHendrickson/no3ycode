@@ -10,6 +10,9 @@ import {
 import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import * as Predicate from "effect/Predicate";
 
+/* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+import { markNewestReview, type PendingReview } from "./forkNewestReview.ts";
+/* fork:end fork-review-status */
 import { resolveT3McpToolId } from "./t3McpToolPresentation.ts";
 
 const BACKGROUND_TURN_ITEM_TYPES = new Set<OrchestrationV2TurnItem["type"]>([
@@ -169,6 +172,11 @@ type PendingBackgroundWorkTurnItem = {
   readonly remoteChild?: { readonly environmentId: string; readonly threadId: string } | undefined;
   readonly origin?: string;
   readonly subagentId?: string;
+  /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+  readonly driver?: OrchestrationV2ProviderThread["driver"] | null | undefined;
+  readonly ordinal?: number;
+  readonly forkReview?: true | undefined;
+  /* fork:end fork-review-status */
 };
 
 /** Follow-ups sent to one child thread, here or on a linked environment, are one agent. */
@@ -332,6 +340,9 @@ export function derivePendingBackgroundWork(input: {
   }
 
   const remoteChildKeyByTaskId = new Map<string, string>();
+  /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+  const reviews = new Map<string, PendingReview>();
+  /* fork:end fork-review-status */
   for (const item of pendingBackgroundTurnItems(input)) {
     const taskId = nativeTaskIdFromTurnItem(item);
     const existing = byTaskId.get(taskId);
@@ -355,6 +366,11 @@ export function derivePendingBackgroundWork(input: {
     }
 
     byTaskId.set(taskId, pendingTaskFromTurnItem(taskId, item));
+    /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+    if (item.forkReview && item.driver) {
+      reviews.set(taskId, { driver: item.driver, ordinal: item.ordinal ?? 0 });
+    }
+    /* fork:end fork-review-status */
     const childKey = item.type === "subagent" ? subagentChildKey(item) : null;
     if (childKey !== null && item.childThreadId == null) {
       remoteChildKeyByTaskId.set(taskId, childKey);
@@ -365,7 +381,9 @@ export function derivePendingBackgroundWork(input: {
 
   // Follow-up tasks can share a child thread; the pending list counts agents, not messages.
   const childKeys = new Set<string>();
-  return Array.from(byTaskId.values()).filter((task) => {
+  /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+  const tasks = Array.from(byTaskId.values()).filter((task) => {
+    /* fork:end fork-review-status */
     if (task.kind !== "subagent") return true;
     const childKey = task.childThreadId ?? remoteChildKeyByTaskId.get(task.taskId);
     if (childKey === undefined) return true;
@@ -373,6 +391,9 @@ export function derivePendingBackgroundWork(input: {
     childKeys.add(childKey);
     return true;
   });
+  /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+  return markNewestReview(tasks, reviews);
+  /* fork:end fork-review-status */
 }
 
 /** Active subagents currently running on a thread, whether or not the parent run is still active. */

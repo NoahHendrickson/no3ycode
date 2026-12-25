@@ -262,7 +262,13 @@ function No3yPeekCard(props: {
                   }}
                   leading={props.renderMark(entry.thread)}
                   title={entry.thread.title}
-                  trailing={<No3yStatusMark kind={entry.statusKind} palette={palette} />}
+                  trailing={
+                    <No3yStatusMark
+                      kind={entry.statusKind}
+                      thread={entry.thread}
+                      palette={palette}
+                    />
+                  }
                 />
               ))
             )}

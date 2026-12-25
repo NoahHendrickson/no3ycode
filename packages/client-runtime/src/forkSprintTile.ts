@@ -309,6 +309,7 @@ export function sprintTileMarkShare(tile: SprintTileDrawn): number {
 export type SprintGridStatusKind =
   | "working"
   | "waiting"
+  | "review"
   | "approval"
   | "input"
   | "request"
@@ -344,6 +345,7 @@ export function sprintGridBadge<Kind extends SprintGridStatusKind>(
       return { kind: "pill", text: "!", tone: "failed" };
     case "working":
     case "waiting":
+    case "review":
     case "done":
     case "woke":
     case "monitoring":
