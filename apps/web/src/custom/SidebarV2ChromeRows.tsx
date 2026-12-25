@@ -1,14 +1,14 @@
 /**
  * The Sidebar V2 control rows — search, new agent, new sprint, automations, pull
- * requests, and the Threads row (add project, sort, filter) — see `.fork/customizations.yaml#fork-sidebar-chrome`.
+ * requests, and the Threads row (its view menu) — see `.fork/customizations.yaml#fork-sidebar-chrome`.
  *
  * Metrics from Figma t3-fork node 364:11246: the action rows are the
  * design system's ghost Button (364:10544) stacked 2px apart inside the
  * panel's 8px inset — 32px tall, 10px corners, 12px inline padding, a 16px
  * leading icon 6px from a 14px Regular label, everything at the panel's
  * foreground. The Threads row below (368:21211) is the project headers'
- * shape on the same inset: a muted 13px semibold label, then 32px icon
- * buttons — add project, sort, and the view menu — on the list edge.
+ * shape on the same inset: a muted 13px semibold label, then the view
+ * menu's 32px icon button on the list edge.
  *
  * Fork-owned rather than fenced in place: this is pure presentation, and
  * leaving it inline meant `Sidebar.tsx` carried the whole rewrite while the
@@ -36,11 +36,10 @@ import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState } from "react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, SearchIcon } from "./icons/lucide-hugeicons";
+import { CheckIcon, FolderIcon, SearchIcon } from "./icons/lucide-hugeicons";
 // Fork-only glyphs (no lucide counterpart) come from the shim's own path: this
 // file is fork-owned, so there is no upstream import site to preserve.
 import {
-  ArrowUpDownIcon,
   CircleSlashIcon,
   EllipsisVerticalIcon,
   FoldersIcon,
@@ -52,9 +51,12 @@ import {
 import { openCommandPalette } from "~/commandPaletteBus";
 import {
   Menu,
+  MenuItemDetail,
   MenuPopup,
   MenuRadioGroup,
   MenuSearchInput,
+  MenuSub,
+  MenuSubPopup,
   MenuTrigger,
 } from "~/components/ui/menu";
 import { useSidebarMobile } from "~/components/ui/sidebar";
@@ -69,6 +71,7 @@ import {
   SidebarChromeButton,
   SidebarChromeGroup,
   SidebarChromeRadioItem,
+  SidebarChromeSubTrigger,
 } from "./SidebarChromeButton";
 import { useQuietThreadShells } from "~/state/entities";
 import { usePullRequestsSupported } from "~/state/environments";
@@ -565,8 +568,8 @@ export interface SidebarV2ThreadControlsProps<TProject extends SidebarV2ChromePr
   readonly onProjectScopeChange: (scopeKeys: ReadonlySet<string>) => void;
   readonly menuOpen?: boolean | undefined;
   readonly onMenuOpenChange?: ((open: boolean) => void) | undefined;
-  /** Fires whenever either the Sort or Settings menu opens or closes, so a
-      hover-revealed grouping header pins its controls while a menu is open. */
+  /** Fires whenever the view menu opens or closes, so a hover-revealed
+      grouping header pins its controls while it is open. */
   readonly onAnyMenuOpenChange?: ((open: boolean) => void) | undefined;
   readonly onProjectActions: (event: ReactMouseEvent<HTMLButtonElement>, project: TProject) => void;
   /** How the active cards are sectioned. The two switches below each pick
@@ -582,7 +585,6 @@ export interface SidebarV2ThreadControlsProps<TProject extends SidebarV2ChromePr
       sort menu and Settings edit, so the surfaces cannot disagree. */
   readonly projectSortOrder: SidebarProjectSortOrder;
   readonly onProjectSortOrderChange: (sortOrder: SidebarProjectSortOrder) => void;
-  readonly onAddProject: () => void;
 }
 
 interface SidebarV2ProjectScopeRowProps<
@@ -602,8 +604,8 @@ export function SidebarV2ProjectScopeRow<TProject extends SidebarV2ChromeProject
 ) {
   return (
     // Figma 368:21211 — the project headers' row shape: a muted label, 13px
-    // semibold like the status-section labels, on the same 12px inset as the cards' prompt, then sort and filter
-    // as 32px icon buttons pulled onto the list edge. mt-6 is the gap between
+    // semibold like the status-section labels, on the same 12px inset as the cards' prompt, then the view menu
+    // as a 32px icon button pulled onto the list edge. mt-6 is the gap between
     // the action block and this row: 24px, the same as the gap between
     // status groups in the list, so the row reads as the start of the list
     // rather than as the tail of the actions above it. A margin, not padding:
@@ -634,28 +636,21 @@ export function SidebarV2ProjectScopeRow<TProject extends SidebarV2ChromeProject
   );
 }
 
-/** Add project, Sort, and Settings (grouping / compact / project scope) buttons.
-    Shared by the standalone Threads fallback row and every grouping header. */
+/** The view menu's gear: sort, grouping, density and project scope in one
+    menu. Shared by the standalone Threads fallback row and every grouping
+    header. Adding a project lives in the command palette and the empty state. */
 export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectGroup>(
   props: SidebarV2ThreadControlsProps<TProject>,
 ) {
-  const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [uncontrolledFilterMenuOpen, setUncontrolledFilterMenuOpen] = useState(false);
   const filterMenuOpen = props.menuOpen ?? uncontrolledFilterMenuOpen;
-  const hasProjects = props.projectGroups.length > 0;
   const isScoped = props.projectScopeKeys.size > 0;
   const filterAriaLabel = isScoped
-    ? `Filter threads by folder — showing ${props.scopedProjectDisplayName ?? "selected folders"}. Opens folder filter and group-by.`
-    : "Filter threads by folder and group-by";
+    ? `Filter threads by folder — showing ${props.scopedProjectDisplayName ?? "selected folders"}. Opens view options.`
+    : "View options: sort, group and filter threads";
   const filterTooltip = isScoped
     ? `Showing ${props.scopedProjectDisplayName ?? "selected folders"}`
-    : "Filter folders";
-  const sortTooltip = `Sort folders — ${SORT_ORDER_LABELS[props.projectSortOrder]}`;
-
-  const handleSortMenuOpenChange = (open: boolean) => {
-    setSortMenuOpen(open);
-    props.onAnyMenuOpenChange?.(open || filterMenuOpen);
-  };
+    : "View options";
 
   const handleFilterMenuOpenChange = (open: boolean) => {
     if (props.onMenuOpenChange) {
@@ -663,119 +658,49 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
     } else {
       setUncontrolledFilterMenuOpen(open);
     }
-    props.onAnyMenuOpenChange?.(sortMenuOpen || open);
+    props.onAnyMenuOpenChange?.(open);
   };
 
   const handleProjectActions = (event: ReactMouseEvent<HTMLButtonElement>, project: TProject) => {
     if (props.onMenuOpenChange === undefined) {
       setUncontrolledFilterMenuOpen(false);
-      props.onAnyMenuOpenChange?.(sortMenuOpen);
+      props.onAnyMenuOpenChange?.(false);
     }
     props.onProjectActions(event, project);
   };
 
+  // The menu acts on projects, so it waits for the first one.
+  if (props.projectGroups.length === 0) return null;
+
   return (
-    <>
+    <Menu open={filterMenuOpen} onOpenChange={handleFilterMenuOpenChange}>
       <Tooltip>
         <TooltipTrigger
           render={
-            <SidebarChromeButton
-              shape="icon"
-              type="button"
-              aria-label="Add a folder"
-              data-testid="sidebar-v2-add-project"
-              onClick={(event) => {
-                event.stopPropagation();
-                props.onAddProject();
-              }}
+            <MenuTrigger
+              render={
+                <SidebarChromeButton
+                  shape="icon"
+                  // The active scope lifts the glyph to foreground.
+                  lit={isScoped}
+                  type="button"
+                  aria-label={filterAriaLabel}
+                  data-testid="sidebar-v2-project-filter"
+                  data-fork-tab-trigger=""
+                  onClick={(event) => event.stopPropagation()}
+                />
+              }
             />
           }
         >
-          <FolderPlusIcon className="size-4 shrink-0" />
+          <SettingsIcon className="size-4 shrink-0" />
         </TooltipTrigger>
-        <TooltipPopup side="top">Add a folder</TooltipPopup>
+        <TooltipPopup side="top">{filterTooltip}</TooltipPopup>
       </Tooltip>
-      {/* Sort and filter act on projects, so they wait for the first one;
-          Add a project is the row's way in before then. */}
-      {hasProjects ? (
-        <>
-          <Menu open={sortMenuOpen} onOpenChange={handleSortMenuOpenChange}>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <MenuTrigger
-                    render={
-                      <SidebarChromeButton
-                        shape="icon"
-                        type="button"
-                        aria-label={sortTooltip}
-                        data-testid="sidebar-v2-project-sort"
-                        data-fork-tab-trigger=""
-                        onClick={(event) => event.stopPropagation()}
-                      />
-                    }
-                  />
-                }
-              >
-                {/* Regular, not the shim's bold pin: the faders beside it are
-                duotone, whose outline is the regular weight, and the row's
-                other marks are duotone too. Bold read a stroke heavier
-                than every neighbour. */}
-                <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
-              </TooltipTrigger>
-              <TooltipPopup side="top">{sortTooltip}</TooltipPopup>
-            </Tooltip>
-            <MenuPopup align="end" data-fork-tab-menu="sidebar" className="min-w-48">
-              <MenuRadioGroup
-                value={props.projectSortOrder}
-                onValueChange={(value) =>
-                  props.onProjectSortOrderChange(value as SidebarProjectSortOrder)
-                }
-              >
-                {SORT_ORDERS.map((sortOrder) => (
-                  <SidebarChromeRadioItem
-                    key={sortOrder}
-                    value={sortOrder}
-                    closeOnClick
-                    className="h-8 min-h-8"
-                  >
-                    {SORT_ORDER_LABELS[sortOrder]}
-                  </SidebarChromeRadioItem>
-                ))}
-              </MenuRadioGroup>
-            </MenuPopup>
-          </Menu>
-          <Menu open={filterMenuOpen} onOpenChange={handleFilterMenuOpenChange}>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <MenuTrigger
-                    render={
-                      <SidebarChromeButton
-                        shape="icon"
-                        // The active scope lifts the glyph to foreground.
-                        lit={isScoped}
-                        type="button"
-                        aria-label={filterAriaLabel}
-                        data-testid="sidebar-v2-project-filter"
-                        data-fork-tab-trigger=""
-                        onClick={(event) => event.stopPropagation()}
-                      />
-                    }
-                  />
-                }
-              >
-                <SettingsIcon className="size-4 shrink-0" />
-              </TooltipTrigger>
-              <TooltipPopup side="top">{filterTooltip}</TooltipPopup>
-            </Tooltip>
-            <MenuPopup align="end" data-fork-tab-menu="sidebar" className="min-w-56">
-              <ThreadsViewMenuContent {...props} onProjectActions={handleProjectActions} />
-            </MenuPopup>
-          </Menu>
-        </>
-      ) : null}
-    </>
+      <MenuPopup align="end" data-fork-tab-menu="sidebar" className="min-w-56">
+        <ThreadsViewMenuContent {...props} onProjectActions={handleProjectActions} />
+      </MenuPopup>
+    </Menu>
   );
 }
 
@@ -843,6 +768,8 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
     | "groupByProjectUnavailableReason"
     | "compactCards"
     | "onCompactCardsChange"
+    | "projectSortOrder"
+    | "onProjectSortOrderChange"
   >,
 ) {
   const [projectQuery, setProjectQuery] = useState("");
@@ -903,8 +830,34 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
         </MenuTabs>
       </OptionRow>
       <FullWidthMenuSeparator />
-      {/* Set apart from the grouping: card density is independent of
-      it and combines with any of the three. */}
+      {/* Set apart from the grouping: folder order and card density are
+      independent of it and combine with any of the three. */}
+      <MenuSub>
+        <SidebarChromeSubTrigger data-testid="sidebar-v2-project-sort">
+          <span className="flex-1">Sort folders</span>
+          <MenuItemDetail>{SORT_ORDER_LABELS[props.projectSortOrder]}</MenuItemDetail>
+        </SidebarChromeSubTrigger>
+        <MenuSubPopup data-fork-tab-menu="sidebar" className="min-w-48">
+          <MenuRadioGroup
+            aria-label="Sort folders"
+            value={props.projectSortOrder}
+            onValueChange={(value) =>
+              props.onProjectSortOrderChange(value as SidebarProjectSortOrder)
+            }
+          >
+            {SORT_ORDERS.map((sortOrder) => (
+              <SidebarChromeRadioItem
+                key={sortOrder}
+                value={sortOrder}
+                closeOnClick
+                className="h-8 min-h-8"
+              >
+                {SORT_ORDER_LABELS[sortOrder]}
+              </SidebarChromeRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuSubPopup>
+      </MenuSub>
       <OptionCheckboxItem
         checked={props.compactCards}
         onCheckedChange={props.onCompactCardsChange}

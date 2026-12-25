@@ -122,7 +122,7 @@ export function SidebarV2ProjectGroupHeader(props: {
   readonly onSettleAllThreads?: (() => void) | undefined;
   /** Mark all as read, after Settle all threads (`sidebar-section-mark-read`). */
   readonly markReadItem?: ReactNode;
-  /** Trailing list controls (add project, sort, view settings) revealed
+  /** Trailing list controls (the view settings gear) revealed
       beside the project's actions on hover/focus or while a menu is open. */
   readonly renderTrailingListControls?:
     | ((onMenuOpenChange: (open: boolean) => void) => ReactNode)
