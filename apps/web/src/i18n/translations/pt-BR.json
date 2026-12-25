@@ -3635,6 +3635,7 @@
   "cbe7b2d6bc34a814": ["Ainda não há threads em ", ["project"]],
   "9d9449dceadb1b2c": [["count", "plural", { "one": ["Mostrar mais ", ["count"]], "other": ["Mostrar mais ", ["count"]] }]],
   "a23adc330fb9a3a3": "Mostrar menos",
+  "abfca5724188e907": "Trabalhando",
   "738ac7479292dfc6": "Adiadas",
   "663f4b255cfd45d7": "Concluídas",
   "3fa8f2db539948b2": "Carregando",

@@ -88,16 +88,16 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
   });
 
   it("gives the Working and Snoozed shelves the status header in every grouping", () => {
+    expect(sidebar).toContain("const workingSectionShown = workingThreads.length > 0;");
     expect(sidebar).toContain("const snoozedSectionShown = snoozedThreads.length > 0;");
     expect(sidebar).toMatch(
       /if \(snoozedSectionShown\) \{\s*items\.push\(\s*<SidebarV2StatusSectionHeader\s+key="status-section-header:snoozed"/u,
     );
     expect(sidebar).toContain("collapsed={!snoozedShelfExpanded}");
     expect(sidebar).toMatch(
-      /<SidebarV2StatusSectionHeader\s+key="status-section-header:working"\s+section="working"/u,
+      /if \(workingSectionShown\) \{\s*items\.push\(\s*<SidebarV2StatusSectionHeader\s+key="status-section-header:working"/u,
     );
     expect(sidebar).toContain("collapsed={!workingShelfExpanded}");
-    expect(sidebar).not.toContain('data-testid="sidebar-v2-working-shelf-toggle"');
   });
 
   it("gives the settled tail the status header in every grouping", () => {
@@ -130,7 +130,7 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
       'data-fork-status-section={props.inStatusSection === true ? "" : undefined}',
     );
     expect(sidebar).toMatch(
-      /inStatusSection=\{\s*statusSection !== undefined \|\|\s*section === "working" \|\|\s*\(section === "snoozed" && snoozedSectionShown\) \|\|\s*\(section === "settled" && settledSectionShown\) \|\|[\s\S]*?options\.inListSection === true[\s\S]*?\}/u,
+      /inStatusSection=\{\s*statusSection !== undefined \|\|\s*\(section === "working" && workingSectionShown\) \|\|\s*\(section === "snoozed" && snoozedSectionShown\) \|\|\s*\(section === "settled" && settledSectionShown\) \|\|[\s\S]*?options\.inListSection === true[\s\S]*?\}/u,
     );
     expect(sidebar).toContain('data-fork-status-section={pinnedSectionShown ? "" : undefined}');
   });

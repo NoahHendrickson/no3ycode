@@ -1096,9 +1096,9 @@
     pointer, and the sweep's verb badge draws with the fork's glyphs. The
     shelf headers keep their chevron (upstream moved its own headers to
     CollapsibleSectionHeader and dropped the glyph). The pinned divider and
-    the Settled shelf rule read one theme token, --fork-sidebar-rule:
-    upstream's --sidebar-border at 60% by default, a 12% light alpha on Glass,
-    where that opaque grey lands as a dark bar.
+    the Working and Settled shelf rules read one theme token,
+    --fork-sidebar-rule: upstream's --sidebar-border at 60% by default, a 12%
+    light alpha on Glass, where that opaque grey lands as a dark bar.
   tier: 4
   files:
     - apps/web/src/custom/SidebarV2StatusIndicator.tsx
@@ -1465,8 +1465,8 @@
     divider, shown only while something is pinned and collapsible like the
     rest (the open thread stays visible). The Working shelf, the snoozed shelf
     and the settled tail take "Working", "Snoozed" and "Settled" headers of that
-    style in every grouping (owner, 2026-12-25), so upstream's hairline snoozed
-    and settled shelf headers are never reached: an upstream change to those
+    style in every grouping (owner, 2026-12-25), without a count while folded, so
+    upstream's hairline shelf headers are never reached: an upstream change to those
     lands in dead code, and the guard pins the headers, not the shelves. All
     three still collapse through their own shelf flags (the open thread stays
     visible, settled paging unchanged); snoozed and settled rows stay slim. Flat

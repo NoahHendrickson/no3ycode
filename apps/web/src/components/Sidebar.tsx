@@ -3294,6 +3294,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const pinnedSectionShown = statusGrouped && pinnedThreads.length > 0;
   // The Working, Snoozed and Settled groups take the same header in every
   // grouping, so they read the same however the cards above are sectioned.
+  const workingSectionShown = workingThreads.length > 0;
   const snoozedSectionShown = snoozedThreads.length > 0;
   const settledSectionShown = settledCount > 0;
   const pinnedCollapsed = pinnedSectionShown && collapsedStatusSections.has("pinned");
@@ -5573,7 +5574,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         statusSection={statusSection}
         inStatusSection={
           statusSection !== undefined ||
-          section === "working" ||
+          (section === "working" && workingSectionShown) ||
           (section === "snoozed" && snoozedSectionShown) ||
           (section === "settled" && settledSectionShown) ||
           /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
@@ -6400,9 +6401,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     // under the inbox until they need you. Same header shape as
                     // the two shelves below; its rows stay full cards so their
                     // live status shows. Vanishes entirely at count 0.
-                    if (workingThreads.length > 0) {
-                      /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
-                         Same header as the status sections, in place of upstream's hairline shelf. */
+                    /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
+                       Same header as the status sections in every grouping, leaving upstream's
+                       hairline shelf below unreached. */
+                    if (workingSectionShown) {
                       items.push(
                         <SidebarV2StatusSectionHeader
                           key="status-section-header:working"
@@ -6418,7 +6420,53 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           /* fork:end sidebar-section-mark-read */
                         />,
                       );
-                      /* fork:end sidebar-v2-status-grouping */
+                      for (const thread of visibleWorkingThreads) {
+                        items.push(renderThreadRow(thread, "working"));
+                      }
+                    } else /* fork:end sidebar-v2-status-grouping */
+                    if (workingThreads.length > 0) {
+                      items.push(
+                        <li
+                          key="working-shelf-header"
+                          data-thread-selection-safe
+                          className="list-none"
+                        >
+                          <button
+                            type="button"
+                            onClick={toggleWorkingShelf}
+                            aria-expanded={workingShelfExpanded}
+                            data-testid="sidebar-v2-working-shelf-toggle"
+                            /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                           Same margins as the snoozed and settled shelves. */
+                            className={cn(
+                              "flex w-full cursor-pointer items-center gap-2 px-2.5 text-left",
+                              SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderLead,
+                              SIDEBAR_V2_CARD_ALIGNMENT.shelfHeaderTrail,
+                            )}
+                            /* fork:end sidebar-v2-card-rows */
+                          >
+                            <span className="text-xs font-medium text-sidebar-muted-foreground/60">
+                              {workingShelfExpanded
+                                ? gt({ context: "sidebar section" })`Working`
+                                : `Working (${workingThreads.length})`}
+                            </span>
+                            {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */}
+                            <span className="h-px flex-1 bg-(--fork-sidebar-rule)" />
+                            {/* fork:end sidebar-v2-card-rows */}
+                            <ChevronDownIcon
+                              aria-hidden
+                              className={cn(
+                                // fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area
+                                // Same derivation as the snoozed shelf below.
+                                // fork:end sidebar-v2-row-action-hit-area
+                                SIDEBAR_V2_TRAILING_OFFSET.shelfChevron,
+                                "size-3 text-sidebar-muted-foreground/60 transition-transform",
+                                workingShelfExpanded && "rotate-180",
+                              )}
+                            />
+                          </button>
+                        </li>,
+                      );
                       for (const thread of visibleWorkingThreads) {
                         items.push(renderThreadRow(thread, "working"));
                       }
