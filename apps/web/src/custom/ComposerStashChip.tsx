@@ -19,6 +19,7 @@ export const ComposerStashChip = memo(function ComposerStashChip(props: {
     <ComposerControl
       size="xs"
       data-fork-composer-status-chip="stash"
+      data-fork-glass-host=""
       aria-label={gt`Stashed prompts: ${{ count: props.count }}. Open stash.`}
       onPointerDown={(event) => event.preventDefault()}
       onClick={props.onOpen}
