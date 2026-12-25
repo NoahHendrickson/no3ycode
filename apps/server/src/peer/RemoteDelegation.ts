@@ -442,6 +442,9 @@ const make = Effect.gen(function* () {
           modelSelection: launched.modelSelection,
           remoteChild,
           completionWake: input.mode === "wait" ? "settled_only" : "always",
+          /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+          ...(input.role === "review" ? { forkReview: true as const } : {}),
+          /* fork:end fork-review-status */
         })
         .pipe(
           // The cause goes to the log; the caller learns only that recording failed.
@@ -539,6 +542,9 @@ const make = Effect.gen(function* () {
             runId: sent.runId,
           },
           completionWake: "always",
+          /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+          ...(finished.forkReview === true ? { forkReview: true as const } : {}),
+          /* fork:end fork-review-status */
           ...(sent.delivery === "queued" ? { queued: true } : {}),
         })
         .pipe(

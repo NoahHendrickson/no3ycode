@@ -92,7 +92,8 @@ export function resolveSidebarV2CardStatusKind(input: {
   readonly isUnread: boolean;
   readonly isWoke: boolean;
   readonly hasPendingBackgroundTasks: boolean;
-  readonly isReviewing: boolean;
+  /** `pendingReviewDriver`: null while no review is pending. */
+  readonly reviewDriver: string | null;
 }): SidebarV2CardStatusKind | null {
   // Worktree setup (upstream "Setting up") draws as working, as upstream's rollups count it.
   if (input.status === "preparing") return "working";
@@ -103,7 +104,7 @@ export function resolveSidebarV2CardStatusKind(input: {
     input.status === "offline"
   )
     return "connection";
-  if (input.status === "waiting" && input.isReviewing) return "review";
+  if (input.status === "waiting" && input.reviewDriver !== null) return "review";
   if (input.status !== "ready") return input.status;
   if (input.isWoke) return "woke";
   if (input.isUnread) return "done";
@@ -115,6 +116,14 @@ export function resolveSidebarV2CardStatusKind(input: {
     leading mark — so they survive as the accessible names of aria-hidden
     marks. Limited takes the amber dot: it is waiting on you the way approval
     and input are. */
+export function sidebarV2CardTopStatus(
+  kind: Exclude<SidebarV2CardStatusKind, "review"> | null,
+  options: { readonly goalActive: boolean },
+): SidebarV2CardTopStatus;
+export function sidebarV2CardTopStatus(
+  kind: SidebarV2CardStatusKind | null,
+  options: { readonly goalActive: boolean; readonly reviewDriver: string | null },
+): SidebarV2CardTopStatus;
 export function sidebarV2CardTopStatus(
   kind: SidebarV2CardStatusKind | null,
   options: { readonly goalActive: boolean; readonly reviewDriver?: string | null },
@@ -177,7 +186,7 @@ export function resolveSidebarV2CardStatus(
     isUnread,
     isWoke,
     hasPendingBackgroundTasks: thread.pendingBackgroundTasks.length > 0,
-    isReviewing: reviewDriver !== null,
+    reviewDriver,
   });
   return {
     status,

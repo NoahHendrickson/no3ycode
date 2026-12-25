@@ -10,6 +10,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { SymbolView } from "../src/components/ui/AppSymbol";
 import {
+  flatGlassReviewColor,
   flatGlassStatusColor,
   NO3Y_STATUS_MARK_SIZE,
   type FlatGlassPalette,
@@ -173,20 +174,27 @@ function statusGlyph(
   }
 }
 
-export function No3yStatusMark(props: {
-  readonly kind: SidebarV2CardStatusKind | null;
-  /** The thread the mark speaks for: Reviewing takes its reviewer's colour. */
-  readonly thread?: Pick<EnvironmentThreadShell, "pendingBackgroundTasks"> | null;
-  readonly palette: FlatGlassPalette;
-  readonly idleMode?: "dot" | "draft";
-  /** The box; defaults to card size. */
-  readonly size?: number;
-}) {
-  const color = flatGlassStatusColor(
-    props.kind,
-    props.palette,
-    props.kind === "review" && props.thread != null ? pendingReviewDriver(props.thread) : null,
-  );
+/** Reviewing takes its reviewer's colour, so a kind that can be it comes with its thread, null
+    while that loads. */
+type No3yStatusMarkSubject =
+  | { readonly kind: Exclude<SidebarV2CardStatusKind, "review"> | null; readonly thread?: null }
+  | {
+      readonly kind: SidebarV2CardStatusKind | null;
+      readonly thread: Pick<EnvironmentThreadShell, "pendingBackgroundTasks"> | null;
+    };
+
+export function No3yStatusMark(
+  props: No3yStatusMarkSubject & {
+    readonly palette: FlatGlassPalette;
+    readonly idleMode?: "dot" | "draft";
+    /** The box; defaults to card size. */
+    readonly size?: number;
+  },
+) {
+  const color =
+    props.kind === "review"
+      ? flatGlassReviewColor(props.thread && pendingReviewDriver(props.thread), props.palette)
+      : flatGlassStatusColor(props.kind, props.palette);
   const label = statusAccessibilityLabel(props.kind, props.idleMode);
   const size = props.size ?? NO3Y_STATUS_MARK_SIZE;
   return (

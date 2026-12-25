@@ -397,7 +397,7 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
-    "hash": "7f547732c82ab1f3",
+    "hash": "170c792ec5a259fb",
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
@@ -429,7 +429,7 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "c5ad42461b4e6693",
+    "hash": "9d485e5e84d6642a",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadModelMenu.stories.tsx": {

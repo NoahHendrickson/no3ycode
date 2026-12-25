@@ -120,7 +120,7 @@ export function resolveNo3yThreadCardStatusKind(
     isUnread,
     isWoke: wokeAt !== null,
     hasPendingBackgroundTasks: thread.pendingBackgroundTasks.length > 0,
-    isReviewing: pendingReviewDriver(thread) !== null,
+    reviewDriver: pendingReviewDriver(thread),
   });
 }
 

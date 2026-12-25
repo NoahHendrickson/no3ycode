@@ -10,6 +10,9 @@ import {
 import type { ThreadPullRequestLink } from "@t3tools/contracts/threadPullRequest";
 import * as Predicate from "effect/Predicate";
 
+/* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+import { markNewestReview, type PendingReview } from "./forkNewestReview.ts";
+/* fork:end fork-review-status */
 import { resolveT3McpToolId } from "./t3McpToolPresentation.ts";
 
 const BACKGROUND_TURN_ITEM_TYPES = new Set<OrchestrationV2TurnItem["type"]>([
@@ -172,6 +175,7 @@ type PendingBackgroundWorkTurnItem = {
   /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
   readonly driver?: OrchestrationV2ProviderThread["driver"] | null | undefined;
   readonly ordinal?: number;
+  readonly forkReview?: true | undefined;
   /* fork:end fork-review-status */
 };
 
@@ -209,16 +213,6 @@ function descriptionFromTurnItem(item: PendingBackgroundWorkTurnItem): string | 
   }
   return undefined;
 }
-
-/* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
-/** How a delegated task opens when its caller gave it a role; the record keeps no role of its own. */
-export const delegatedRolePrefix = (role: string) => `Act as the ${role} sub-agent for this task.`;
-
-const REVIEW_PREFIX = delegatedRolePrefix("review");
-
-const isDelegatedReview = (item: PendingBackgroundWorkTurnItem) =>
-  item.origin === "app_owned" && item.prompt?.startsWith(REVIEW_PREFIX) === true;
-/* fork:end fork-review-status */
 
 function pendingTaskFromTurnItem(
   taskId: string,
@@ -347,7 +341,7 @@ export function derivePendingBackgroundWork(input: {
 
   const remoteChildKeyByTaskId = new Map<string, string>();
   /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
-  const reviewItemByTaskId = new Map<string, PendingBackgroundWorkTurnItem>();
+  const reviews = new Map<string, PendingReview>();
   /* fork:end fork-review-status */
   for (const item of pendingBackgroundTurnItems(input)) {
     const taskId = nativeTaskIdFromTurnItem(item);
@@ -373,7 +367,9 @@ export function derivePendingBackgroundWork(input: {
 
     byTaskId.set(taskId, pendingTaskFromTurnItem(taskId, item));
     /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
-    if (isDelegatedReview(item)) reviewItemByTaskId.set(taskId, item);
+    if (item.forkReview && item.driver) {
+      reviews.set(taskId, { driver: item.driver, ordinal: item.ordinal ?? 0 });
+    }
     /* fork:end fork-review-status */
     const childKey = item.type === "subagent" ? subagentChildKey(item) : null;
     if (childKey !== null && item.childThreadId == null) {
@@ -396,19 +392,7 @@ export function derivePendingBackgroundWork(input: {
     return true;
   });
   /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
-  // Only the newest review is marked: the shell reads items by run id as text, run 10 before run 9.
-  let newest: PendingBackgroundWorkTurnItem | undefined;
-  for (const task of tasks) {
-    const item = reviewItemByTaskId.get(task.taskId);
-    if (item && (item.ordinal ?? 0) >= (newest?.ordinal ?? 0)) newest = item;
-  }
-  const driver = newest?.driver;
-  if (driver == null) return tasks;
-  return tasks.map((task) =>
-    task.kind === "subagent" && reviewItemByTaskId.get(task.taskId) === newest
-      ? { ...task, forkReviewDriver: driver }
-      : task,
-  );
+  return markNewestReview(tasks, reviews);
   /* fork:end fork-review-status */
 }
 

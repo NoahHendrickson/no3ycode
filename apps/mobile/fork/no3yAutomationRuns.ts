@@ -61,7 +61,7 @@ export function no3yAutomationTileStatus(
     "enabled" | "lastRunStatus" | "lastRunQueued" | "lastRunInProgress" | "lastRunAt" | "nextRunAt"
   >,
   now: number,
-): { readonly line: string; readonly mark: SidebarV2CardStatusKind | null } {
+): { readonly line: string; readonly mark: Exclude<SidebarV2CardStatusKind, "review"> | null } {
   const runStatus = reportedScheduledRunStatus(task);
   if (runStatus === "queued") return { line: "Queued", mark: "waiting" };
   if (runStatus === "running") return { line: "Running now", mark: "working" };

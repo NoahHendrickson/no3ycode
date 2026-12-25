@@ -1223,6 +1223,11 @@ export const OrchestrationV2RemoteTaskChild = Schema.Struct({
 });
 export type OrchestrationV2RemoteTaskChild = typeof OrchestrationV2RemoteTaskChild.Type;
 
+/* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+/** Set on a task delegated as a review, and on the follow-ups to it. */
+const ForkReviewMark = Schema.optional(Schema.Literal(true));
+/* fork:end fork-review-status */
+
 export const OrchestrationV2Subagent = Schema.Struct({
   id: NodeId,
   threadId: ThreadId,
@@ -1272,6 +1277,9 @@ export const OrchestrationV2Subagent = Schema.Struct({
   /** Omitted or preview-compacted on the wire by body deduplication or `compactItemBodies` (non-failed settled records); a matching `subagent` turn item can fetch full detail via `getTurnItem`. */
   promptOmitted: DedupedBodyMarker,
   resultOmitted: DedupedBodyMarker,
+  /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+  forkReview: ForkReviewMark,
+  /* fork:end fork-review-status */
 });
 export type OrchestrationV2Subagent = typeof OrchestrationV2Subagent.Type;
 
@@ -1420,7 +1428,7 @@ export const OrchestrationV2PendingBackgroundTask = kindUnionWithFallback(
       providerInstanceId: Schema.optional(ProviderInstanceId),
       childThreadId: Schema.optional(ThreadId),
       /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
-      /** Set on the newest delegated review: the driver that runs it. */
+      /** Set on the newest pending review alone: the driver that runs it. */
       forkReviewDriver: Schema.optional(ProviderDriverKind),
       /* fork:end fork-review-status */
     }),
@@ -2614,6 +2622,9 @@ function turnItemSchema<T extends Schema.DateTimeUtc | Schema.DateTimeUtcFromStr
       prompt: Schema.String,
       progress: Schema.optional(Schema.String),
       result: Schema.NullOr(Schema.String),
+      /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+      forkReview: ForkReviewMark,
+      /* fork:end fork-review-status */
       /** Omitted on the wire by body deduplication or `compactItemBodies`; restore from subagent `subagentId` or fetch via `getTurnItem`. */
       promptOmitted: DedupedBodyMarker,
       resultOmitted: DedupedBodyMarker,
@@ -4357,6 +4368,9 @@ export const OrchestrationV2Command = Schema.Union([
     workspaceStrategy: Schema.optional(OrchestrationV2ThreadLaunchWorkspaceStrategy),
     // Defaults to settled_only; fire-and-forget wakes require always.
     completionWake: Schema.optional(Schema.Literals(["always", "settled_only"])),
+    /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+    forkReview: ForkReviewMark,
+    /* fork:end fork-review-status */
     createdAt: Schema.optional(Schema.DateTimeUtc),
   }),
   Schema.Struct({
@@ -4558,6 +4572,9 @@ const OrchestrationV2InternalCommand = Schema.Union([
     modelSelection: ModelSelection,
     remoteChild: OrchestrationV2RemoteTaskChild,
     completionWake: Schema.optional(Schema.Literals(["always", "settled_only"])),
+    /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+    forkReview: ForkReviewMark,
+    /* fork:end fork-review-status */
     /** Its run there is queued: the task is pending until `delegated_task.remote.start`. */
     queued: Schema.optional(Schema.Boolean),
   }),

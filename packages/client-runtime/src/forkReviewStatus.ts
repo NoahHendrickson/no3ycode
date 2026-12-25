@@ -4,24 +4,31 @@
  */
 import type { EnvironmentThreadShell } from "./state/models.ts";
 
-/** The driver running the thread's review, the last one started when several run; null for none. */
+/** The driver running the thread's review; null for none. The server marks one task at most. */
 export function pendingReviewDriver(
   thread: Pick<EnvironmentThreadShell, "pendingBackgroundTasks">,
 ): string | null {
-  const review = thread.pendingBackgroundTasks.findLast(
-    (task) => task.kind === "subagent" && task.forkReviewDriver !== undefined,
-  );
-  return review?.kind === "subagent" ? (review.forkReviewDriver ?? null) : null;
+  for (const task of thread.pendingBackgroundTasks) {
+    if (task.kind === "subagent" && task.forkReviewDriver !== undefined) {
+      return task.forkReviewDriver;
+    }
+  }
+  return null;
 }
 
-/** The mark's colour per reviewing driver; any other draws in the surface's text ink. */
-const REVIEW_TONES: Readonly<Record<string, { readonly light: string; readonly dark: string }>> = {
-  // The Codex cloud mark's ink.
-  codex: { light: "#8680ff", dark: "#8680ff" },
-  claudeAgent: { light: "#d97757", dark: "#d97757" },
-  // Tailwind teal-700 / 500, the hue of an Antigravity subagent link.
-  antigravity: { light: "#0f766e", dark: "#14b8a6" },
+/** The colour a reviewing driver takes, named; each client's theme holds the values. */
+export type ReviewTone = "codex" | "claude" | "neon";
+
+const REVIEW_TONES: Readonly<Record<string, ReviewTone>> = {
+  codex: "codex",
+  claudeAgent: "claude",
+  antigravity: "neon",
 };
 
-export const reviewTone = (driver: string | null) =>
+/** Null draws in the surface's text ink. */
+export const reviewTone = (driver: string | null): ReviewTone | null =>
   driver === null ? null : (REVIEW_TONES[driver] ?? null);
+
+/** A project keeps these over a working child; its other quiet statuses read Working instead. */
+export const keepsStatusOverWorkingChild = (kind: string | null): boolean =>
+  kind === "review" || kind === "done" || kind === "woke";

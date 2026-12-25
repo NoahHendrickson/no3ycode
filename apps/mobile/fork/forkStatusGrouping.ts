@@ -94,7 +94,7 @@ export function resolveSidebarV2CardStatusKind(input: {
   readonly isUnread: boolean;
   readonly isWoke: boolean;
   readonly hasPendingBackgroundTasks: boolean;
-  readonly isReviewing: boolean;
+  readonly reviewDriver: string | null;
 }): SidebarV2CardStatusKind | null {
   if (input.status === "preparing") return "working";
   // Upstream reports these only for a run still active, so the card stays with live work, unmarked.
@@ -104,7 +104,7 @@ export function resolveSidebarV2CardStatusKind(input: {
     input.status === "offline"
   )
     return "connection";
-  if (input.status === "waiting" && input.isReviewing) return "review";
+  if (input.status === "waiting" && input.reviewDriver !== null) return "review";
   if (input.status !== "ready") return input.status;
   if (input.isWoke) return "woke";
   if (input.isUnread) return "done";

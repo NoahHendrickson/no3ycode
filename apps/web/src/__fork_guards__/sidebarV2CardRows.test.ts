@@ -69,7 +69,7 @@ describe("fork guard: sidebar-v2-card-rows", () => {
         isUnread: false,
         isWoke: false,
         hasPendingBackgroundTasks: false,
-        isReviewing: false,
+        reviewDriver: null,
         ...over,
       });
     expect(kind({ isUnread: true, hasPendingBackgroundTasks: true })).toBe("done");

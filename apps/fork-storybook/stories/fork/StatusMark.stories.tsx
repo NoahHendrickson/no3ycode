@@ -57,7 +57,7 @@ export const Statuses: Story = {
   render: () => (
     <Stack gap={3}>
       {(Object.keys(KINDS) as SidebarV2CardStatusKind[]).map((kind) => {
-        const status = sidebarV2CardTopStatus(kind, { goalActive: false });
+        const status = sidebarV2CardTopStatus(kind, { goalActive: false, reviewDriver: null });
         return (
           <Row key={kind} label={status?.label ?? kind}>
             <SidebarV2StatusMark status={status} seed={kind} idle="dot" />
@@ -154,7 +154,7 @@ export const Badges: Story = {
   render: () => (
     <Stack gap={3}>
       {BADGED.map((kind) => {
-        const status = sidebarV2CardTopStatus(kind, { goalActive: false });
+        const status = sidebarV2CardTopStatus(kind, { goalActive: false, reviewDriver: null });
         return (
           <Row key={kind ?? "idle"} label={status?.label ?? "Idle"}>
             <SidebarV2StatusBadge status={{ mark: status, seed: kind ?? "idle", celebrate: false }}>

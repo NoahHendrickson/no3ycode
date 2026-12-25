@@ -116,7 +116,7 @@ export function no3yStatusSegments(input: No3yStatusPillInput): ReadonlyArray<No
 export function no3ySubagentMarkKind(
   status: string,
   needs: "approval" | "input" | null = null,
-): SidebarV2CardStatusKind | null {
+): Exclude<SidebarV2CardStatusKind, "review"> | null {
   if (needs !== null) return needs;
   switch (status) {
     case "pending":

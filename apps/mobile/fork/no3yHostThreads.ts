@@ -5,6 +5,7 @@
  */
 import { threadParentOf } from "@t3tools/client-runtime/fork-bot-work-roster";
 import { resolveThreadOwnedCurrentPullRequestLink } from "@t3tools/client-runtime/fork-owned-pull-requests";
+import { keepsStatusOverWorkingChild } from "@t3tools/client-runtime/fork-review-status";
 import { threadPullRequestStage } from "@t3tools/client-runtime/fork-thread-row-live-state";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
@@ -74,12 +75,13 @@ export function liftedHostStatus(
     case "review":
     case "done":
     case "woke":
-      return attention ?? { kind: host.statusKind, count: 0 };
     case "waiting":
     case "monitoring":
     case "connection":
-    case null:
-      return attention ?? { kind: host.counts.working > 0 ? "working" : host.statusKind, count: 0 };
+    case null: {
+      const working = host.counts.working > 0 && !keepsStatusOverWorkingChild(host.statusKind);
+      return attention ?? { kind: working ? "working" : host.statusKind, count: 0 };
+    }
   }
 }
 

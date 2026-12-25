@@ -1,6 +1,6 @@
-import { reviewTone } from "@t3tools/client-runtime/fork-review-status";
+import { reviewTone, type ReviewTone } from "@t3tools/client-runtime/fork-review-status";
 import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
-import { type CSSProperties, type JSX, type ReactNode, type RefObject, useRef } from "react";
+import { type JSX, type ReactNode, type RefObject, useRef } from "react";
 
 // Imported through the shim's own path rather than the `lucide-react` alias.
 // This file is fork-owned, so there is no upstream import site to preserve —
@@ -46,6 +46,12 @@ const TONE_TEXT_CLASS: Record<SidebarV2DotTone, string> = {
   approval: "text-sidebar-v2-status-approval",
   input: "text-sidebar-v2-status-input",
   failed: "text-sidebar-v2-status-failed",
+};
+
+const REVIEW_TONE_CLASS: Record<ReviewTone, string> = {
+  codex: "text-(--sidebar-v2-review-codex)",
+  claude: "text-(--sidebar-v2-review-claude)",
+  neon: "text-(--sidebar-v2-review-neon)",
 };
 
 /** Every settled mark draws in the same box: the rain's 14px on the tall
@@ -494,23 +500,10 @@ function SidebarV2ReviewMark({ driver }: { readonly driver: string | null }) {
   return (
     <span
       aria-hidden
-      className={cn(
-        MARK_SLOT_CLASS,
-        tone === null
-          ? "text-foreground"
-          : "text-(--fork-review-light) dark:text-(--fork-review-dark)",
-      )}
-      style={
-        tone === null
-          ? undefined
-          : ({
-              "--fork-review-light": tone.light,
-              "--fork-review-dark": tone.dark,
-            } as CSSProperties)
-      }
+      className={cn(MARK_SLOT_CLASS, tone === null ? "text-foreground" : REVIEW_TONE_CLASS[tone])}
     >
       {/* One drawing: as its own box, the pulsing pupil snaps half a pixel off the ring's centre. */}
-      <svg viewBox="0 0 12 12" className="size-3">
+      <svg viewBox="0 0 12 12" className="size-3 contain-paint">
         <circle cx={6} cy={6} r={5.25} fill="none" stroke="currentColor" strokeWidth={1.5} />
         <circle data-fork-review-pupil="" cx={6} cy={6} r={2.5} fill="currentColor" />
       </svg>

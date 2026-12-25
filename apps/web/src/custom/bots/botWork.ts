@@ -3,6 +3,7 @@
  * `.fork/customizations.yaml#fork-bot-work-threads`: the threads it launched and its subagents,
  * grouped for its Threads panel, and what of it needs the owner, for its sidebar card.
  */
+import { keepsStatusOverWorkingChild } from "@t3tools/client-runtime/fork-review-status";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 
@@ -183,12 +184,7 @@ export function withBotWorkAttention(
   const attention = work?.attention ?? null;
   const status =
     attention?.status ??
-    (work?.working === true &&
-    card.kind !== "done" &&
-    card.kind !== "woke" &&
-    card.kind !== "review"
-      ? "working"
-      : null);
+    (work?.working === true && !keepsStatusOverWorkingChild(card.kind) ? "working" : null);
   if (status === null || (card.status !== "ready" && card.status !== "waiting")) {
     return { ...card, botWork: null };
   }

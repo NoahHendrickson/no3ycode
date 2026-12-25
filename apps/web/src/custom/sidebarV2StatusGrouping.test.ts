@@ -123,7 +123,7 @@ describe("resolveSidebarV2CardStatusKind", () => {
       isUnread: false,
       isWoke: false,
       hasPendingBackgroundTasks: false,
-      isReviewing: false,
+      reviewDriver: null,
       ...over,
     });
 
@@ -167,11 +167,11 @@ describe("sidebarV2StatusBucketForKind", () => {
         isUnread: false,
         isWoke: false,
         hasPendingBackgroundTasks: false,
-        isReviewing: false,
+        reviewDriver: null,
       });
       expect(kind).toBe("connection");
       expect(sidebarV2StatusBucketForKind(kind)).toBe("working");
-      expect(sidebarV2CardTopStatus(kind, { goalActive: false })).toBeNull();
+      expect(sidebarV2CardTopStatus(kind, { goalActive: false, reviewDriver: null })).toBeNull();
     },
   );
 });
