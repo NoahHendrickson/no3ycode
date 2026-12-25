@@ -25,7 +25,8 @@
   padding-block: 0;
   padding-inline: calc(var(--spacing) * 2);
   border: 0;
-  border-radius: var(--radius-lg);
+  border-radius: var(--fork-status-chip-radius, var(--radius-lg));
+  corner-shape: var(--fork-status-chip-corner, round);
   background: var(--fork-composer-vessel-bg, var(--card));
   box-shadow: var(
     --fork-status-chip-edge,
@@ -59,8 +60,8 @@
   ) {
   gap: 0;
   padding-inline: 0;
-  /* The agents / monitoring chip wears the composer's own fill. */
-  background: var(--fork-composer-bg, var(--card));
+  /* The composer's own fill, or on Glass the fill of the chips beside it. */
+  background: var(--fork-split-chip-fill, var(--fork-composer-bg, var(--card)));
 
   & > button {
     height: 100%;
@@ -72,21 +73,27 @@
 
 :root[data-fork="noahhendrickson-t3code"] [data-fork-status-chip-main] {
   gap: calc(var(--spacing) * 1.5);
-  padding-inline: calc(var(--spacing) * 2) calc(var(--spacing) * 1.5);
-  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  padding-inline: calc(var(--spacing) * 2) calc(var(--spacing) * 0.75);
+  border-radius: var(--fork-status-chip-radius, var(--radius-lg)) 0 0
+    var(--fork-status-chip-radius, var(--radius-lg));
+  corner-shape: var(--fork-status-chip-corner, round);
 
   /* No Stop square beside it: the label is the whole pill. An attribute, not :last-child,
      since the open popover puts focus guards after the trigger. */
   &[data-fork-status-chip-solo] {
     padding-inline: calc(var(--spacing) * 2);
-    border-radius: var(--radius-lg);
+    border-radius: var(--fork-status-chip-radius, var(--radius-lg));
   }
 }
 
+/* Its icon sits as close to the label, or the last provider pill, as to the chip's end: 9px either
+   way, with each half's 1px border. */
 :root[data-fork="noahhendrickson-t3code"] [data-fork-status-chip-stop] {
-  width: var(--fork-status-chip-height);
-  padding-inline: 0;
-  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  width: auto;
+  padding-inline: calc(var(--spacing) * 1) calc(var(--spacing) * 2);
+  border-radius: 0 var(--fork-status-chip-radius, var(--radius-lg))
+    var(--fork-status-chip-radius, var(--radius-lg)) 0;
+  corner-shape: var(--fork-status-chip-corner, round);
   opacity: 0.7;
 
   &:hover:not(:disabled) {
@@ -120,7 +127,7 @@
   height: calc(var(--spacing) * 3.5);
 }
 
-/* Background tasks: a fill travels the Layers02 mark front → middle → back, one layer per 2s
+/* Subagents: a fill travels the honeycomb mark clockwise from its top cell, one cell per 2s
    on a 6s loop. Each fades out over the 0.9s the next fades in, so the fill hands over.
    Element opacity only, with stepped ramps and static holds, so the compositor draws a few
    frames a fade rather than one per vsync. Reduced motion keeps the outline. */
@@ -129,17 +136,17 @@
   [data-fork-liveness-mark] {
   position: relative;
 
-  & > svg[data-fork-layer-fill] {
+  & > svg[data-fork-cell-fill] {
     position: absolute;
     top: 0;
     left: 0;
     opacity: 0;
-    animation: fork-background-work-layers 6s infinite;
+    animation: fork-subagent-cells 6s infinite;
   }
-  & > svg[data-fork-layer-fill="middle"] {
+  & > svg[data-fork-cell-fill="1"] {
     animation-delay: 2s;
   }
-  & > svg[data-fork-layer-fill="back"] {
+  & > svg[data-fork-cell-fill="2"] {
     animation-delay: 4s;
   }
 }
@@ -148,12 +155,12 @@
   :root[data-fork="noahhendrickson-t3code"]
     [data-fork-composer-status-chip="background-work"]
     [data-fork-liveness-mark]
-    > svg[data-fork-layer-fill] {
+    > svg[data-fork-cell-fill] {
     display: none;
   }
 }
 
-@keyframes fork-background-work-layers {
+@keyframes fork-subagent-cells {
   0% {
     opacity: 0;
     animation-timing-function: steps(8);
@@ -266,7 +273,10 @@
   &[data-pr-state] .fork-pr-tone {
     color: var(--fork-pr-chip-ink);
   }
+}
 
+:root[data-fork="noahhendrickson-t3code"]
+  :is([data-fork-composer-status-chip="pull-request"], [data-fork-composer-status-chip="issue"]) {
   /* The shared badge wraps its glyph and number in a display: contents text-xs span; the chip's
      own type reaches the number through it, like every other chip label. */
   & > span {
@@ -295,7 +305,10 @@
   margin-inline: calc(var(--spacing) * 0.5)
     calc(var(--fork-pr-chip-ci-inset) - var(--fork-pr-chip-pad-end));
   padding-inline: calc(var(--spacing) * 1.5);
-  border-radius: calc(var(--radius-lg) - var(--fork-pr-chip-ci-inset));
+  border-radius: calc(
+    var(--fork-status-chip-radius, var(--radius-lg)) - var(--fork-pr-chip-ci-inset)
+  );
+  corner-shape: var(--fork-status-chip-corner, round);
   background: var(--fork-black-8);
   color: var(--fork-pr-chip-ink, currentcolor);
   font-size: var(--text-2xs);
@@ -390,48 +403,132 @@
   }
 }
 
-/* Glass draws the composer's chip as the Chip in the owner's "Liquid Glass recreations" Figma
-   (9:442; the iPhone's is flatGlassTheme.ts controlFinish): a full pill with the same rim line,
-   tight rim and two glows from the top and the bottom, and a dark line down each side. Figma adds
-   the light to its fill, so here it is alpha over each state's own colour, in that state's ink. */
+/* The subagents chip wears its provider's colour the way the PR chip wears its state's: a deep
+   fill, with the ink on the mark, label and square. ComposerBackgroundWork sets the brand. */
+:root[data-fork="noahhendrickson-t3code"] {
+  --fork-provider-brand-claude: #d97757;
+  --fork-provider-brand-codex: #8680ff;
+  --fork-provider-brand-antigravity: #4285f4;
+  --fork-provider-brand-opencode: #5b9bbd;
+  --fork-provider-brand-pi: #4d9f8a;
+  --fork-provider-brand-muse: #0866ff;
+  --fork-provider-brand-kiro: #9046ff;
+  --fork-subagent-chip-fill-mix: 20%, #ffffff;
+  --fork-subagent-chip-ink-mix: 62%, #000000;
+
+  &.dark {
+    --fork-subagent-chip-fill-mix: 48%, #1a1a1a;
+    --fork-subagent-chip-ink-mix: 45%, #ffffff;
+  }
+}
+
+:root[data-fork="noahhendrickson-t3code"]
+  :is(
+    [data-fork-composer-status-chip="background-work"],
+    [data-fork-subagent-pill]
+  )[data-subagent-tint] {
+  --fork-subagent-chip-ink: color-mix(
+    in oklab,
+    var(--fork-subagent-brand) var(--fork-subagent-chip-ink-mix)
+  );
+  --fork-status-chip-edge: inset 0 0 0 1px rgb(from var(--fork-subagent-chip-ink) r g b / 22%);
+  background: color-mix(in oklab, var(--fork-subagent-brand) var(--fork-subagent-chip-fill-mix));
+  color: var(--fork-subagent-chip-ink);
+
+  /* Glass lights it in its own ink, as it does the PR chip. */
+  :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"] & {
+    --fork-chip-glass-rim: rgb(from var(--fork-subagent-chip-ink) r g b / 50%);
+    --fork-chip-glass-tight: rgb(from var(--fork-subagent-chip-ink) r g b / 25%);
+    --fork-chip-glass-glow: rgb(from var(--fork-subagent-chip-ink) r g b / 35%);
+    --fork-chip-glass-wide: rgb(from var(--fork-subagent-chip-ink) r g b / 16%);
+  }
+}
+
+/* Subagents on several providers: each one's mark and count rides the neutral chip as an inner
+   pill, sized and inset like the PR chip's CI, and finished like a chip of that provider. */
+:root[data-fork="noahhendrickson-t3code"] [data-fork-subagent-pills] {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: calc(var(--spacing) * 1);
+  margin-inline-start: calc(var(--spacing) * 0.5);
+
+  /* With no square the last pill sits as far from the chip's end as from its top. */
+  [data-fork-status-chip-solo] > & {
+    margin-inline-end: calc(var(--spacing) * -1 - 1px);
+  }
+}
+
+:root[data-fork="noahhendrickson-t3code"] [data-fork-subagent-pill] {
+  display: inline-flex;
+  height: calc(var(--fork-status-chip-height) - var(--spacing) * 2);
+  align-items: center;
+  gap: calc(var(--spacing) * 1);
+  padding-inline: calc(var(--spacing) * 1.5);
+  border-radius: calc(var(--fork-status-chip-radius, var(--radius-lg)) - var(--spacing) * 1);
+  corner-shape: var(--fork-status-chip-corner, round);
+  background: var(--fork-black-8);
+  box-shadow: var(--fork-status-chip-edge, none);
+  font-size: var(--text-2xs);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+
+  .dark &:not([data-subagent-tint]) {
+    background: var(--fork-white-6);
+  }
+}
+
+/* Glass lights every chip above the composer as the Chip in the owner's "Liquid Glass
+   recreations" Figma (9:442; the iPhone's is flatGlassTheme.ts controlFinish), at iOS-smoothed
+   corners instead of its full pill (owner): a rim line, tight rim and two glows from the top and the
+   bottom, and a dark line down each side. Their light is dimmer than the neutral Chip's (owner); the
+   PR chip brings its own below. The new agent screen's stash keeps the picture's glass, and a thread
+   row's PR chip is flat, so both are left out. */
+:root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
+  :is(
+    [data-fork-composer-status-chip]:not([data-fork-pr-chip-variant="row"], [data-draft-hero] *),
+    [data-fork-subagent-pill]
+  ) {
+  --fork-split-chip-fill: var(--fork-composer-vessel-bg);
+  --fork-chip-glass-rim: var(--fork-white-12);
+  --fork-chip-glass-tight: var(--fork-white-6);
+  --fork-chip-glass-glow: var(--fork-white-4);
+  --fork-chip-glass-wide: var(--fork-white-4);
+  --fork-status-chip-edge:
+    inset 0 1.1px 1px -0.6px var(--fork-chip-glass-rim),
+    inset 0 -1.1px 1px -0.6px var(--fork-chip-glass-rim),
+    inset 0 6.5px 1px -6px var(--fork-chip-glass-tight),
+    inset 0 -6.5px 1px -6px var(--fork-chip-glass-tight),
+    inset 0 6px 4px -6px var(--fork-chip-glass-glow),
+    inset 0 -6px 4px -6px var(--fork-chip-glass-glow),
+    inset 0 14px 10.67px -14px var(--fork-chip-glass-wide),
+    inset 0 -14px 10.67px -14px var(--fork-chip-glass-wide), 0.5px 0 0 0 var(--fork-black-35),
+    -0.5px 0 0 0 var(--fork-black-35);
+  --fork-status-chip-radius: var(--fork-flat-chip-radius);
+  --fork-status-chip-corner: superellipse(1.6);
+}
+
+/* The composer's PR chip is that Chip lit in alpha over each state's own colour (Figma adds
+   the light to its fill), in that state's ink, or the neutral Chip's white for a draft. */
 :root[data-fork="noahhendrickson-t3code"].dark[data-fork-theme="cool-darker"]
   [data-fork-composer-status-chip="pull-request"]:not([data-fork-pr-chip-variant="row"]) {
-  --fork-pr-chip-rim: rgb(from var(--fork-pr-chip-ink) r g b / 50%);
-  --fork-pr-chip-tight: rgb(from var(--fork-pr-chip-ink) r g b / 25%);
-  --fork-pr-chip-glow: rgb(from var(--fork-pr-chip-ink) r g b / 35%);
-  --fork-pr-chip-wide: rgb(from var(--fork-pr-chip-ink) r g b / 16%);
-  --fork-pr-chip-edge:
-    inset 0 1.1px 1px -0.6px var(--fork-pr-chip-rim),
-    inset 0 -1.1px 1px -0.6px var(--fork-pr-chip-rim),
-    inset 0 6.5px 1px -6px var(--fork-pr-chip-tight),
-    inset 0 -6.5px 1px -6px var(--fork-pr-chip-tight),
-    inset 0 6px 4px -6px var(--fork-pr-chip-glow), inset 0 -6px 4px -6px var(--fork-pr-chip-glow),
-    inset 0 14px 10.67px -14px var(--fork-pr-chip-wide),
-    inset 0 -14px 10.67px -14px var(--fork-pr-chip-wide), 0.5px 0 0 0 var(--fork-black-35),
-    -0.5px 0 0 0 var(--fork-black-35);
+  --fork-chip-glass-rim: var(--fork-white-18);
+  --fork-chip-glass-tight: var(--fork-white-10);
+  --fork-chip-glass-glow: var(--fork-white-7);
+  --fork-chip-glass-wide: var(--fork-white-7);
+  --fork-pr-chip-edge: var(--fork-status-chip-edge);
   --fork-pr-chip-fill-hover:
     linear-gradient(var(--fork-white-6), var(--fork-white-6)), var(--fork-pr-chip-fill);
-  --fork-pr-chip-pad-end: calc(var(--spacing) * 3);
-  padding-inline-start: calc(var(--spacing) * 2.5);
-  border-radius: calc(infinity * 1px);
-  font-weight: 500;
 
   &:is(a, button):active {
     background:
       linear-gradient(var(--fork-white-12), var(--fork-white-12)), var(--fork-pr-chip-fill);
   }
 
-  & > [data-fork-pr-chip-ci] {
-    padding-inline: calc(var(--spacing) * 2);
-    border-radius: inherit;
-  }
-
-  /* The neutral Chip's fainter light. */
-  &:is([data-pr-state="draft"], :not([data-pr-state])) {
-    --fork-pr-chip-rim: var(--fork-white-18);
-    --fork-pr-chip-tight: var(--fork-white-10);
-    --fork-pr-chip-glow: var(--fork-white-7);
-    --fork-pr-chip-wide: var(--fork-white-7);
+  &:is([data-pr-state="open"], [data-pr-state="merged"], [data-pr-state="closed"]) {
+    --fork-chip-glass-rim: rgb(from var(--fork-pr-chip-ink) r g b / 50%);
+    --fork-chip-glass-tight: rgb(from var(--fork-pr-chip-ink) r g b / 25%);
+    --fork-chip-glass-glow: rgb(from var(--fork-pr-chip-ink) r g b / 35%);
+    --fork-chip-glass-wide: rgb(from var(--fork-pr-chip-ink) r g b / 16%);
   }
 }
 

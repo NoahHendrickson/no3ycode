@@ -210,6 +210,8 @@
   --fork-flat-radius: 8px;
   --fork-flat-model-picker-radius: 14px;
   --fork-flat-popup-radius: 12px;
+  /* The glass chips above the composer (custom/ComposerShell.css). */
+  --fork-flat-chip-radius: 12px;
   /* Popups and rows the rules below leave alone keep upstream's corners. */
   --fork-menu-radius: var(--radius-lg);
   --fork-menu-row-radius: var(--radius-sm);
@@ -217,6 +219,8 @@
   @supports (corner-shape: superellipse(1.6)) {
     --fork-flat-radius: 12px;
     --fork-flat-model-picker-radius: 18px;
+    /* Half the chips' 28px height, the most a corner can take. */
+    --fork-flat-chip-radius: 14px;
   }
 
   &
