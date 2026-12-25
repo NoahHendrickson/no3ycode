@@ -26,6 +26,7 @@ export function no3yRunGroup(kind: SidebarV2CardStatusKind | null): No3yRunGroup
       return "needs-you";
     case "working":
     case "waiting":
+    case "review":
     case "monitoring":
       return "working";
     default:

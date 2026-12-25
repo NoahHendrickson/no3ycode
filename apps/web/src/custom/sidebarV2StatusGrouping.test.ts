@@ -119,6 +119,7 @@ describe("resolveSidebarV2CardStatusKind", () => {
       isUnread: false,
       isWoke: false,
       hasPendingBackgroundTasks: false,
+      isReviewing: false,
       ...over,
     });
 
@@ -162,6 +163,7 @@ describe("sidebarV2StatusBucketForKind", () => {
         isUnread: false,
         isWoke: false,
         hasPendingBackgroundTasks: false,
+        isReviewing: false,
       });
       expect(kind).toBe("connection");
       expect(sidebarV2StatusBucketForKind(kind)).toBe("working");

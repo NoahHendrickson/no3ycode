@@ -27,6 +27,7 @@ export type SidebarThreadBaseStatus =
 export type SidebarV2CardStatusKind =
   | "working"
   | "waiting"
+  | "review"
   | "approval"
   | "input"
   | "action"
@@ -86,13 +87,14 @@ export interface SidebarV2StatusSection<TThread> {
 
 /**
  * The mark ladder, top wins: live and blocked states first, then woke, then an
- * unread Done, then Monitoring.
+ * unread Done, then Monitoring. Review is a wait on a delegated review.
  */
 export function resolveSidebarV2CardStatusKind(input: {
   readonly status: SidebarThreadBaseStatus;
   readonly isUnread: boolean;
   readonly isWoke: boolean;
   readonly hasPendingBackgroundTasks: boolean;
+  readonly isReviewing: boolean;
 }): SidebarV2CardStatusKind | null {
   if (input.status === "preparing") return "working";
   // Upstream reports these only for a run still active, so the card stays with live work, unmarked.
@@ -102,6 +104,7 @@ export function resolveSidebarV2CardStatusKind(input: {
     input.status === "offline"
   )
     return "connection";
+  if (input.status === "waiting" && input.isReviewing) return "review";
   if (input.status !== "ready") return input.status;
   if (input.isWoke) return "woke";
   if (input.isUnread) return "done";
@@ -136,6 +139,7 @@ export function sidebarV2StatusBucketForKind(
       return "input";
     case "working":
     case "waiting":
+    case "review":
     case "connection":
       return "working";
     case "done":

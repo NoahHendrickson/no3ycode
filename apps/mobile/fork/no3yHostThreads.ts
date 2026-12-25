@@ -50,7 +50,7 @@ export interface LiftedStatus {
 
 /** The status a project's row or tile shows: its own while it needs you, fails or works; otherwise lifted
     by its children, as the Mac's withBotWorkAttention does: the threads that need you ("failed"
-    when the first of them failed), then a working child unless the project is done or woke. */
+    when the first of them failed), then a working child unless the project is in review, done or woke. */
 export function liftedHostStatus(
   host: No3yHostChildren & { readonly statusKind: SidebarV2CardStatusKind | null },
 ): LiftedStatus {
@@ -71,6 +71,7 @@ export function liftedHostStatus(
     case "limited":
     case "failed":
       return { kind: host.statusKind, count: Math.max(1, needYou) };
+    case "review":
     case "done":
     case "woke":
       return attention ?? { kind: host.statusKind, count: 0 };

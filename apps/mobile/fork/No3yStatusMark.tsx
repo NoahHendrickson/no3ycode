@@ -3,7 +3,8 @@
  * `.fork/customizations.yaml#no3y-mobile-redesign`. One mark per status in a fixed square box so
  * titles stay aligned; drawn for 16pt and scaled whole. Working is the bead ring (No3yBeadRing.tsx).
  */
-import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
+import { pendingReviewDriver } from "@t3tools/client-runtime/fork-review-status";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 
@@ -13,6 +14,7 @@ import {
   NO3Y_STATUS_MARK_SIZE,
   type FlatGlassPalette,
 } from "./flatGlassTheme";
+import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { No3yBeadRing } from "./No3yBeadRing";
 
 /** The Mac sidebar's blocked-on-you mark (a ring around an inset filled half), shared by
@@ -26,6 +28,16 @@ function ProgressMark(props: { readonly color: string; readonly size: number }) 
   );
 }
 
+/** The Mac sidebar's Reviewing lens, still: a ring around a pupil. */
+function ReviewLens(props: { readonly color: string; readonly size: number }) {
+  return (
+    <Svg width={props.size} height={props.size} viewBox="0 0 12 12">
+      <Circle cx={6} cy={6} r={5.25} stroke={props.color} strokeWidth={1.5} fill="none" />
+      <Circle cx={6} cy={6} r={2.5} fill={props.color} />
+    </Svg>
+  );
+}
+
 export function statusAccessibilityLabel(
   kind: SidebarV2CardStatusKind | null,
   idleMode?: "dot" | "draft",
@@ -35,6 +47,8 @@ export function statusAccessibilityLabel(
       return "Working";
     case "waiting":
       return "Waiting";
+    case "review":
+      return "Reviewing";
     case "approval":
       return "Needs approval";
     case "input":
@@ -69,6 +83,8 @@ export function statusGlyphShare(
   switch (kind) {
     case "working":
       return 1;
+    case "review":
+      return 12 / 16;
     case "approval":
     case "input":
     case "action":
@@ -107,6 +123,8 @@ function statusGlyph(
     case "request":
     case "limited":
       return <ProgressMark color={color} size={glyph} />;
+    case "review":
+      return <ReviewLens color={color} size={glyph} />;
     case "woke":
       return (
         <SymbolView
@@ -157,12 +175,18 @@ function statusGlyph(
 
 export function No3yStatusMark(props: {
   readonly kind: SidebarV2CardStatusKind | null;
+  /** The thread the mark speaks for: Reviewing takes its reviewer's colour. */
+  readonly thread?: Pick<EnvironmentThreadShell, "pendingBackgroundTasks"> | null;
   readonly palette: FlatGlassPalette;
   readonly idleMode?: "dot" | "draft";
   /** The box; defaults to card size. */
   readonly size?: number;
 }) {
-  const color = flatGlassStatusColor(props.kind, props.palette);
+  const color = flatGlassStatusColor(
+    props.kind,
+    props.palette,
+    props.kind === "review" && props.thread != null ? pendingReviewDriver(props.thread) : null,
+  );
   const label = statusAccessibilityLabel(props.kind, props.idleMode);
   const size = props.size ?? NO3Y_STATUS_MARK_SIZE;
   return (

@@ -22,6 +22,7 @@ import { Row, Stack } from "../Specimen.tsx";
 const KINDS: Record<SidebarV2CardStatusKind, true> = {
   working: true,
   waiting: true,
+  review: true,
   approval: true,
   action: true,
   input: true,
@@ -63,6 +64,15 @@ export const Statuses: Story = {
           </Row>
         );
       })}
+      {["codex", "antigravity", "claudeAgent"].map((reviewDriver) => (
+        <Row key={reviewDriver} label={`Reviewing · ${reviewDriver}`}>
+          <SidebarV2StatusMark
+            status={sidebarV2CardTopStatus("review", { goalActive: false, reviewDriver })}
+            seed={reviewDriver}
+            idle="dot"
+          />
+        </Row>
+      ))}
       <Row label="Goal">
         <SidebarV2StatusMark
           status={sidebarV2CardTopStatus("working", { goalActive: true })}

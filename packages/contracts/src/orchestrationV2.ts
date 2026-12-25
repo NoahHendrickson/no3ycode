@@ -1419,6 +1419,10 @@ export const OrchestrationV2PendingBackgroundTask = kindUnionWithFallback(
       /** The owning provider thread's instance, populated in derived pending work. */
       providerInstanceId: Schema.optional(ProviderInstanceId),
       childThreadId: Schema.optional(ThreadId),
+      /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+      /** Set on the newest delegated review: the driver that runs it. */
+      forkReviewDriver: Schema.optional(ProviderDriverKind),
+      /* fork:end fork-review-status */
     }),
     Schema.Struct({ ...PendingBackgroundTaskFields, kind: Schema.Literal("command") }),
     Schema.Struct({ ...PendingBackgroundTaskFields, kind: Schema.Literal("monitor") }),

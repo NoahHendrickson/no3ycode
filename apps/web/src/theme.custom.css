@@ -9,7 +9,7 @@
  * `@keyframes` are the one exception: they are global by definition and cannot
  * be scoped to a selector. The fork-owned ones are prefixed `sidebar-v2-`
  * (`sidebar-v2-film`, `sidebar-v2-dev-server-pulse`,
- * `sidebar-v2-monitoring-pulse`) so the names
+ * `sidebar-v2-monitoring-pulse`, `sidebar-v2-review-pulse`) so the names
  * cannot collide with upstream's.
  *
  * `@font-face` is the second exception, for the same reason: a face
@@ -2271,6 +2271,34 @@
   }
   100% {
     opacity: 0.5;
+  }
+}
+
+/* The Reviewing lens's pupil (.fork/customizations.yaml#fork-review-status): the monitoring
+   breath's clock and stepped ramps, on its own colour. */
+:root[data-fork="noahhendrickson-t3code"] [data-fork-review-pupil] {
+  animation: sidebar-v2-review-pulse 4s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-fork="noahhendrickson-t3code"] [data-fork-review-pupil] {
+    animation: none;
+  }
+}
+
+@keyframes sidebar-v2-review-pulse {
+  0%,
+  42% {
+    opacity: 1;
+    animation-timing-function: steps(4);
+  }
+  50%,
+  92% {
+    opacity: 0.35;
+    animation-timing-function: steps(4);
+  }
+  100% {
+    opacity: 1;
   }
 }
 

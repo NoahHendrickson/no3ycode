@@ -67,6 +67,7 @@ interface MobileStatusGroupingModule {
     readonly isUnread: boolean;
     readonly isWoke: boolean;
     readonly hasPendingBackgroundTasks: boolean;
+    readonly isReviewing: boolean;
   }) => SidebarV2CardStatusKind | null;
   readonly sidebarV2StatusBucketForKind: typeof webStatusBucketForKind;
   readonly createSidebarV2CompletedHoldTracker: (holdMs?: number) => SidebarV2CompletedHoldTracker;
@@ -250,13 +251,15 @@ describe("fork guard: no3y-mobile-redesign", () => {
       for (const isUnread of [false, true]) {
         for (const isWoke of [false, true]) {
           for (const hasPendingBackgroundTasks of [false, true]) {
-            const input = { status, isUnread, isWoke, hasPendingBackgroundTasks };
-            const webKind = webResolveCardStatusKind(input);
-            const mobileKind = grouping.resolveSidebarV2CardStatusKind(input);
-            expect(mobileKind).toBe(webKind);
-            expect(grouping.sidebarV2StatusBucketForKind(mobileKind)).toBe(
-              webStatusBucketForKind(webKind),
-            );
+            for (const isReviewing of [false, true]) {
+              const input = { status, isUnread, isWoke, hasPendingBackgroundTasks, isReviewing };
+              const webKind = webResolveCardStatusKind(input);
+              const mobileKind = grouping.resolveSidebarV2CardStatusKind(input);
+              expect(mobileKind).toBe(webKind);
+              expect(grouping.sidebarV2StatusBucketForKind(mobileKind)).toBe(
+                webStatusBucketForKind(webKind),
+              );
+            }
           }
         }
       }
@@ -314,6 +317,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
         isUnread: baseStatus === "ready" && hasUnseenCompletion(thread),
         isWoke: threadWokeAt(thread, { now: NOW }) !== null,
         hasPendingBackgroundTasks: thread.pendingBackgroundTasks.length > 0,
+        isReviewing: false,
       });
       mobileBuckets.set(key, grouping.sidebarV2StatusBucketForKind(kind));
     }

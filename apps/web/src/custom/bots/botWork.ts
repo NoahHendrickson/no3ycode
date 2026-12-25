@@ -174,7 +174,8 @@ export function botWorkByBot(
 }
 
 /** A bot card's status with its work's, over the bot's own idle or waiting state only: what
-    needs the owner first, then working, unless an unread report or a wake is news to keep. */
+    needs the owner first, then working, unless its own review, an unread report or a wake is
+    there to keep. */
 export function withBotWorkAttention(
   card: SidebarV2CardStatus,
   work: BotWork | null | undefined,
@@ -182,7 +183,12 @@ export function withBotWorkAttention(
   const attention = work?.attention ?? null;
   const status =
     attention?.status ??
-    (work?.working === true && card.kind !== "done" && card.kind !== "woke" ? "working" : null);
+    (work?.working === true &&
+    card.kind !== "done" &&
+    card.kind !== "woke" &&
+    card.kind !== "review"
+      ? "working"
+      : null);
   if (status === null || (card.status !== "ready" && card.status !== "waiting")) {
     return { ...card, botWork: null };
   }

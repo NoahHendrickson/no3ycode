@@ -1,5 +1,6 @@
+import { reviewTone } from "@t3tools/client-runtime/fork-review-status";
 import type { PullRequestChecksState } from "@t3tools/contracts/pullRequest";
-import { type JSX, type ReactNode, type RefObject, useRef } from "react";
+import { type CSSProperties, type JSX, type ReactNode, type RefObject, useRef } from "react";
 
 // Imported through the shim's own path rather than the `lucide-react` alias.
 // This file is fork-owned, so there is no upstream import site to preserve —
@@ -486,6 +487,37 @@ function SidebarV2MonitoringMark() {
   );
 }
 
+/** Reviewing: the agent waits on a delegated review. A lens in the reviewing provider's colour,
+    as wide as the working ring; its pupil fades on the monitoring breath's clock. */
+function SidebarV2ReviewMark({ driver }: { readonly driver: string | null }) {
+  const tone = reviewTone(driver);
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        MARK_SLOT_CLASS,
+        tone === null
+          ? "text-foreground"
+          : "text-(--fork-review-light) dark:text-(--fork-review-dark)",
+      )}
+      style={
+        tone === null
+          ? undefined
+          : ({
+              "--fork-review-light": tone.light,
+              "--fork-review-dark": tone.dark,
+            } as CSSProperties)
+      }
+    >
+      {/* One drawing: as its own box, the pulsing pupil snaps half a pixel off the ring's centre. */}
+      <svg viewBox="0 0 12 12" className="size-3">
+        <circle cx={6} cy={6} r={5.25} fill="none" stroke="currentColor" strokeWidth={1.5} />
+        <circle data-fork-review-pupil="" cx={6} cy={6} r={2.5} fill="currentColor" />
+      </svg>
+    </span>
+  );
+}
+
 /** Working, drawn still where nothing should move (a status chip in a message): the bead
     ring's outline closed into a full ring, at its 12px size and stroke. */
 export function SidebarV2StillWorkingMark() {
@@ -525,6 +557,7 @@ export function PullRequestChecksDot({ state }: { readonly state: PullRequestChe
 export type SidebarV2TopStatusMark =
   | { readonly label: string; readonly mark: "working"; readonly tone?: "working" }
   | { readonly label: string; readonly mark: "monitoring" }
+  | { readonly label: string; readonly mark: "review"; readonly reviewDriver: string | null }
   | { readonly label: string; readonly mark: "woke"; readonly tone?: SidebarV2DotTone }
   | { readonly label: string; readonly mark: "dot"; readonly tone: SidebarV2DotTone };
 
@@ -627,6 +660,8 @@ export function SidebarV2StatusMark(props: {
       </span>
       {status.mark === "monitoring" ? (
         <SidebarV2MonitoringMark />
+      ) : status.mark === "review" ? (
+        <SidebarV2ReviewMark driver={status.reviewDriver} />
       ) : status.mark === "working" ? (
         <SidebarV2WorkingMark seed={props.seed} />
       ) : status.mark === "woke" ? (

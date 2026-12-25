@@ -9,6 +9,9 @@ import {
 import type { ProviderInteractionMode, RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { ACP_SESSION_MODE_OPTION_ID } from "@t3tools/provider-acp/server/sessionConfig";
 import { SLASH_COMMAND_PATTERN } from "@t3tools/shared/model";
+/* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+import { delegatedRolePrefix } from "@t3tools/shared/orchestrationV2PendingBackgroundWork";
+/* fork:end fork-review-status */
 import * as Effect from "effect/Effect";
 
 /** How much a runtime mode allows, narrowest first. */
@@ -154,5 +157,7 @@ export function taskPrompt(input: OrchestratorMcpDelegateTaskInput): string {
     input.role === "general" ||
     SLASH_COMMAND_PATTERN.test(input.task.trimStart())
     ? input.task
-    : `Act as the ${input.role} sub-agent for this task.\n\n${input.task}`;
+    : /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+      `${delegatedRolePrefix(input.role)}\n\n${input.task}`;
+  /* fork:end fork-review-status */
 }

@@ -310,6 +310,7 @@
     "./fork-card-visibility": "./src/forkCardVisibility.ts",
     "./fork-waiting": "./src/forkWaiting.ts",
     "./fork-turn-fold-summary": "./src/forkTurnFoldSummary.ts",
+    "./fork-review-status": "./src/forkReviewStatus.ts",
     "./fork-work-reports": "./src/forkWorkReports.ts"
   },
   "dependencies": {

@@ -4,6 +4,8 @@
  * `apps/web/src/theme.custom.css` (`sidebar-v2-status-*`).
  * See `.fork/customizations.yaml#no3y-mobile-redesign`.
  */
+import { reviewTone } from "@t3tools/client-runtime/fork-review-status";
+
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { NO3Y_PAGE_COLOR } from "./no3yPageColor";
 
@@ -93,6 +95,7 @@ export function no3yDockBottom(bottomSafeArea: number): number {
 }
 
 export interface FlatGlassPalette {
+  readonly appearance: "dark" | "light";
   readonly stageBackground: string;
   readonly panelTint: string;
   readonly panelFallback: string;
@@ -162,6 +165,7 @@ const DARK_SIDE = "rgba(0, 0, 0, 0.35)";
 const LIGHT_SIDE = "rgba(20, 22, 24, 0.12)";
 
 const DARK_FLAT_GLASS: FlatGlassPalette = {
+  appearance: "dark",
   stageBackground: NO3Y_PAGE_COLOR,
   panelTint: "rgba(30, 30, 30, 0.72)",
   panelFallback: "rgba(24, 27, 30, 0.88)",
@@ -255,6 +259,7 @@ const DARK_FLAT_GLASS: FlatGlassPalette = {
 };
 
 const LIGHT_FLAT_GLASS: FlatGlassPalette = {
+  appearance: "light",
   stageBackground: "#F5F6F8",
   panelTint: "rgba(248, 249, 251, 0.78)",
   panelFallback: "rgba(248, 249, 251, 0.92)",
@@ -355,6 +360,7 @@ export function flatGlassPalette(appearance: "dark" | "light"): FlatGlassPalette
 export function flatGlassStatusColor(
   kind: SidebarV2CardStatusKind | null,
   palette: FlatGlassPalette,
+  reviewDriver: string | null = null,
 ): string {
   switch (kind) {
     case "working":
@@ -370,6 +376,8 @@ export function flatGlassStatusColor(
       return palette.statusAttention;
     case "failed":
       return palette.statusFailed;
+    case "review":
+      return reviewTone(reviewDriver)?.[palette.appearance] ?? palette.foreground;
     case "waiting":
     case "monitoring":
       return palette.statusMonitoring;

@@ -1,4 +1,5 @@
 /** Mobile status-grouped thread list, search/filter/sort pipeline, nav state, and peek selectors. */
+import { pendingReviewDriver } from "@t3tools/client-runtime/fork-review-status";
 import { isSprintThread, listSidebarSprints } from "@t3tools/client-runtime/fork-sprint-threads";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
@@ -119,6 +120,7 @@ export function resolveNo3yThreadCardStatusKind(
     isUnread,
     isWoke: wokeAt !== null,
     hasPendingBackgroundTasks: thread.pendingBackgroundTasks.length > 0,
+    isReviewing: pendingReviewDriver(thread) !== null,
   });
 }
 

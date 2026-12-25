@@ -30,6 +30,7 @@ import {
   resolveThreadListStatus,
   type ThreadListStatus,
 } from "@t3tools/client-runtime/state/thread-status";
+import { pendingReviewDriver } from "@t3tools/client-runtime/fork-review-status";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { resolveThreadLastVisitedAt } from "~/components/Sidebar.logic";
@@ -43,6 +44,7 @@ import type { SidebarV2DotTone } from "./SidebarV2StatusIndicator";
 export type SidebarV2CardStatusKind =
   | "working"
   | "waiting"
+  | "review"
   | "approval"
   | "input"
   | "action"
@@ -61,6 +63,7 @@ export type SidebarV2CardTopStatus =
   | { label: string; tone: "working"; mark: "working" }
   | { label: string; tone: SidebarV2DotTone; mark: "dot" | "woke" }
   | { label: "Waiting" | "Monitoring"; mark: "monitoring" }
+  | { label: "Reviewing"; mark: "review"; reviewDriver: string | null }
   | null;
 
 export interface SidebarV2CardStatus {
@@ -81,12 +84,15 @@ export interface SidebarV2CardStatus {
  * while the composer's pill says "Monitoring", the card draws the breathing
  * mark. Woke and Done outrank it, since nothing will wake the agent and the
  * roster can outlive the unread turn.
+ *
+ * Review is a wait on a delegated review (`fork-review-status`); a turn at work still reads Working.
  */
 export function resolveSidebarV2CardStatusKind(input: {
   readonly status: ThreadListStatus;
   readonly isUnread: boolean;
   readonly isWoke: boolean;
   readonly hasPendingBackgroundTasks: boolean;
+  readonly isReviewing: boolean;
 }): SidebarV2CardStatusKind | null {
   // Worktree setup (upstream "Setting up") draws as working, as upstream's rollups count it.
   if (input.status === "preparing") return "working";
@@ -97,6 +103,7 @@ export function resolveSidebarV2CardStatusKind(input: {
     input.status === "offline"
   )
     return "connection";
+  if (input.status === "waiting" && input.isReviewing) return "review";
   if (input.status !== "ready") return input.status;
   if (input.isWoke) return "woke";
   if (input.isUnread) return "done";
@@ -110,7 +117,7 @@ export function resolveSidebarV2CardStatusKind(input: {
     and input are. */
 export function sidebarV2CardTopStatus(
   kind: SidebarV2CardStatusKind | null,
-  options: { readonly goalActive: boolean },
+  options: { readonly goalActive: boolean; readonly reviewDriver?: string | null },
 ): SidebarV2CardTopStatus {
   switch (kind) {
     case "working":
@@ -118,6 +125,9 @@ export function sidebarV2CardTopStatus(
       return { label: options.goalActive ? "Goal" : "Working", tone: "working", mark: "working" };
     case "waiting":
       return { label: "Waiting", mark: "monitoring" };
+    case "review":
+      // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+      return { label: "Reviewing", mark: "review", reviewDriver: options.reviewDriver ?? null };
     case "approval":
       return { label: "Needs approval", tone: "approval", mark: "dot" };
     case "input":
@@ -161,18 +171,23 @@ export function resolveSidebarV2CardStatus(
     wokeAtDate !== null &&
     (lastVisitedDate === null || lastVisitedDate < wokeAtDate) &&
     thread.settledOverride !== "settled";
+  const reviewDriver = pendingReviewDriver(thread);
   const kind = resolveSidebarV2CardStatusKind({
     status,
     isUnread,
     isWoke,
     hasPendingBackgroundTasks: thread.pendingBackgroundTasks.length > 0,
+    isReviewing: reviewDriver !== null,
   });
   return {
     status,
     isUnread,
     isWoke,
     kind,
-    topStatus: sidebarV2CardTopStatus(kind, { goalActive: thread.goal?.status === "active" }),
+    topStatus: sidebarV2CardTopStatus(kind, {
+      goalActive: thread.goal?.status === "active",
+      reviewDriver,
+    }),
   };
 }
 

@@ -134,7 +134,12 @@ export function No3yAutomationRunsSection(props: {
                     />
                   </Text>
                 </View>
-                <No3yStatusMark kind={statusKind} palette={palette} idleMode="dot" />
+                <No3yStatusMark
+                  kind={statusKind}
+                  thread={thread}
+                  palette={palette}
+                  idleMode="dot"
+                />
               </Pressable>
             </View>
           );

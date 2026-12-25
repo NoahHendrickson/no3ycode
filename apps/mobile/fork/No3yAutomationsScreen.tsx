@@ -551,7 +551,7 @@ function RunRow(props: {
           backgroundColor: pressed ? palette.rowPressed : "transparent",
         })}
       >
-        <No3yStatusMark kind={props.kind} palette={palette} idleMode="dot" />
+        <No3yStatusMark kind={props.kind} thread={props.thread} palette={palette} idleMode="dot" />
         <Text
           numberOfLines={1}
           style={{ flex: 1, fontSize: 14, ...NO3Y_FONT.regular, color: palette.titleInk }}
