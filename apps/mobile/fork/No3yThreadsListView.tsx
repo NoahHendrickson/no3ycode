@@ -1,6 +1,5 @@
 /** Flat Glass status-grouped Threads list for iOS (`.fork/customizations.yaml#no3y-mobile-redesign`). */
 import type { LegendListRef } from "@legendapp/list/react-native";
-import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import type {
@@ -13,7 +12,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-search";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import {
   Platform,
   ScrollView,
@@ -29,10 +28,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EmptyState } from "../src/components/ui/EmptyState";
 import { ScreenContent } from "../src/components/ui/ScreenContent";
 import { useContentTopInset } from "../src/components/ui/useBarInset";
-import {
-  currentWorkspaceSelections,
-  hydrateWorkspaceSelections,
-} from "../src/features/layout/workspace/workspace-selection-store";
 import { useWorkspaceTabs } from "../src/features/layout/workspace/WorkspaceTabsContext";
 import { useSearchScrollRestoration } from "../src/features/layout/workspace/useSearchScrollRestoration";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -46,7 +41,6 @@ import {
 import type { ThreadMoveDestination } from "../src/features/threads/threadOrder";
 import { requestThreadMessageJump } from "../src/features/threads/threadMessageJump";
 import { useThreadListShelfPreferences } from "../src/features/threads/use-thread-list-shelf-preferences";
-import { useSidebarRowThreadKey } from "../src/features/threads/useSidebarRowThreadKey";
 import { useOpenThreadPullRequests } from "../src/features/threads/use-open-thread-pull-requests";
 import { useFabScroll } from "../src/features/home/FabScrollContext";
 import {
@@ -75,12 +69,6 @@ import {
 } from "./mobileStatusGrouping";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yBottomTray, useNo3yTrayContentInset } from "./No3yBottomTray";
-import { No3yHostRow, No3yProjectsSectionHeader } from "./No3yHostSections";
-/* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
-import { No3yProjectsGridRow } from "./No3yProjectsGrid";
-import { useNo3yProjectsGrid } from "./useNo3yProjectsGrid";
-/* fork:end no3y-projects-grid */
-import { useNo3yCollapsedHostTrees } from "./useNo3yCollapsedHostTrees";
 import { No3yThreadsHeader } from "./No3yScreenHeader";
 import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
 import { No3yPendingDraftRow, No3yThreadRow } from "./No3yThreadRow";
@@ -206,21 +194,6 @@ export function No3yThreadsListView(props: {
     props.providersByEnvironmentId,
   );
   const openThreadPullRequests = useOpenThreadPullRequests();
-  const navigation = useNavigation();
-  const hostTrees = useNo3yCollapsedHostTrees();
-  const [rememberedKey, setRememberedKey] = useState<string | null>(null);
-  useFocusEffect(
-    useCallback(() => {
-      void hydrateWorkspaceSelections().then(() => {
-        const { threads, threadsDraft } = currentWorkspaceSelections();
-        setRememberedKey(
-          threads && !threadsDraft ? `${threads.environmentId}:${threads.threadId}` : null,
-        );
-      });
-    }, []),
-  );
-  const lastThreadKey = activeNewTask || props.sidebarSurface ? null : rememberedKey;
-  const listedKey = useSidebarRowThreadKey(lastThreadKey);
   const onFabScroll = useFabScroll();
   const homeScrollGesture = useNativeGesture();
   const openSwipeableRef = useRef<SwipeableMethods | null>(null);
@@ -245,9 +218,6 @@ export function No3yThreadsListView(props: {
     toggleSnoozedShelf,
   } = useThreadListShelfPreferences();
 
-  /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
-  const projectsGrid = useNo3yProjectsGrid();
-  /* fork:end no3y-projects-grid */
   const {
     items,
     hiddenSettledCount,
@@ -280,9 +250,6 @@ export function No3yThreadsListView(props: {
     toggleSnoozedShelf,
     toggleSettledShelf,
     selectedThreadKey: props.selectedThreadKey,
-    /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
-    projectsGrid: projectsGrid.on,
-    /* fork:end no3y-projects-grid */
   });
 
   const handleSwipeableWillOpen = (methods: SwipeableMethods) => {
@@ -361,76 +328,6 @@ export function No3yThreadsListView(props: {
           collapsed={item.collapsed}
           disabled={item.disabled}
           onToggle={toggleSection}
-        />
-      );
-    }
-    if (item.type === "no3y-host-header") {
-      return (
-        <No3yProjectsSectionHeader
-          count={item.count}
-          isFirst={item.isFirst}
-          collapsed={item.collapsed}
-          onToggle={() => toggleSection("sprints")}
-        />
-      );
-    }
-    /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
-    if (item.type === "no3y-projects-grid-row") {
-      return (
-        <No3yProjectsGridRow
-          hosts={item.hosts}
-          selectedThreadKey={props.selectedThreadKey}
-          onOpen={selectThread}
-          onRename={props.onRenameThread}
-          onArchive={props.onArchiveThread}
-        />
-      );
-    }
-    /* fork:end no3y-projects-grid */
-    if (item.type === "no3y-host") {
-      const hostSearchKey = threadSearchMatchKey({
-        environmentId: item.thread.environmentId,
-        threadId: item.thread.id,
-      });
-      return (
-        <No3yHostRow
-          item={item}
-          selectedThreadKey={props.selectedThreadKey}
-          lastThreadKey={
-            lastThreadKey &&
-            item.tree.branches.some(
-              ({ thread }) => scopedThreadKey(thread.environmentId, thread.id) === lastThreadKey,
-            )
-              ? lastThreadKey
-              : listedKey
-          }
-          resolveProviderInstance={resolveProviderInstance}
-          providersByEnvironmentId={props.providersByEnvironmentId}
-          treeCollapsed={
-            hostTrees.loaded
-              ? hostTrees.collapsed.includes(
-                  scopedThreadKey(item.thread.environmentId, item.thread.id),
-                )
-              : null
-          }
-          searchMatch={
-            contentOnlyThreadKeys.has(hostSearchKey)
-              ? props.searchMatchByKey.get(hostSearchKey)
-              : undefined
-          }
-          searchQuery={props.searchMatchedQuery}
-          onOpen={selectThread}
-          onOpenThreads={(host) => {
-            navigation.dispatch(
-              StackActions.push("No3yProjectThreads", {
-                environmentId: String(host.environmentId),
-                threadId: String(host.id),
-              }),
-            );
-          }}
-          onToggleTree={(host) => hostTrees.toggle(scopedThreadKey(host.environmentId, host.id))}
-          onRename={props.onRenameThread}
-          onArchive={props.onArchiveThread}
         />
       );
     }
@@ -618,11 +515,8 @@ export function No3yThreadsListView(props: {
                   environmentLabelsById: props.environmentLabelsById,
                   searchQuery: props.searchQuery,
                   selectedThreadKey: props.selectedThreadKey,
-                  lastThreadKey,
-                  listedKey,
                   searchMatchByKey: props.searchMatchByKey,
                   themeAppearance,
-                  collapsedHostTrees: hostTrees.loaded ? hostTrees.collapsed : null,
                 }}
                 ListHeaderComponent={
                   no3yBottomNav ? null : (

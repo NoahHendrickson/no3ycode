@@ -36,14 +36,21 @@ export function listedBotKeys(threads: ReadonlyArray<BotRosterThreadFields>): Re
   return keys;
 }
 
+/** True for a sprint's work, pinned or not, while its sprint is live and unarchived. */
+function isListedBotWork(
+  thread: Pick<BotRosterThreadFields, "environmentId" | "source">,
+  listedBots: ReadonlySet<string>,
+): boolean {
+  const owner = forkWorkOwnerRef(thread.source ?? {}, thread.environmentId);
+  return owner !== null && listedBots.has(`${owner.environmentId}:${owner.threadId}`);
+}
+
 /** True for a sprint's work the owner has not pinned, while its sprint is live and unarchived. */
 export function isBotWorkOffSidebar(
   thread: Pick<BotRosterThreadFields, "environmentId" | "pinnedAt" | "source">,
   listedBots: ReadonlySet<string>,
 ): boolean {
-  if (thread.pinnedAt != null) return false;
-  const owner = forkWorkOwnerRef(thread.source ?? {}, thread.environmentId);
-  return owner !== null && listedBots.has(`${owner.environmentId}:${owner.threadId}`);
+  return thread.pinnedAt == null && isListedBotWork(thread, listedBots);
 }
 
 export interface ForkRosterThread extends ScheduledRunRosterFields, BotRosterThreadFields {
@@ -54,15 +61,19 @@ export interface ForkRosterThread extends ScheduledRunRosterFields, BotRosterThr
 }
 
 /** Excludes archived, subagent/delegated, unpinned automation-run, sprint, and live sprint-work
-    threads. */
+    threads. `pinnedProjectWorkLists` is off on the Threads tab, which hides a sprint's work even
+    pinned, as the Mac's Threads profile does. */
 export function filterForkRosterVisibleThreads<T extends ForkRosterThread>(
   threads: readonly T[],
   options?: {
     readonly delegatedUnderParent?: ReadonlySet<string>;
+    readonly pinnedProjectWorkLists?: boolean;
   },
 ): T[] {
   const delegatedUnderParent = options?.delegatedUnderParent ?? new Set<string>();
   const listedBots = listedBotKeys(threads);
+  const isOffSidebar =
+    options?.pinnedProjectWorkLists === false ? isListedBotWork : isBotWorkOffSidebar;
   return threads.filter(
     (thread) =>
       thread.archivedAt === null &&
@@ -76,6 +87,6 @@ export function filterForkRosterVisibleThreads<T extends ForkRosterThread>(
       ) &&
       !isScheduledRunOffSidebar(thread) &&
       !listedBots.has(`${thread.environmentId}:${thread.id}`) &&
-      !isBotWorkOffSidebar(thread, listedBots),
+      !isOffSidebar(thread, listedBots),
   );
 }

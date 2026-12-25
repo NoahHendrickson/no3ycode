@@ -1,5 +1,4 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import { threadSearchMatchKey } from "@t3tools/client-runtime/state/thread-search";
 import {
   EnvironmentId,
   ProjectId,
@@ -12,7 +11,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { makeThreadShellFixture } from "../src/test-fixtures";
 import { createSidebarV2CompletedHoldTracker } from "./forkStatusGrouping";
-import { buildNo3yStatusGroupedList, type No3yHostListItem } from "./mobileStatusGrouping";
+import {
+  buildNo3yStatusGroupedList,
+  listNo3yProjects,
+  no3yProjectsListItems,
+} from "./mobileStatusGrouping";
 
 const ENV = EnvironmentId.make("env-1");
 const OTHER_ENV = EnvironmentId.make("env-2");
@@ -95,16 +98,12 @@ function build(threads: ReadonlyArray<EnvironmentThreadShell>, options: Partial<
   });
 }
 
-/** Each item as one readable line: a header, a host row or a thread row. */
+/** Each Threads item as one readable line: a header or a thread row. */
 function layout(threads: ReadonlyArray<EnvironmentThreadShell>, options: Partial<BuildInput> = {}) {
   return build(threads, options).items.map((item) => {
     switch (item.type) {
-      case "no3y-host-header":
-        return "# projects";
       case "no3y-section-header":
         return `# ${item.section}`;
-      case "no3y-host":
-        return `host ${item.thread.id}`;
       case "no3y-thread":
         return item.item.thread.id;
       case "no3y-pending":
@@ -114,20 +113,24 @@ function layout(threads: ReadonlyArray<EnvironmentThreadShell>, options: Partial
 }
 
 function hostRow(threads: ReadonlyArray<EnvironmentThreadShell>, id: string) {
-  return build(threads).items.find(
-    (item): item is No3yHostListItem => item.type === "no3y-host" && item.thread.id === id,
-  );
+  return listNo3yProjects({ threads, now: NOW }).find((project) => project.thread.id === id);
 }
 
-describe("Projects section", () => {
+const projectIds = (threads: ReadonlyArray<EnvironmentThreadShell>) =>
+  listNo3yProjects({ threads, now: NOW }).map((project) => project.thread.id);
+
+describe("Threads and Projects tabs", () => {
   const petal = thread("petal", ["bot", "mascot:Heart"]);
   const sprint = thread("sprint", ["bot", "sprint"], { title: "no3y code" });
   const plain = thread("plain");
 
-  it("lists a sprint in its section above the status groups, and nowhere else", () => {
-    expect(layout([petal, sprint, plain])).toEqual([
-      "# projects",
-      "host sprint",
+  it("lists a project on the Projects tab only, with its work, even pinned or searched for", () => {
+    const work = thread("work", ["bot-work:sprint"], { ...needsYou, pinnedAt: NOW });
+    const threads = [petal, sprint, work, plain];
+    expect(projectIds(threads)).toEqual(["sprint"]);
+    expect(layout(threads, { searchQuery: "no3y code" })).toEqual([]);
+    expect(layout(threads, { searchQuery: "work" })).toEqual([]);
+    expect(layout(threads)).toEqual([
       "# idle",
       // A thread tagged `bot` alone (a Petal from before) is an ordinary thread, as on web.
       "petal",
@@ -161,61 +164,36 @@ describe("Projects section", () => {
     ]);
   });
 
-  it("orders projects oldest first, and folds the section", () => {
+  it("orders projects oldest first, without archived or automation-run ones", () => {
     const newer = thread("newer", ["bot", "sprint"], { createdAt: "2026-11-29T11:00:00.000Z" });
     const archived = thread("archived", ["bot", "sprint"], { archivedAt: NOW });
-    expect(layout([newer, archived, sprint])).toEqual(["# projects", "host sprint", "host newer"]);
-    expect(layout([newer, sprint], { collapsedSections: new Set(["sprints"]) })).toEqual([
-      "# projects",
-    ]);
-  });
-
-  it("searches projects as it searches threads: folded accents, and the jump to a message", () => {
-    const cafe = thread("cafe", ["bot", "sprint"], { title: "Café rollout" });
-    expect(layout([cafe, plain], { searchQuery: "cafe" })).toEqual(["# projects", "host cafe"]);
-    const matchKey = threadSearchMatchKey({ environmentId: ENV, threadId: sprint.id });
-    const found = build([sprint, plain], {
-      searchQuery: "in a message",
-      matchedThreadKeys: new Set([matchKey]),
+    const elsewhere = thread("elsewhere", ["bot", "sprint"], {
+      environmentId: OTHER_ENV,
+      createdAt: "2026-11-29T11:30:00.000Z",
     });
-    expect(found.items.map((item) => item.type)).toEqual(["no3y-host-header", "no3y-host"]);
-    expect(found.contentOnlyThreadKeys.has(matchKey)).toBe(true);
-    // A folded section stays folded while searching, so its chevron still works.
-    expect(
-      layout([cafe], { searchQuery: "cafe", collapsedSections: new Set(["sprints"]) }),
-    ).toEqual(["# projects"]);
-  });
-
-  it("follows the environment, project, chat and automation filters", () => {
-    const elsewhere = thread("elsewhere", ["bot", "sprint"], { environmentId: OTHER_ENV });
-    expect(layout([sprint, elsewhere], { environmentId: OTHER_ENV })).toEqual([
-      "# projects",
-      "host elsewhere",
-    ]);
-    expect(
-      layout([sprint], {
-        projectRefs: [{ environmentId: ENV, projectId: ProjectId.make("other") }],
-      }),
-    ).toEqual([]);
-    expect(layout([thread("chat", ["chat"])], { excludeChatThreads: true })).toEqual([]);
     const scheduled = thread("scheduled", ["bot", "sprint"]);
-    expect(
-      layout([
-        {
-          ...scheduled,
-          source: { ...scheduled.source, scheduledTaskId: ScheduledTaskId.make("task") },
-        },
-      ]),
-    ).toEqual([]);
+    const automated = {
+      ...scheduled,
+      source: { ...scheduled.source, scheduledTaskId: ScheduledTaskId.make("task") },
+    };
+    expect(projectIds([elsewhere, newer, archived, automated, sprint])).toEqual([
+      "sprint",
+      "newer",
+      "elsewhere",
+    ]);
   });
 
-  it("follows the status filter by each project's own status, as Pinned does", () => {
-    const asking = thread("asking", ["bot", "sprint"], needsYou);
-    expect(layout([sprint, asking], { statusFilter: "input" })).toEqual([
-      "# projects",
-      "host asking",
-      // The asking project is not also listed under Needs input.
-    ]);
+  it("folds projects into rows of four tiles as a grid", () => {
+    const projects = listNo3yProjects({
+      threads: Array.from({ length: 5 }, (_, index) => thread(`p${index}`, ["bot", "sprint"])),
+      now: NOW,
+    });
+    expect(no3yProjectsListItems(projects, false)).toEqual(projects);
+    expect(
+      no3yProjectsListItems(projects, true).map((item) =>
+        item.type === "no3y-projects-grid-row" ? item.hosts.length : item.type,
+      ),
+    ).toEqual([4, 1]);
   });
 
   it("counts a sprint's children that need you, work and completed", () => {

@@ -936,9 +936,9 @@ Ship search
     const sidebar = readSibling("../components/Sidebar.tsx");
     expect(sidebar).toContain("<SidebarV2SprintsSection");
     // Hidden while empty, so the chrome's New sprint row owns the dialog that starts one.
-    expect(sidebar).toContain('modePolicy.leadSection === "projects" && sprintThreads.length > 0;');
-    expect(sidebar).toContain("const leadSection = !leadSectionShown ? null");
-    expect(sidebar).toContain("{leadSection}");
+    expect(sidebar).toContain("modePolicy.projectsSection && sprintThreads.length > 0;");
+    expect(sidebar).toContain("const projectsSection = !projectsSectionShown ? null");
+    expect(sidebar).toContain("{projectsSection}");
     // Keep the filter available with every project hidden, but filter before even the folded
     // section picks its active card. The nested list also receives only checked projects.
     const section = readSibling("../custom/sprints/SidebarV2SprintsSection.tsx");

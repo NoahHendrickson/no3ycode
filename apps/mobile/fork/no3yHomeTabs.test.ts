@@ -42,9 +42,9 @@ describe("no3y Home tabs", () => {
     ).toEqual({ flowKey: no3yHomeDraftFlowKey("chat", CHAT_DRAFT), active: false });
   });
 
-  it("serves no Home draft on Threads or Automations, off the layout, or under a draft thread", () => {
+  it("serves no Home draft on Threads or Projects, off the layout, or under a draft thread", () => {
     expect(resolveNo3yHomeDraftFlow([HOME], ON)).toBeNull();
-    expect(resolveNo3yHomeDraftFlow([HOME], { ...ON, tab: "automations" })).toBeNull();
+    expect(resolveNo3yHomeDraftFlow([HOME], { ...ON, tab: "projects" })).toBeNull();
     expect(resolveNo3yHomeDraftFlow([HOME], { ...ON, enabled: false, tab: "newAgent" })).toBeNull();
     // Chat has no draft until its No-project workspace is listed.
     expect(resolveNo3yHomeDraftFlow([HOME], { ...ON, tab: "chat", chatDraft: null })).toBeNull();

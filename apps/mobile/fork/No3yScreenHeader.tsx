@@ -1,5 +1,5 @@
 /**
- * The Threads, Chat and New agent headers (title; 44pt glass buttons) and the thread bar's usage button
+ * The Threads, Projects, Chat and New agent headers (title; 44pt glass buttons) and the thread bar's usage button
  * and ⋯ menu — see `.fork/customizations.yaml#no3y-mobile-redesign`. The usage buttons open the
  * half-height usage sheet; the ring shows what is left of the limit that interrupts first.
  */
@@ -7,6 +7,8 @@ import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
 import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import GaugeIcon from "@hugeicons/core-free-icons/GaugeIcon";
 import GitPullRequestIcon from "@hugeicons/core-free-icons/GitPullRequestIcon";
+import LayoutGridIcon from "@hugeicons/core-free-icons/LayoutGridIcon";
+import LeftToRightListBulletIcon from "@hugeicons/core-free-icons/LeftToRightListBulletIcon";
 import MessagesSquareIcon from "@hugeicons/core-free-icons/MessagesSquareIcon";
 import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
@@ -113,6 +115,39 @@ export function No3yThreadsHeader() {
         accessibilityLabel="Pull requests"
         icon={GitPullRequestIcon}
         onPress={() => selectTab("pullRequests")}
+      />
+      <No3yCircleButton
+        palette={palette}
+        accessibilityLabel="Settings"
+        icon={Settings01Icon}
+        onPress={() => openWorkspaceTab("settings")}
+      />
+      <No3yCircleButton
+        palette={palette}
+        accessibilityLabel="Usage"
+        icon={GaugeIcon}
+        onPress={() => openUsage()}
+      />
+    </No3yPageHeader>
+  );
+}
+
+/** Projects' header, Threads' shape: rows or a grid of tiles, Settings and Usage. */
+export function No3yProjectsHeader(props: {
+  readonly grid: boolean;
+  readonly onToggleGrid: () => void;
+}) {
+  const { themeAppearance } = useAppearancePreferences();
+  const palette = flatGlassPalette(themeAppearance);
+  const { openWorkspaceTab } = useAdaptiveWorkspaceLayout();
+  const openUsage = useOpenUsage();
+  return (
+    <No3yPageHeader title="Projects">
+      <No3yCircleButton
+        palette={palette}
+        accessibilityLabel={props.grid ? "Show as list" : "Show as grid"}
+        icon={props.grid ? LeftToRightListBulletIcon : LayoutGridIcon}
+        onPress={props.onToggleGrid}
       />
       <No3yCircleButton
         palette={palette}

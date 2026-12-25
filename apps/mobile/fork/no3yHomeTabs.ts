@@ -18,14 +18,14 @@ import {
 } from "../src/lib/root-stack-reset";
 import { appAtomRegistry } from "../src/state/atom-registry";
 
-export type No3yHomeTab = "threads" | "newAgent" | "chat" | "automations";
+export type No3yHomeTab = "threads" | "projects" | "newAgent" | "chat";
 export type No3yHomeDraftTab = "newAgent" | "chat";
 
 export const NO3Y_HOME_TABS: ReadonlyArray<No3yHomeTab> = [
   "threads",
+  "projects",
   "newAgent",
   "chat",
-  "automations",
 ];
 
 export interface No3yHomeTabsState {

@@ -6,7 +6,7 @@
  */
 import type { ComponentProps } from "react";
 
-import { MenuRadioItem, MenuSubTrigger } from "~/components/ui/menu";
+import { MenuRadioItem } from "~/components/ui/menu";
 import { SidebarGroup, SidebarMenuButton } from "~/components/ui/sidebar";
 import { cn } from "~/lib/utils";
 import { SIDEBAR_V2_TRAILING_OFFSET } from "./sidebarV2TrailingColumn";
@@ -73,20 +73,6 @@ export function SidebarChromeRadioItem({
     <MenuRadioItem
       // oxlint-disable-next-line shadcn/no-restyle -- the sidebar sort menus' rows, which only the chrome draws
       className={cn("py-0 text-sm font-medium", className)}
-      {...props}
-    />
-  );
-}
-
-/** A sidebar menu's submenu row, matching SidebarChromeRadioItem. */
-export function SidebarChromeSubTrigger({
-  className,
-  ...props
-}: ComponentProps<typeof MenuSubTrigger>) {
-  return (
-    <MenuSubTrigger
-      // oxlint-disable-next-line shadcn/no-restyle -- the sidebar menus' rows, which only the chrome draws
-      className={cn("h-8 min-h-8 py-0 text-sm font-medium sm:min-h-8", className)}
       {...props}
     />
   );

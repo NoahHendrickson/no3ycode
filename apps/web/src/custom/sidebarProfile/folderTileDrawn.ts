@@ -1,4 +1,4 @@
-/** What a folder's tile in the Threads profile draws — see
+/** What the tile heading a folder's group draws — see
     `.fork/customizations.yaml#fork-sidebar-profiles`. */
 import {
   hasSprintTileChoices,

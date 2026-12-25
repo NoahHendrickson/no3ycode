@@ -103,7 +103,6 @@ export const DESIGN_LINT_ALLOWLIST = [
     "sprints/SidebarV2SprintList.tsx": ["SidebarV2SprintList"],
     "sprints/SidebarV2SprintsSection.tsx": ["SidebarV2SprintsSection"],
     "sprints/SidebarV2SprintsGrid.tsx": ["SidebarV2SprintsGrid"],
-    "sidebarProfile/FolderTiles.tsx": ["FolderTiles"],
     "SidebarV2ListSection.tsx": ["SidebarV2ListSection"],
     "sprints/SprintGoal.tsx": ["SprintGoal"],
     "sprints/SprintThreadModel.tsx": ["SprintThreadModel"],
@@ -245,7 +244,6 @@ export const DESIGN_LINT_ALLOWLIST = [
     "SidebarChromeButton.tsx": {
       SidebarChromeGroup: "SidebarControls",
       SidebarChromeRadioItem: "SidebarControls",
-      SidebarChromeSubTrigger: "SidebarProfileMenuPopup",
     },
   }),
   ...b5Exempt("upstream wrapper", "an upstream control that draws the look, over fork state", {

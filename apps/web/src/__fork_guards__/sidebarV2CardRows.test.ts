@@ -597,7 +597,7 @@ describe("fork guard: sidebar-v2-card-rows", () => {
       "sidebarV2SectionLead(props.followsSection)",
     );
     // Read off the rendered sections, so spacing cannot drift from what paints.
-    expect(sidebarV2).toContain("const listFollowsSection = leadSection !== null;");
+    expect(sidebarV2).toContain("const listFollowsSection = projectsSection !== null;");
     expect(sidebarV2).toContain("followsSection={listFollowsSection}");
     // Status grouping only: project headers keep their own lead.
     expect(sidebarV2).toContain("sidebarV2SectionLead(listFollowsSection && statusGrouped)");

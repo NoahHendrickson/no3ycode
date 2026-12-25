@@ -8,6 +8,7 @@ import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell
 import {
   SPRINT_TILE_ASPECT,
   SPRINT_TILE_FILE,
+  type SprintTileDrawn,
   sprintTileMarkShare,
   SPRINT_TILE_NO_FILE,
   sprintTileLook,
@@ -23,25 +24,39 @@ import { AppText as Text } from "../src/components/ui/AppText";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { projectEnvironment } from "../src/state/projects";
 
+export type TiledSprint = Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
+
+export function no3ySprintTileFileAtom(sprint: TiledSprint) {
+  return sprint.worktreePath === null
+    ? SPRINT_TILE_NO_FILE
+    : projectEnvironment.readFile({
+        environmentId: sprint.environmentId,
+        input: { cwd: sprint.worktreePath, relativePath: SPRINT_TILE_FILE, allowMissing: true },
+      });
+}
+
 export const No3ySprintTile = memo(function No3ySprintTile(props: {
-  readonly sprint: Pick<EnvironmentThreadShell, "environmentId" | "title" | "worktreePath">;
+  readonly sprint: TiledSprint;
   /** Height; the width follows SPRINT_TILE_ASPECT. */
   readonly size: number;
 }) {
   const { sprint, size } = props;
-  const { themeAppearance } = useAppearancePreferences();
-  const result = useAtomValue(
-    sprint.worktreePath === null
-      ? SPRINT_TILE_NO_FILE
-      : projectEnvironment.readFile({
-          environmentId: sprint.environmentId,
-          input: { cwd: sprint.worktreePath, relativePath: SPRINT_TILE_FILE, allowMissing: true },
-        }),
-  );
+  const result = useAtomValue(no3ySprintTileFileAtom(sprint));
   const tile = sprintTileToDraw(
     AsyncResult.getOrElse(result, () => null),
     sprint.title,
   );
+  return <No3ySprintTileMark tile={tile} monogram={projectMonogram(sprint.title)} size={size} />;
+});
+
+/** The tile as drawn: a favicon's mark, or the monogram on its colour. */
+export function No3ySprintTileMark(props: {
+  readonly tile: SprintTileDrawn;
+  readonly monogram: string;
+  readonly size: number;
+}) {
+  const { tile, size } = props;
+  const { themeAppearance } = useAppearancePreferences();
   const look = sprintTileLook(tile, themeAppearance === "dark" ? "dark" : "light", size);
   return (
     <View
@@ -66,7 +81,7 @@ export const No3ySprintTile = memo(function No3ySprintTile(props: {
             includeFontPadding: false,
           }}
         >
-          {projectMonogram(sprint.title)}
+          {props.monogram}
         </Text>
       ) : (
         <Image
@@ -80,4 +95,4 @@ export const No3ySprintTile = memo(function No3ySprintTile(props: {
       )}
     </View>
   );
-});
+}
