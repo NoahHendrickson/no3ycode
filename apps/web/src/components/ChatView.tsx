@@ -196,7 +196,6 @@ import {
   useSideChatCitationReveal,
 } from "../lib/assistantCitationNavigation";
 import type { AssistantCitationSourceAnchor } from "~/lib/assistantTextSelection";
-import { useStore } from "zustand";
 import { shallow } from "zustand/vanilla/shallow";
 import { useShallow } from "zustand/react/shallow";
 import {
@@ -239,11 +238,7 @@ import {
 import { isPreviewSupportedInRuntime } from "../previewStateStore";
 import { ThreadPreviewMiniPlayerHost } from "./preview/ThreadPreviewMiniPlayerHost";
 import { useThreadPreviewCanvasSource } from "./preview/threadPreviewMiniPlayerState";
-import {
-  createChatCanvasStore,
-  resolveChatCanvasModel,
-  selectCanvasMeasurements,
-} from "./chat/canvasStore";
+import { createChatCanvasStore } from "./chat/canvasStore";
 import { usePreviewSession } from "./preview/usePreviewSession";
 
 import {
@@ -530,6 +525,12 @@ import { useDesignPanelRoom } from "~/custom/designMode/designPanelRoom";
 /* fork:begin fork-stage-columns — see .fork/customizations.yaml#fork-stage-columns */
 import { StageHeaderControls } from "~/custom/stageColumns/StageHeaderControls";
 import { StagePanelCloseButton } from "~/custom/stageColumns/StagePanelCloseButton";
+/* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+import {
+  ThreadDetailsDock,
+  useThreadDetailsFitStage,
+} from "~/custom/stageColumns/ThreadDetailsDock";
+/* fork:end fork-details-side-panel */
 /* fork:end fork-stage-columns */
 /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
 import { renderComposerContextStripFallback } from "~/custom/composerContextStrip";
@@ -2614,19 +2615,20 @@ export default function ChatView(props: ChatViewProps) {
   const threadPanelInlineOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, detailsCardThread, "inline"),
   );
-  // Selects only the mode, so canvas resizes rerender the chat view only when the
-  // card switches presentation.
-  const threadPanelPresentation = useStore(
-    chatCanvasStore,
-    (state) =>
-      resolveChatCanvasModel({
-        measurements: selectCanvasMeasurements(state, rightPanelOpen),
-        detailsCardMeasurement: state.detailsCardMeasurement,
-        threadRef: detailsCardThread,
-        preview: canvasPreview,
-        detailsCardInlineOpen: threadPanelInlineOpen,
-      }).detailsCardMode,
-  );
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel
+     Upstream docks a card on the chat canvas and asks the canvas whether it fits. The fork's
+     details are a stage column, so the stage row decides. */
+  const [forkDetailsDockBody, setForkDetailsDockBody] = useState<HTMLElement | null>(null);
+  // Follows sprintSplit, which is built further down from the actions this mode feeds.
+  const [forkProjectChat, setForkProjectChat] = useState<"inline" | "hidden" | null>(null);
+  const forkDetailsFit = useThreadDetailsFitStage(workspaceLayoutElement, {
+    projectChat: forkProjectChat === "inline",
+    threadsPanel: forkBotThreadsInline && forkProjectChat === null,
+    rightPanel: inlineRightPanelOwnsTitleBar,
+  });
+  const threadPanelPresentation =
+    forkDetailsFit && !rightPanelMaximized && !splitPane.floating ? "inline" : "popover";
+  /* fork:end fork-details-side-panel */
   const threadPanelOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(
       state.threadPanelVisibilityByThreadKey,
@@ -4562,6 +4564,10 @@ export default function ChatView(props: ChatViewProps) {
   );
   const hideSprintPanel = sprintSplit !== null;
   /* fork:end fork-sprint-thread-split */
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+  const projectChatNow = sprintSplit && (sprintSplit.inline ? "inline" : "hidden");
+  if (projectChatNow !== forkProjectChat) setForkProjectChat(projectChatNow);
+  /* fork:end fork-details-side-panel */
   /* fork:begin fork-chat-file-drop — see .fork/customizations.yaml#fork-chat-file-drop */
   // Upstream's column handlers below own attaching; this window-level guard
   // only swallows file drops they (or any nested target) did not claim, so a
@@ -4638,6 +4644,10 @@ export default function ChatView(props: ChatViewProps) {
      the details card wait until a project is picked. */
   const forkProjectlessDraft = isLocalDraftThread && activeProject === null;
   /* fork:end fork-new-agent-draft */
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+  const forkDetailsDocked = threadPanelPresentation === "inline";
+  const forkDetailsDockOpen = forkDetailsDocked && threadPanelInlineOpen && !forkProjectlessDraft;
+  /* fork:end fork-details-side-panel */
   const panelToggleControlProps = {
     terminalAvailable: activeProject !== null,
     terminalOpen: terminalUiState.terminalOpen,
@@ -4910,6 +4920,9 @@ export default function ChatView(props: ChatViewProps) {
                     "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
                     reserveTitleBarControlInset &&
                       !inlineRightPanelOwnsTitleBar &&
+                      /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+                      !forkDetailsDockOpen &&
+                      /* fork:end fork-details-side-panel */
                       /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads
                          The Threads panel's header keeps clear of the native controls instead. */
                       /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
@@ -5002,7 +5015,10 @@ export default function ChatView(props: ChatViewProps) {
             }}
             store={chatCanvasStore}
             rightPanelOpen={rightPanelOpen}
-            threadRef={detailsCardThread}
+            /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel
+               No details card sits on the canvas, so nothing keeps clear of one. */
+            threadRef={null}
+            /* fork:end fork-details-side-panel */
             preview={canvasPreview}
             detailsCardTopInset={isThreadFindActive ? THREAD_FIND_BAR_RESERVED_HEIGHT : 0}
             composerOverlayElement={isDraftHeroState ? null : composerOverlayElement}
@@ -5631,6 +5647,10 @@ export default function ChatView(props: ChatViewProps) {
                         : threadPanelPopoverAnchorRef
                       /* fork:end fork-stage-columns */
                     }
+                    /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+                    forkDocked={forkDetailsDocked}
+                    forkDockBody={forkDetailsDockBody}
+                    /* fork:end fork-details-side-panel */
                     handle={threadPanelPopoverHandle}
                     forceNewWorktree={multipleModelSelections !== null}
                     environmentId={detailsEnvironmentId}
@@ -5761,7 +5781,12 @@ export default function ChatView(props: ChatViewProps) {
           workspaceLayoutElement={workspaceLayoutElement}
           sheet={prefersPlanSidebarSheet}
           open={forkBotThreadsShown}
-          rightPanelInline={inlineRightPanelOwnsTitleBar}
+          rightPanelInline={
+            inlineRightPanelOwnsTitleBar ||
+            /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+            forkDetailsDockOpen
+            /* fork:end fork-details-side-panel */
+          }
           animationsActive={panelAnimationsActive && !rightPanelMaximized}
           animationDurationMs={panelAnimationDurationMs}
           parentPanel={sideChatParentPanel}
@@ -5769,6 +5794,23 @@ export default function ChatView(props: ChatViewProps) {
       ) : /* fork:end fork-sprints */
       null}
       {/* fork:end fork-bot-work-threads */}
+      {/* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */}
+      {detailsCardThread && activeThreadKey ? (
+        <ThreadDetailsDock
+          row={workspaceLayoutElement}
+          threadKey={activeThreadKey}
+          open={forkDetailsDockOpen}
+          rightmost={
+            reserveTitleBarControlInset &&
+            !inlineRightPanelOwnsTitleBar &&
+            !splitLead &&
+            (!splitPane.split || !splitPane.leading)
+          }
+          bodyRef={setForkDetailsDockBody}
+          onClose={toggleThreadPanelStable}
+        />
+      ) : null}
+      {/* fork:end fork-details-side-panel */}
       {rightPanelPresent && activeThreadRef && !embedded ? (
         <ChatRightPanel
           ref={rightPanelTabsRef}

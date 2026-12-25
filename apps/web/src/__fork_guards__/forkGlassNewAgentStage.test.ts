@@ -141,13 +141,10 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
       // No filter on the frost: under the desktop glass a backdrop-filter on
       // the vessel blurs the picture in the renderer's composite and not on
       // screen (the vibrancy entry's standing rule, re-confirmed 2026-10-08 at
-      // blur(40px)). The panel toggles and the docked thread details card are
-      // the exceptions: they wear the details menu's material, blur included,
+      // blur(40px)). The panel toggles are the exception: they wear the
+      // details menu's material, blur included,
       // and a native window capture (2026-10-10) showed that blur on screen.
-      if (
-        !rule.selector.includes("[data-fork-panel-toggle]") &&
-        !rule.selector.includes("[data-thread-details-card]")
-      ) {
+      if (!rule.selector.includes("[data-fork-panel-toggle]")) {
         expect(rule.body, `filter in ${rule.selector}`).not.toMatch(/backdrop-filter/u);
       }
       // Never transparent: under the desktop glass that is a hole to the

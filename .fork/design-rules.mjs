@@ -92,6 +92,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     ],
     "sprints/SprintPanel.tsx": ["SprintPanel"],
     "sprints/ProjectChatPanel.tsx": ["ProjectChatPanel"],
+    "stageColumns/ThreadDetailsDock.tsx": ["ThreadDetailsDock"],
     "sprints/SprintConversionDialog.tsx": ["SprintConversionDialog"],
     "sprints/NewSprintDialog.tsx": ["NewSprintDialog"],
     "designMode/panel/ForkDesignPanel.tsx": ["ForkDesignPanel"],

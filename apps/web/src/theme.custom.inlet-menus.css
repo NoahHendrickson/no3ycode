@@ -111,14 +111,14 @@
   }
 }
 
-/* The thread details card's subagent rows open theirs to the left the same
+/* The thread details' subagent rows open theirs to the left the same
    way (custom/SubagentRowHoverCardPopup). The row is a panel control whose
    hover fill is a !important utility, so its open fill joins the utilities
    layer to outrank it; the card lift steps aside for it (theme.custom.css). */
 
 @layer utilities {
   :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
-    [data-thread-details-card]
+    [data-thread-details-panel]
     [data-fork-row-hover-trigger][data-popup-open] {
     background-color: var(--fork-inlet-row-card) !important;
     border-top-left-radius: 0;
@@ -258,31 +258,11 @@
   }
 }
 
-/* The thread details card hangs from its toggle the same way, but it is
-   placed against the header, not the button: the inline card 12px below the
-   header (threadDetailsCardLayout.ts), the popover flush with it. So the
-   toggle draws the join: it takes the card's fill and goes square at its
-   foot, and its ::after carries the fill down to the card's top with a
-   concave corner either side. Not while the find bar pushes the card down. */
+/* The thread details popover hangs from its toggle the same way, but it is
+   placed against the header, not the button. So the toggle draws the join:
+   it takes the card's fill and goes square at its foot, and its ::after
+   carries the fill down to the card's top with a concave corner either side. Not while the find bar pushes the card down. */
 
-:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
-  [data-chat-column-maximized-away][data-fork-has-docked-details]:not([data-fork-has-find-bar])
-  [data-fork-panel-toggle]
-  > [data-pressed]:not([aria-expanded]) {
-  --fork-inlet-details-drop: 12px;
-}
-
-:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
-  [data-chat-column-maximized-away]:not([data-fork-has-find-bar])
-  [data-fork-panel-toggle]
-  > [aria-expanded="true"] {
-  --fork-inlet-details-drop: 0px;
-}
-
-:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
-  [data-chat-column-maximized-away][data-fork-has-docked-details]:not([data-fork-has-find-bar])
-  [data-fork-panel-toggle]
-  > [data-pressed]:not([aria-expanded]),
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
   [data-chat-column-maximized-away]:not([data-fork-has-find-bar])
   [data-fork-panel-toggle]
@@ -298,7 +278,7 @@
   }
 
   /* Height: the button sits centred in the header row, so half the row less
-     half the button (100% here is the button's height), plus the card's drop. */
+     half the button (100% here is the button's height). */
   &::after {
     content: "";
     position: absolute;
@@ -306,7 +286,7 @@
     top: 100%;
     left: calc(-1 * var(--fork-inlet-fillet));
     right: calc(-1 * var(--fork-inlet-fillet));
-    height: calc((var(--workspace-topbar-height) - 100%) / 2 + var(--fork-inlet-details-drop, 0px));
+    height: calc((var(--workspace-topbar-height) - 100%) / 2);
     background:
       radial-gradient(
           circle at 0 0,
@@ -614,9 +594,9 @@
 
 /* The thread details card rides up to just under its toggle, so the join is
    a short neck rather than the header's lower half: the card's top 4px below
-   the button. The popover sits 8px below the header and the inline card
-   12px, and the button's foot is half the row less half the button above
-   the header's, so each lifts by that sum less the 4px. Not while the find
+   the button. The popover sits 8px below the header, and the button's foot
+   is half the row less half the button above the header's, so it lifts by
+   that sum less the 4px. Not while the find
    bar pushes the card down, as the join itself. */
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color] {
@@ -638,20 +618,9 @@
   translate: 0 calc(-1 * (var(--fork-inlet-details-rise) + 8px));
 }
 
-:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
-  [data-chat-column-maximized-away]:not([data-fork-has-find-bar])
-  [data-thread-details-panel="inline"]
-  > [data-thread-details-card] {
-  translate: 0 calc(-1 * (var(--fork-inlet-details-rise) + 12px));
-}
+/* The same selector as the join's own rule above, so the neck's height
+   overrides it at equal specificity. */
 
-/* The same two-selector list as the join's own rule above, so the neck's
-   height overrides it at equal specificity. */
-
-:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
-  [data-chat-column-maximized-away][data-fork-has-docked-details]:not([data-fork-has-find-bar])
-  [data-fork-panel-toggle]
-  > [data-pressed]:not([aria-expanded]),
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
   [data-chat-column-maximized-away]:not([data-fork-has-find-bar])
   [data-fork-panel-toggle]
@@ -681,7 +650,6 @@
       ),
       [data-slot="popover-popup"][data-fork-tab-menu],
       [data-slot="popover-popup"]:has([data-thread-details-card]),
-      [data-thread-details-panel="inline"],
       [data-slot="select-popup"][data-fork-chip-menu],
       [data-slot="combobox-popup"][data-fork-chip-menu]
     ):is([data-open]):not([data-fork-morph="on"]) {
@@ -714,16 +682,14 @@
     opacity: 0;
   }
 
-  /* The details card is morphed too, as a popover or docked, so its toggle
+  /* The details popover is morphed too, so its toggle
      drops the stylesheet's own fill and join (kept under reduced motion, and
      for a card the morph gave up on, whose button custom/inletMenuMorph.ts
      stamps data-fork-morph-failed); the shape draws both, wherever the
      button sits along the card. */
   :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
     [data-fork-panel-toggle]
-    > :is([aria-expanded="true"], [data-fork-details-toggle][aria-pressed="true"]):not(
-      [data-fork-morph-failed]
-    ) {
+    > [aria-expanded="true"]:not([data-fork-morph-failed]) {
     background-color: transparent !important;
 
     &::after {

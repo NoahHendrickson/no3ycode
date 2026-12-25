@@ -271,12 +271,18 @@ function setup(input: {
   // fork:end fork-details-card-closed
   const anchor = document.createElement("div");
   document.body.append(anchor);
+  // fork:begin fork-details-side-panel — the inline details render into the stage column's body
+  const dockBody = document.createElement("div");
+  document.body.append(dockBody);
+  // fork:end fork-details-side-panel
   return {
+    dockBody,
     anchor: { current: anchor },
     handle: PopoverCreateHandle(),
     [Symbol.dispose]: () => {
       if (input.draftId) useComposerDraftStore.getState().clearDraftThread(input.draftId);
       anchor.remove();
+      dockBody.remove();
     },
   };
 }
@@ -330,6 +336,10 @@ function Panel({
         <ThreadDetailsPanel
           anchor={fixture.anchor}
           handle={fixture.handle}
+          /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+          forkDocked
+          forkDockBody={fixture.dockBody}
+          /* fork:end fork-details-side-panel */
           environmentId={threadRef.environmentId}
           threadId={threadRef.threadId}
           projectId={ProjectId.make("project")}

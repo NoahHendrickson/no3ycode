@@ -57,7 +57,9 @@ import { Menu, MenuPopup } from "../ui/menu";
 
 interface ThreadDetailsPanelProps extends Pick<
   ComponentProps<typeof ThreadDetailsCard>,
-  "anchor" | "handle"
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+  "anchor" | "handle" | "forkDocked" | "forkDockBody"
+  /* fork:end fork-details-side-panel */
 > {
   /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
   hiddenOrigin?: { origin: string; row: ReactNode } | undefined;
@@ -189,6 +191,10 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
       /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
       forkGlassPopup={props.forkGlassPopup ?? false}
       /* fork:end fork-popup-surface */
+      /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+      forkDocked={props.forkDocked}
+      forkDockBody={props.forkDockBody}
+      /* fork:end fork-details-side-panel */
       /* fork:begin fork-thread-origin-dismiss — see .fork/customizations.yaml#fork-thread-origin-dismiss */
       contentKey={`${order.join()}:${THREAD_DETAILS_ITEMS.filter((item) => visible[item.id])
         .map((item) => item.id)

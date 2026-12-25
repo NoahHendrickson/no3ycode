@@ -142,13 +142,10 @@ describe("chat canvas model", () => {
       }
     });
 
-    /* fork:begin fork-details-card-overlay — see .fork/customizations.yaml#fork-details-card-overlay
-       Upstream pins the chat beside the card here; the fork's card floats over a centred chat. */
-    it("keeps the chat centered while the panel slides past it", () => {
+    it("keeps the chat still while the panel slides past it", () => {
       const opening = transitioning(settled(1116), 576, 936);
-      expect(resolve(opening).chat).toEqual({ left: 100, width: 736, insetStart: 0, insetEnd: 0 });
+      expect(resolve(opening).chat).toEqual({ left: 56, width: 736, insetStart: 0, insetEnd: 88 });
     });
-    /* fork:end fork-details-card-overlay */
 
     it("carries on from the interrupted frame when a transition is replaced", () => {
       for (const [from, to, interruptedAt] of [

@@ -228,16 +228,6 @@ describe("fork guard: fork-popup-surface", () => {
     expect(detailsCard).toContain('data-thread-details-panel="popover"');
     expect(detailsCard).toContain("data-fork-popup={forkGlassPopup || undefined}");
     expect(detailsPanel).toContain("forkGlassPopup={props.forkGlassPopup ?? false}");
-    // Docked inline the card lives inside #root, where no hole can open, so
-    // under Glass it is the vessel's wash over the stage: not a blur, which
-    // flattens the cleared stage to grey, and not the measured floor, which
-    // is sampled beside the sidebar and painted the wallpaper's colour.
-    const docked = cssRules(palettes).find((rule) =>
-      rule.selector.includes('[data-thread-details-panel="inline"]'),
-    );
-    expect(docked?.body).toContain("var(--fork-composer-vessel-bg)");
-    expect(docked?.body).not.toContain("--fork-popup-glass-floor");
-    expect(docked?.body).toMatch(/(?<!-webkit-)backdrop-filter:\s*none/u);
     expect(chatView).toContain("forkGlassPopup={!isDraftHeroState}");
     // The details arm weighs four attributes. Bare inside the :is() it would
     // lend that weight to every menu, and the stage sheet's frosted popups
