@@ -51,7 +51,7 @@ committing or pulling changes and opening a pull request for your branch. Pickin
 chooses its folder and adds the task to the composer, after anything you already wrote, for you
 to edit and send.
 
-The gear on the **Threads** row, or on a group's header when you hover it, opens the view options.
+The gear on the **Threads** row, or on a folder or group header when you hover it, opens the view options.
 They set how the list is grouped, the folder order (**Sort folders**), and which folders it shows —
 tick as many as you like; **All folders** clears the filter. Choose **Manual**
 with grouping on to arrange folders yourself: drag a folder header above or below another. Hover a folder's

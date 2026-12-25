@@ -47,6 +47,7 @@ import {
 import { sidebarV2CardStatusFor, type SidebarV2CardStatusKind } from "./sidebarV2CardStatus";
 import {
   buildActiveThreadSections,
+  isAnyKey,
   threadsVisibleInProjectSection,
   useSidebarV2CollapsedKeys,
   type SidebarV2ActiveSection,
@@ -129,8 +130,6 @@ export function useSidebarV2CollapsedStatusSections() {
     isStatusSectionKey,
   );
 }
-
-const isAnyKey = (key: string): key is string => key.length > 0;
 
 /** Status first: no status holds a colon, so any project key stays unambiguous after it. */
 export const projectStatusSectionKey = (projectKey: string, status: SidebarV2StatusBucket) =>

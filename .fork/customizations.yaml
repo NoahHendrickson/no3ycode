@@ -1434,7 +1434,8 @@
     (drawn as a still frame of the working mark) and both together
     (sidebar-v2-project-status-grouping). Grouping is one value
     (useSidebarV2Grouping), so two switches cannot both be on; it is still
-    stored as one device-local boolean per switch.
+    stored as the two device-local booleans the original switches shipped with,
+    both on being the combined tab.
 
     Sections paint Needs input, Completed, Working, Idle, in that order.
     Unsent drafts (sidebar-v2-draft-rows) sit in a Drafts section, the
@@ -1541,7 +1542,8 @@
     Group by control.
   tier: 4
   files:
-    # All shared with sidebar-v2-project-grouping and sidebar-v2-status-grouping.
+    # All shared with sidebar-v2-project-grouping and sidebar-v2-status-grouping, whose fences
+    # hold this entry's Sidebar.tsx lines too.
     - apps/web/src/custom/sidebarV2ProjectGrouping.ts
     - apps/web/src/custom/sidebarV2StatusGrouping.ts
     - apps/web/src/custom/SidebarV2ProjectGroupHeader.tsx

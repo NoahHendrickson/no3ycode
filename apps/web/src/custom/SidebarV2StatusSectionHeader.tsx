@@ -116,9 +116,10 @@ export function SidebarV2StatusSectionHeader(props: {
           data-fork-section-actions=""
           data-fork-menu-open={menuOpen ? "" : undefined}
           className={cn(
-            // 28px squares, inset 2px inside the header's 32px hover fill, corners concentric with it.
+            // 28px squares, inset 2px inside the header's 32px hover fill, corners concentric with it;
+            // 20px in a nested header's 24px.
             "flex shrink-0 items-center [&_button]:rounded-lg [&_button:hover]:bg-foreground/10",
-            nested ? "[&_button]:size-6" : "[&_button]:size-7",
+            nested ? "[&_button]:size-5" : "[&_button]:size-7",
             SIDEBAR_V2_TRAILING_OFFSET.headerPlus,
           )}
         >

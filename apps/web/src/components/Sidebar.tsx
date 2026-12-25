@@ -3297,15 +3297,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const snoozedSectionShown = statusGrouped && snoozedThreads.length > 0;
   const settledSectionShown = settledCount > 0;
   const pinnedCollapsed = pinnedSectionShown && collapsedStatusSections.has("pinned");
-  const keepCollapsedPinnedRow = useCallback(
+  const keepOpenRow = useCallback(
     (thread: EnvironmentThreadShell) =>
       keptRouteThreadKey !== null &&
       scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)) === keptRouteThreadKey,
     [keptRouteThreadKey],
   );
   const visiblePinnedThreads = useMemo(
-    () => (pinnedCollapsed ? pinnedThreads.filter(keepCollapsedPinnedRow) : pinnedThreads),
-    [keepCollapsedPinnedRow, pinnedCollapsed, pinnedThreads],
+    () => (pinnedCollapsed ? pinnedThreads.filter(keepOpenRow) : pinnedThreads),
+    [keepOpenRow, pinnedCollapsed, pinnedThreads],
   );
   /* fork:end sidebar-v2-status-grouping */
   const visibleActiveSections = useMemo(
@@ -3317,9 +3317,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? collapsedStatusSections.has(section.status)
             : /* fork:end sidebar-v2-status-grouping */
               section.header !== null && collapsedProjectKeys.has(section.header.projectKey);
-        const keepThread = (thread: EnvironmentThreadShell) =>
-          keptRouteThreadKey !== null &&
-          scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)) === keptRouteThreadKey;
         // A closed folder keeps the open thread's card alone, without its status header.
         const statusSections =
           section.kind === "project" && section.header && section.statusSections && !collapsed
@@ -3327,7 +3324,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 projectKey: section.header.projectKey,
                 statusSections: section.statusSections,
                 collapsedKeys: collapsedProjectStatusKeys,
-                keepThread,
+                keepThread: keepOpenRow,
               })
             : undefined;
         return {
@@ -3339,13 +3336,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           /* fork:end sidebar-section-mark-read */
           threads: statusSections
             ? statusSections.flatMap((status) => status.threads)
-            : threadsVisibleInProjectSection({ threads: section.threads, collapsed, keepThread }),
+            : threadsVisibleInProjectSection({
+                threads: section.threads,
+                collapsed,
+                keepThread: keepOpenRow,
+              }),
         };
       }),
     [
       activeSections,
       collapsedProjectKeys,
-      keptRouteThreadKey,
+      keepOpenRow,
       /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
       collapsedProjectStatusKeys,
       collapsedStatusSections,
@@ -6141,7 +6142,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     // prominence across projects.
                     /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
                     const renderedPinnedThreads = pinnedCollapsed
-                      ? orderedPinnedThreads.filter(keepCollapsedPinnedRow)
+                      ? orderedPinnedThreads.filter(keepOpenRow)
                       : orderedPinnedThreads;
                     const renderStatusSection = (
                       section: Omit<NonNullable<typeof draftsSection>, "statusSections">,
@@ -6381,6 +6382,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     <SidebarV2MarkReadMenuItem
                                       threads={section.allThreads}
                                       now={snoozeNow}
+                                      holds={statusGrouped ? completedHolds : undefined}
                                     />
                                   }
                                   /* fork:end sidebar-section-mark-read */
