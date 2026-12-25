@@ -78,13 +78,14 @@ export function SidebarV2SectionMarkRead(props: {
 export function SidebarV2MarkReadMenuItem(props: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly now: string;
+  readonly holds?: SidebarV2CompletedHoldTracker | undefined;
 }) {
   const gt = useGT();
   const localVisits = useUiStateStore((state) => state.threadLastVisitedAtById);
   const markRead = useMarkThreadsRead();
   const unread = unreadThreads(props.threads, localVisits, props.now);
   return (
-    <MenuItem disabled={unread.length === 0} onClick={() => markRead(unread)}>
+    <MenuItem disabled={unread.length === 0} onClick={() => markRead(unread, props.holds)}>
       <MailOpenIcon />
       {gt({ context: "sidebar section button" })`Mark all as read`}
     </MenuItem>

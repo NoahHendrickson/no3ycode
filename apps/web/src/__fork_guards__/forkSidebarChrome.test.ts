@@ -175,7 +175,8 @@ describe("fork guard: fork-sidebar-chrome", () => {
     expect(rows).toContain("function ChromeLabeledAction");
     expect(rows).toContain('data-testid="command-palette-trigger"');
     expect(rows).toContain('testId="sidebar-v2-new-thread"');
-    expect(rows).toContain('data-testid="sidebar-v2-add-project"');
+    // Adding a project lives in the command palette and the empty state, not the row.
+    expect(rows).not.toContain('data-testid="sidebar-v2-add-project"');
     expect(rows).toContain('testId="sidebar-v2-new-sprint"');
     expect(rows).not.toContain('testId="sidebar-v2-usage"');
     expect(rows).toContain('testId="sidebar-v2-pull-requests"');
@@ -354,17 +355,21 @@ describe("fork guard: fork-sidebar-chrome", () => {
     );
   });
 
-  it("keeps Threads as a static label with sort and an active-aware filter", () => {
-    // Figma 368:21211: the label, then two 32px icon buttons on the list edge
-    // — sort (ArrowsDownUp) over the client's sidebarProjectSortOrder, and the
-    // menu button (a gear) that owns the scope / grouping / density menu.
+  it("keeps Threads as a static label with one active-aware view menu", () => {
+    // The label, then one 32px gear on the list edge that owns the sort /
+    // scope / grouping / density menu. Sort is a submenu over the client's
+    // sidebarProjectSortOrder rather than its own button.
     const rows = readSibling("../custom/SidebarV2ChromeRows.tsx");
     // Named for what the list shows; it was "Projects" until the filter menu
     // grew grouping and density options that are about threads, not projects.
     expect(rows).toMatch(/>\s*Threads\s*</u);
     expect(rows).toContain("<SettingsIcon");
-    expect(rows).toContain("ArrowUpDownIcon");
-    expect(rows).toContain('data-testid="sidebar-v2-project-sort"');
+    expect(rows).not.toContain("ArrowUpDownIcon");
+    expect(rows).toMatch(/<SidebarChromeSubTrigger data-testid="sidebar-v2-project-sort">/u);
+    // The view menu and its Sort submenu are solid, not glass (owner).
+    expect(rows.match(/data-fork-solid-popup=""/gu)).toHaveLength(2);
+    // It opens beside the sidebar, not over the list (owner).
+    expect(rows).toContain('side={hangsFromGear ? "bottom" : "right"}');
     expect(rows).toContain("props.onProjectSortOrderChange(value as SidebarProjectSortOrder)");
     for (const order of ["updated_at", "created_at", "manual"]) {
       expect(rows).toContain(`${order}:`);
@@ -374,7 +379,7 @@ describe("fork guard: fork-sidebar-chrome", () => {
     const sidebarV2 = readSibling("../components/Sidebar.tsx");
     expect(sidebarV2).toContain("snapshotVisibleProjectOrderAsManual(projectGroups)");
     expect(sidebarV2).toContain("updateClientSettings({ sidebarProjectSortOrder: sortOrder })");
-    expect(rows).toContain("FolderPlusIcon");
+    expect(rows).not.toContain("FolderPlusIcon");
     // Scope on-state: glyph lifts and aria/tooltip name the active project.
     // Glyph only: data-active paints SidebarMenuButton's selected fill, which
     // reads as a hover stuck on.

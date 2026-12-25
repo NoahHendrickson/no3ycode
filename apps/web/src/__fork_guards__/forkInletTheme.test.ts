@@ -415,11 +415,13 @@ describe("fork guard: fork-inlet-theme", () => {
     for (const suffix of ['[data-align="end"]::after', '[data-side="left"]::after']) {
       expect(hoverCardAfter(suffix), suffix).not.toMatch(/gradient|scale/u);
     }
-    // The Threads header's icon menus, and the Sprints gear, hang from their
-    // buttons the same way.
+    // The Threads header's view menu (its Sort submenu takes the same surface),
+    // and the Sprints gear, hang from their buttons the same way.
     const chrome = readSibling("../custom/SidebarV2ChromeRows.tsx");
-    expect(chrome.match(/data-fork-tab-trigger=""/gu)).toHaveLength(3);
+    expect(chrome.match(/data-fork-tab-trigger=""/gu)).toHaveLength(2);
     expect(chrome.match(/data-fork-tab-menu="sidebar"/gu)).toHaveLength(2);
+    // Other themes open the view menu beside the sidebar instead.
+    expect(chrome).toContain("const hangsFromGear = useIsInletActive() || isMobile;");
     // The card gear names its surface: the sidebar's, or a bot Threads panel's.
     expect(chrome).toContain('data-fork-tab-menu={props.tabMenu ?? "sidebar"}');
     // So do the collapsed sidebar tab strip's status and More menus, one start-aligned, and
