@@ -111,7 +111,9 @@ export const ComposerShell = memo(function ComposerShell({
           the vessel's 8px corners would peek out as background wedges (and a
           live readout row would slab onto the pill). */}
           <div
-            {...(collapsedMobile ? {} : { "data-fork-composer-vessel": "true" })}
+            {...(collapsedMobile
+              ? {}
+              : { "data-fork-composer-vessel": "true", "data-fork-glass-host": "" })}
             className="flex min-w-0 flex-col"
           >
             {children}

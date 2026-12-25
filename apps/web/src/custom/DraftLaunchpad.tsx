@@ -217,6 +217,7 @@ export function DraftLaunchpad(
     <LaunchpadRoot>
       <div
         data-fork-draft-launchpad-card=""
+        data-fork-glass-host=""
         // Rounds with the composer above it, not the 8px cards beside a thread (--fork-card-radius).
         className="flex min-w-0 flex-col overflow-hidden rounded-(--fork-composer-radius) border border-border bg-card"
       >
