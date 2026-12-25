@@ -77,6 +77,12 @@ export function useSidebarRowHoverCard(
     },
     onFocus: (event) => {
       if (event.target !== event.currentTarget) return;
+      // A closing rename field hands focus to its row; the card would open over the conversation.
+      if (
+        event.relatedTarget instanceof HTMLInputElement &&
+        event.currentTarget.contains(event.relatedTarget)
+      )
+        return;
       shared.onFocus(event);
     },
   };

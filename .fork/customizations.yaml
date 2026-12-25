@@ -8254,15 +8254,18 @@
     with focus, and workspaceFocus.ts then recovers to the nearest control,
     which is the row's Pin button or PR badge, so a second Enter pinned the
     thread or opened its PR. A rename committed by clicking elsewhere leaves
-    focus where the click put it.
+    focus where the click put it. The row's hover card stays closed on that
+    return, since it would open over the conversation.
   tier: 4
-  files: []
+  files:
+    - apps/web/src/custom/SidebarRowHoverCard.tsx
   shadows: []
   watch:
     # Fenced: the row's rename keydown handler.
     - apps/web/src/components/Sidebar.tsx
   verify:
     - apps/web/src/__fork_guards__/sidebarV2CardRows.test.ts
+    - apps/web/src/custom/SidebarRowHoverCard.browser.test.tsx
 
 - id: fork-sidebar-update-label
   intent: >
