@@ -393,8 +393,7 @@ import {
 /* fork:end fork-chat-mode */
 /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
 import { folderProjects } from "~/custom/folderIcons/folderProjects";
-import { folderHeaderTile, FolderTiles } from "~/custom/sidebarProfile/FolderTiles";
-import { hasFolderTiles } from "~/custom/sidebarProfile/folderTiles.logic";
+import { folderHeaderTile } from "~/custom/sidebarProfile/folderHeaderTile";
 /* fork:end fork-sidebar-profiles */
 /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
 import { useSidebarV2CollapsedListSections } from "~/custom/SidebarV2ListSection";
@@ -5743,15 +5742,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   /* fork:end fork-sprints-grid */
   /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
-  const leadSectionShown =
-    modePolicy.leadSection === "folders"
-      ? hasFolderTiles(scopeGroups)
-      : modePolicy.leadSection === "projects" && sprintThreads.length > 0;
-  // A folder outside the scope would start a draft the list leaves out.
-  const startInFolder = (projectKey: string) => {
-    if (!projectScopeKeys.has(projectKey)) setProjectScopeKeys(EMPTY_PROJECT_SCOPE);
-    handleNewThreadInProject(projectKey);
-  };
+  const projectsSectionShown = modePolicy.projectsSection && sprintThreads.length > 0;
   /* fork:end fork-sidebar-profiles */
   /* fork:end fork-sprints */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
@@ -5773,11 +5764,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ?? null,
     });
   /* fork:end fork-sprint-thread-list */
-  const leadSection = !leadSectionShown ? null : modePolicy.leadSection === "folders" ? (
-    /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
-    <FolderTiles groups={scopeGroups} threads={threads} onStart={startInFolder} />
-  ) : (
-    /* fork:end fork-sidebar-profiles */
+  const projectsSection = !projectsSectionShown ? null : (
     <SidebarV2SprintsSection
       view={sprintView}
       grid={sprintsGrid}
@@ -5871,7 +5858,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       {/* fork:end fork-sprints-grid */}
     </SidebarV2SprintsSection>
   );
-  const listFollowsSection = leadSection !== null;
+  const listFollowsSection = projectsSection !== null;
   /* fork:end fork-sprints */
   return (
     <SidebarFolderDrop>
@@ -5906,12 +5893,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
               newSprintDefaultProject={sprintDefaultProject(threads, routeThreadRef)}
               /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
-              newSprintShown={modePolicy.leadSection === "projects"}
+              newSprintShown={modePolicy.projectsSection}
               /* fork:end fork-sidebar-profiles */
               /* fork:end fork-sprints */
             />
             {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
-            {leadSection}
+            {projectsSection}
             {/* fork:end fork-sprints */}
             {!hasGroupingHeaders ? (
               <SidebarV2ProjectScopeRow

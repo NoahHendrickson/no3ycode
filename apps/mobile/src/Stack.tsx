@@ -185,7 +185,11 @@ import { workspaceDetailRouter } from "./features/layout/workspace/workspace-det
 import { useAtomValue } from "@effect/atom-react";
 import { No3yBottomNavHost, No3yDockPage } from "../fork/No3yBottomNav";
 import { No3yChatLinkScreen } from "../fork/No3yHomeTabRedirect";
-import { no3yHomeTabsAtom, resolveNo3yHomeDraftFlow } from "../fork/no3yHomeTabs";
+import {
+  no3yHoldsSettingsFilter,
+  no3yHomeTabsAtom,
+  resolveNo3yHomeDraftFlow,
+} from "../fork/no3yHomeTabs";
 import { NO3Y_MODEL_SHEET } from "../fork/No3yModelPicker";
 import { no3ySheetOptions } from "../fork/no3ySheet";
 import { No3yUsageSheet } from "../fork/No3yUsageSheet";
@@ -586,7 +590,7 @@ function RootStackLayout(props: {
     props.state.routes.findLast((route) => route.name === "Thread") === draftRoute;
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
   // With no draft route on the stack, New agent's or Chat's draft is served while its Home tab
-  // shows; the Settings scope stays for Automations, a Home tab on the no3y layout.
+  // shows.
   const no3yHomeTabs = useAtomValue(no3yHomeTabsAtom);
   const no3yHomeDraft = resolveNo3yHomeDraftFlow(props.state.routes, no3yHomeTabs);
   const flowKey =
@@ -610,12 +614,9 @@ function RootStackLayout(props: {
       <HardwareKeyboardCommandProvider pathname={pathname}>
         <ShowcaseReadyMarker />
         <SettingsEnvironmentFilterProvider
-          open={
-            settingsOpen ||
-            /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-            no3yHomeTabs.enabled
-            /* fork:end no3y-mobile-redesign */
-          }
+          /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+          open={settingsOpen || no3yHoldsSettingsFilter(props.state.routes, no3yHomeTabs)}
+          /* fork:end no3y-mobile-redesign */
         >
           <WorkspaceConnectionStatusProvider>
             <AndroidWorkspaceTabsProvider state={props.state}>

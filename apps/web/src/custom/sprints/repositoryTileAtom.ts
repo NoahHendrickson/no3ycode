@@ -1,5 +1,5 @@
 /** A folder's favicon as a tile, live, for the sidebar's
-    folder tiles (`fork-sidebar-profiles`), so each artwork is looked up and drawn once. */
+    folder headers (`fork-sidebar-profiles`), so each artwork is looked up and drawn once. */
 import type { SprintTileChoices } from "@t3tools/client-runtime/fork-sprint-tile";
 import type { ProjectFaviconTarget } from "@t3tools/client-runtime/project-favicon-cache";
 import { resolveAssetUrl } from "@t3tools/client-runtime/state/assets";

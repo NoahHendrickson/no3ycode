@@ -124,16 +124,13 @@ If a turn fails because its workspace folder is missing, T3 pauses sending and s
 ### Show threads only
 
 On web and desktop, the icon left of **Settings** at the bottom of the sidebar opens a menu with
-two views. **Projects and threads** is the default. **Threads only** lists just your threads and puts
-a tile for each folder at the top; click a tile to start an agent in that folder.
-Each tile shows the icon you chose for the folder, or its project's tile if you customised that, in
-**Settings → Folders**. Pinned folders come first, then
-the ones you used last, and the three dots show the rest. **Tile size** and **Tile rows** in the same menu set how big the tiles are
-and how many rows show at first.
+two views. **Projects and threads** is the default. **Threads only** lists just your threads.
 
 Projects and their threads are hidden in this view, including ones waiting for your answer. Nothing
-is archived or stopped: switch back to see them. Each device remembers its own view and tile
-settings.
+is archived or stopped: switch back to see them. Each device remembers its own view.
+
+On iPhone, the **Threads** and **Projects** tabs at the bottom are these two halves: Threads has your
+threads, and Projects has your projects.
 
 <!-- fork:end fork-sidebar-profiles -->
 
@@ -290,9 +287,8 @@ tile to see its name; on a touchscreen, use the list view to see names. Each dev
 
 <!-- fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid -->
 
-On iPhone, touch and hold the **Projects** label on Home and choose **Show as grid**. Tiles there
-keep their full colour, unlike on web and desktop. Searching
-lists projects by name again until you clear the search.
+On iPhone, projects have their own **Projects** tab: tap the grid button at the top to switch
+between rows and tiles. Tiles there keep their full colour, unlike on web and desktop.
 
 <!-- fork:end no3y-projects-grid -->
 

@@ -167,7 +167,7 @@ describe("buildNo3yStatusGroupedList", () => {
     ]);
   });
 
-  it("enforces fork roster visibility: hides automation runs, live bot work, and subagents unless pinned", () => {
+  it("enforces fork roster visibility: hides subagents and all live project work, and automation runs unless pinned", () => {
     const regular = makeThread("regular");
     const automationHidden = withSourcePatch(makeThread("auto-run"), {
       scheduledTaskId: ScheduledTaskId.make("task-1"),
@@ -226,7 +226,6 @@ describe("buildNo3yStatusGroupedList", () => {
       now: NOW,
       openThreadKey: null,
       holds: createSidebarV2CompletedHoldTracker(),
-      excludeChatThreads: true,
     });
 
     const listedIds = result.items
@@ -235,7 +234,8 @@ describe("buildNo3yStatusGroupedList", () => {
 
     expect(listedIds).toContain("regular");
     expect(listedIds).toContain("auto-pinned");
-    expect(listedIds).toContain("bot-work-pinned");
+    // The Projects tab's work, so even a pin does not list it here.
+    expect(listedIds).not.toContain("bot-work-pinned");
     expect(listedIds).toContain("bot-work-orphan");
     expect(listedIds).not.toContain("auto-run");
     expect(listedIds).not.toContain("bot-1");
@@ -389,7 +389,7 @@ describe("buildNo3yStatusGroupedList", () => {
 });
 
 describe("selectNo3yNavPeekItems", () => {
-  it("lists up to five threads per dock item: Threads by needs-you, working, completed, then recent; automation runs; chats", () => {
+  it("lists up to five threads per dock item: Threads by needs-you, working, completed, then recent; projects by what they need; chats", () => {
     const sentChatKeys = new Set([`${ENV_ID}:chat-2`]);
     // Peeks order by the latest message the user wrote, as the roster does.
     const running = (runId: string) => ({
@@ -444,7 +444,19 @@ describe("selectNo3yNavPeekItems", () => {
       latestUserAuthoredMessageAt: "2026-11-22T11:50:00.000Z",
     });
 
+    const sprint = (id: string) => withSourcePatch(makeThread(id), { tags: ["bot", "sprint"] });
+    const quietProject = sprint("project-quiet");
+    const askingProject = sprint("project-asking");
+    // Pinned, and still only its project's, never a Threads entry.
+    const projectWork = withSourcePatch(
+      makeThread("project-work", { hasPendingApprovals: true, pinnedAt: NOW }),
+      { tags: ["bot-work:project-asking"] },
+    );
+
     const threads = [
+      quietProject,
+      askingProject,
+      projectWork,
       idleOlder,
       idleNewer,
       inputThread,
@@ -462,7 +474,7 @@ describe("selectNo3yNavPeekItems", () => {
       );
 
     expect(ids("threads")).toEqual(["i1", "w1", "idle-new", "idle-mid", "idle-old"]);
-    expect(ids("automations")).toEqual(["auto-w"]);
+    expect(ids("projects")).toEqual(["project-asking", "project-quiet"]);
     expect(ids("chat")).toEqual(["chat-2", "chat-1"]);
     expect(ids("newAgent")).toEqual([]);
     expect(ids("settings")).toEqual([]);
@@ -475,9 +487,16 @@ describe("bottom nav route resolution", () => {
     expect(
       resolveActiveNo3yNavItem(
         [{ name: "Home" }, { name: "Thread" }, { name: "No3yProjectThreads" }],
-        "automations",
+        "chat",
       ),
-    ).toBe("threads");
+    ).toBe("projects");
+    expect(
+      resolveActiveNo3yNavItem([
+        { name: "Home" },
+        { name: "No3yProjectThreads" },
+        { name: "Thread", params: { threadId: "t1" } },
+      ]),
+    ).toBe("projects");
     expect(
       resolveActiveNo3yNavItem([{ name: "Home" }, { name: "Thread", params: { threadId: "t1" } }]),
     ).toBe("threads");
@@ -493,7 +512,15 @@ describe("bottom nav route resolution", () => {
         { name: "Settings" },
         { name: "SettingsScheduledTasks" },
       ]),
-    ).toBe("automations");
+    ).toBe("settings");
+    expect(
+      resolveActiveNo3yNavItem([
+        { name: "Home" },
+        { name: "Settings" },
+        { name: "SettingsScheduledTasks" },
+        { name: "Thread", params: { threadId: "t1" } },
+      ]),
+    ).toBe("settings");
     expect(resolveActiveNo3yNavItem([{ name: "Home" }, { name: "Settings" }])).toBe("settings");
     expect(
       resolveActiveNo3yNavItem([
@@ -503,17 +530,11 @@ describe("bottom nav route resolution", () => {
       ]),
     ).toBe("settings");
     expect(resolveActiveNo3yNavItem([{ name: "Home" }, { name: "SettingsAuth" }])).toBeNull();
-    // Home reads its own tab, and so does a thread pushed over it (a sent chat, an opened run).
+    // Home reads its own tab, and so does a thread pushed over it (a sent chat, a project).
     expect(resolveActiveNo3yNavItem([{ name: "Home" }], "chat")).toBe("chat");
-    expect(resolveActiveNo3yNavItem([{ name: "Home" }, { name: "Thread" }], "automations")).toBe(
-      "automations",
+    expect(resolveActiveNo3yNavItem([{ name: "Home" }, { name: "Thread" }], "projects")).toBe(
+      "projects",
     );
-    expect(
-      resolveActiveNo3yNavItem(
-        [{ name: "Home" }, { name: "SettingsScheduledTaskEdit" }],
-        "threads",
-      ),
-    ).toBe("automations");
     expect(
       resolveActiveNo3yNavItem([{ name: "Home" }, { name: "NewTaskProject" }], "newAgent"),
     ).toBe("newAgent");

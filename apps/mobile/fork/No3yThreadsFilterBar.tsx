@@ -25,6 +25,7 @@ import {
 import { NO3Y_TRAY_BAR_HEIGHT } from "./No3yBottomTray";
 import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import { No3yGlassLayer } from "./No3yGlass";
+import { useNo3ySearchFocus } from "./useNo3ySearchFocus";
 
 const checked = (on: boolean) => (on ? ("on" as const) : ("off" as const));
 
@@ -44,6 +45,7 @@ export function No3yThreadsFilterBar(props: {
   readonly onSortOrderChange: (order: No3yThreadSortOrder) => void;
 }) {
   const { palette } = props;
+  const onSearchFocus = useNo3ySearchFocus();
   const filtered =
     props.selectedEnvironmentId !== null ||
     props.selectedProjectKey !== null ||
@@ -155,6 +157,7 @@ export function No3yThreadsFilterBar(props: {
           accessibilityLabel="Search threads"
           value={props.searchQuery}
           onChangeText={props.onSearchQueryChange}
+          onFocus={onSearchFocus}
           placeholder="Search threads"
           placeholderTextColor={palette.faintInk}
           autoCapitalize="none"

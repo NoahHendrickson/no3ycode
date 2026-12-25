@@ -18,14 +18,14 @@ import {
 } from "../src/lib/root-stack-reset";
 import { appAtomRegistry } from "../src/state/atom-registry";
 
-export type No3yHomeTab = "threads" | "newAgent" | "chat" | "automations";
+export type No3yHomeTab = "threads" | "projects" | "newAgent" | "chat";
 export type No3yHomeDraftTab = "newAgent" | "chat";
 
 export const NO3Y_HOME_TABS: ReadonlyArray<No3yHomeTab> = [
   "threads",
+  "projects",
   "newAgent",
   "chat",
-  "automations",
 ];
 
 export interface No3yHomeTabsState {
@@ -99,6 +99,14 @@ export function no3yDockSwitchNeedsHome(input: {
   return (
     (input.topRouteName !== undefined && input.topRouteName !== "Home") || !input.homeShowsThreads
   );
+}
+
+/** A run opens its thread over Automations; Settings keeps its filter for the way back. */
+export function no3yHoldsSettingsFilter(
+  routes: ReadonlyArray<RouteLike>,
+  state: No3yHomeTabsState,
+): boolean {
+  return state.enabled && routes.some((route) => route.name === "SettingsScheduledTasks");
 }
 
 /** The project picker opened from New agent's tab sets that tab's project and closes. */

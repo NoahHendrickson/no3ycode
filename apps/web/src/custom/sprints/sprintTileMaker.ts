@@ -183,7 +183,7 @@ async function tileFromFavicon(
   };
 }
 
-/** A folder's favicon as a tile, for the sidebar's folder tiles (`fork-sidebar-profiles`). */
+/** A folder's favicon as a tile, for the sidebar's folder headers (`fork-sidebar-profiles`). */
 export async function repositoryTile(
   projectId: string,
   url: string,

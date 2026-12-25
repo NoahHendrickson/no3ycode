@@ -6,6 +6,7 @@
 import {
   createSidebarV2CompletedHoldTracker,
   type SidebarV2StatusHeaderKey,
+  type SidebarV2StatusSectionKey,
 } from "./forkStatusGrouping";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
@@ -24,7 +25,6 @@ import {
 import {
   buildNo3yStatusGroupedList,
   type No3yStatusFilter,
-  type No3yListSectionKey,
   type No3yThreadSortOrder,
 } from "./mobileStatusGrouping";
 import { useNo3ySentChats } from "./no3yChatTagging";
@@ -93,14 +93,12 @@ export function useNo3yStatusGroupedList(input: {
   readonly toggleSnoozedShelf: () => void;
   readonly toggleSettledShelf: () => void;
   readonly selectedThreadKey: string | null;
-  /** Projects as rows of four tiles (no3y-projects-grid). */
-  readonly projectsGrid: boolean;
 }) {
-  const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<No3yListSectionKey>>(
-    () => new Set(),
-  );
+  const [collapsedSections, setCollapsedSections] = useState<
+    ReadonlySet<SidebarV2StatusSectionKey>
+  >(() => new Set());
 
-  const toggleSection = (section: SidebarV2StatusHeaderKey | "sprints") => {
+  const toggleSection = (section: SidebarV2StatusHeaderKey) => {
     if (section === "snoozed") {
       input.toggleSnoozedShelf();
       return;
@@ -219,9 +217,7 @@ export function useNo3yStatusGroupedList(input: {
               ),
           ),
         ),
-        excludeChatThreads: true,
         sentChatKeys,
-        projectsGrid: input.projectsGrid,
       }),
     [
       input.threads,
@@ -251,7 +247,6 @@ export function useNo3yStatusGroupedList(input: {
       unloadedCount,
       scopes,
       sentChatKeys,
-      input.projectsGrid,
     ],
   );
 
