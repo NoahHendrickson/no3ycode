@@ -359,7 +359,7 @@
     "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "b1a125029c30ea5d",
+    "hash": "66b81a4e2ec9db26",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
@@ -368,7 +368,7 @@
     "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "369a79af16bbc11e",
+    "hash": "5e191434fae1f637",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {

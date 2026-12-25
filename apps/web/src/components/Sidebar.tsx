@@ -5674,7 +5674,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       onCompactCardsChange={setCompactCards}
       projectSortOrder={sidebarProjectSortOrder}
       onProjectSortOrderChange={handleProjectSortOrderChange}
-      onAddProject={openAddProjectCommandPalette}
       groupByProjectUnavailableReason={groupByProjectUnavailableReason}
     />
   );
@@ -5923,7 +5922,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 // The same client setting the legacy sidebar's sort menu edits.
                 projectSortOrder={sidebarProjectSortOrder}
                 onProjectSortOrderChange={handleProjectSortOrderChange}
-                onAddProject={openAddProjectCommandPalette}
                 // An option that visibly does nothing teaches nothing. Where headers
                 // are suppressed — one project on screen, by scope or by having only
                 // one — it says so instead of quietly ignoring the click.
