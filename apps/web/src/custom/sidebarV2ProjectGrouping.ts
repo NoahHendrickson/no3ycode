@@ -45,11 +45,10 @@ const CollapsedKeys = Schema.Array(Schema.String);
 const EMPTY_COLLAPSED_KEYS: readonly string[] = [];
 
 /** How the active cards are sectioned: one flat run, one section per project,
-    or one per status (`sidebar-v2-status-grouping`). One value, so the two
-    groupings cannot both be on. It is still stored as the two booleans each
-    switch shipped with, so preferences saved before the modes merged
-    survive; project wins if both were ever stored on. */
-export type SidebarV2Grouping = "none" | "project" | "status";
+    one per status (`sidebar-v2-status-grouping`), or per project with status
+    sections inside each (`sidebar-v2-project-status-grouping`). Stored as the
+    two booleans the original switches shipped with; both on is project-status. */
+export type SidebarV2Grouping = "none" | "project" | "status" | "project-status";
 
 export function useSidebarV2Grouping(): readonly [
   SidebarV2Grouping,
@@ -65,11 +64,17 @@ export function useSidebarV2Grouping(): readonly [
     false,
     Schema.Boolean,
   );
-  const grouping: SidebarV2Grouping = byProject ? "project" : byStatus ? "status" : "none";
+  const grouping: SidebarV2Grouping = byProject
+    ? byStatus
+      ? "project-status"
+      : "project"
+    : byStatus
+      ? "status"
+      : "none";
   const setGrouping = useCallback(
     (next: SidebarV2Grouping) => {
-      setByProject(next === "project");
-      setByStatus(next === "status");
+      setByProject(next === "project" || next === "project-status");
+      setByStatus(next === "status" || next === "project-status");
     },
     [setByProject, setByStatus],
   );
@@ -96,7 +101,7 @@ export function useSidebarV2CollapsedKeys<K extends string>(
   return [collapsed, toggle];
 }
 
-const isAnyKey = (key: string): key is string => key.length > 0;
+export const isAnyKey = (key: string): key is string => key.length > 0;
 
 /** Collapsed project keys. */
 export function useSidebarV2CollapsedProjects(): readonly [

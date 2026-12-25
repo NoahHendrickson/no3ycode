@@ -3,12 +3,13 @@
  * `.fork/customizations.yaml#sidebar-v2-project-grouping`.
  *
  * Three controls on one 32px row (Figma 364:11442, 368:21364): a label
- * button — the folder's tile, project name — that toggles the group, a 32px
- * three-dot that opens the project's menu (settle every active thread in
- * it, or open its settings), and a 32px plus that starts a thread in it. The label button's hover fill is the row's own collapse
- * affordance: hovering it swaps the tile for a chevron. A header with no
- * tile (No folder, or Unknown folder) draws FolderOpen when expanded
- * and FolderClosed when collapsed instead.
+ * button — the folder's tile, project name, fold caret — that toggles the
+ * group, a 32px three-dot that opens the project's menu (settle every active
+ * thread in it, or open its settings), and a 32px plus that starts a thread in
+ * it. The caret is the filled one the Projects rows use, hugging the name and
+ * always drawn, so the fold state reads without hovering. A header with no
+ * tile (No folder, or Unknown folder) draws FolderOpen when expanded and
+ * FolderClosed when collapsed instead.
  * Collapse is an absolutely-positioned hit layer behind the row content,
  * stopping short of the trailing buttons' columns, so they keep their own
  * clicks — a flex-1 collapse button beside the plus was eating them.
@@ -59,7 +60,6 @@
 import type { ReactNode } from "react";
 import {
   CheckIcon,
-  ChevronDownIcon,
   FolderClosedIcon,
   FolderOpenIcon,
   PlusIcon,
@@ -77,6 +77,7 @@ import { cn } from "~/lib/utils";
 import { EllipsisVerticalIcon } from "./icons/lucide-hugeicons";
 import { SIDEBAR_V2_CARD_ALIGNMENT } from "./sidebarV2CardAlignment";
 import { SidebarV2IconButton } from "./SidebarV2IconButton";
+import { SidebarV2SectionCaret } from "./SidebarV2SectionLabel";
 import { SIDEBAR_V2_TRAILING_OFFSET } from "./sidebarV2TrailingColumn";
 
 /** The unresolved-project section: a just-deleted project, or an environment
@@ -105,6 +106,9 @@ export function SidebarV2ProjectGroupHeader(props: {
       section this header takes the compact lead instead. Ignored for the
       first header, which sits flush. */
   readonly afterOpenSection: boolean;
+  /** Status headers sit under this one, so the folder's name takes the titles' size and ink to
+      read as the level above them. */
+  readonly leadsStatusSections?: boolean;
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
   /** Starts a thread in this header's project. Omitted for the
@@ -121,7 +125,7 @@ export function SidebarV2ProjectGroupHeader(props: {
   readonly onSettleAllThreads?: (() => void) | undefined;
   /** Mark all as read, after Settle all threads (`sidebar-section-mark-read`). */
   readonly markReadItem?: ReactNode;
-  /** Trailing list controls (add project, sort, view settings) revealed
+  /** Trailing list controls (the view settings gear) revealed
       beside the project's actions on hover/focus or while a menu is open. */
   readonly renderTrailingListControls?:
     | ((onMenuOpenChange: (open: boolean) => void) => ReactNode)
@@ -174,8 +178,8 @@ export function SidebarV2ProjectGroupHeader(props: {
               : SIDEBAR_V2_CARD_ALIGNMENT.headerLeadCollapsed,
         )}
       >
-        {/* group/collapse on the label wrapper so hovering the label swaps the
-            mark. The hover fill is the whole row's, like a card's, with the
+        {/* group/collapse on the label wrapper so hovering the label lifts the
+            mark, name and caret. The hover fill is the whole row's, like a card's, with the
             trailing controls inside it. */}
         <div
           className={cn(
@@ -204,10 +208,9 @@ export function SidebarV2ProjectGroupHeader(props: {
               />
             }
           />
-          {/* The tile, or an open or closed folder without one; chevron on hover
-              either way. Stacked in one 16px box, which the wider tile overhangs
-              evenly, so neither shifts the label. pointer-events none so clicks
-              fall through to the collapse layer. */}
+          {/* The tile, or an open or closed folder without one, in one 16px box
+              the wider tile overhangs evenly, so neither shifts the label.
+              pointer-events none so clicks fall through to the collapse layer. */}
           <span
             className={cn(
               "pointer-events-none relative z-1 flex shrink-0 items-center justify-center text-muted-foreground group-hover/collapse:text-sidebar-foreground",
@@ -215,32 +218,12 @@ export function SidebarV2ProjectGroupHeader(props: {
             )}
           >
             {props.tile ? (
-              <span className="flex shrink-0 group-hover/collapse:invisible">{props.tile}</span>
+              <span className="flex shrink-0">{props.tile}</span>
+            ) : props.collapsed ? (
+              <FolderClosedIcon aria-hidden className="size-4" />
             ) : (
-              <>
-                <FolderOpenIcon
-                  aria-hidden
-                  className={cn(
-                    "size-4",
-                    props.collapsed ? "invisible" : "group-hover/collapse:invisible",
-                  )}
-                />
-                <FolderClosedIcon
-                  aria-hidden
-                  className={cn(
-                    "absolute size-4",
-                    props.collapsed ? "group-hover/collapse:invisible" : "invisible",
-                  )}
-                />
-              </>
+              <FolderOpenIcon aria-hidden className="size-4" />
             )}
-            <ChevronDownIcon
-              aria-hidden
-              className={cn(
-                "absolute size-4 transition-transform invisible group-hover/collapse:visible",
-                props.collapsed && "-rotate-90",
-              )}
-            />
           </span>
           {/* The heading is the label, not the collapse button: a heading that
               wraps the button would take "Collapse <project>" as its name. */}
@@ -255,10 +238,20 @@ export function SidebarV2ProjectGroupHeader(props: {
             }}
             // Regular, 1px under the Sidebar font size, --muted-foreground (368:21364), lifting to
             // foreground with the mark while the row is hovered.
-            className="pointer-events-none relative z-1 min-w-0 flex-1 truncate text-sidebar-label font-normal text-muted-foreground group-hover/collapse:text-sidebar-foreground"
+            className={cn(
+              "pointer-events-none relative z-1 min-w-0 truncate font-normal group-hover/collapse:text-sidebar-foreground",
+              props.leadsStatusSections === true
+                ? "text-sidebar-row text-sidebar-foreground"
+                : "text-sidebar-label text-muted-foreground",
+            )}
           >
             {label}
           </span>
+          <SidebarV2SectionCaret
+            collapsed={props.collapsed}
+            // -ms-0.5 takes the caret back to the status headers' 6px from the name.
+            className="pointer-events-none relative z-1 -ms-0.5 size-3.5 shrink-0 text-muted-foreground group-hover/collapse:text-sidebar-foreground"
+          />
         </div>
         {hasTrailingActions ? (
           // The design's 32px icon buttons (364:11451, 368:21126), the
@@ -321,9 +314,6 @@ export function SidebarV2ProjectGroupHeader(props: {
               >
                 <PlusIcon aria-hidden className="size-4" />
               </SidebarV2IconButton>
-            ) : null}
-            {hasProjectActions && props.renderTrailingListControls ? (
-              <span aria-hidden className="mx-0.5 h-3.5 w-px shrink-0 bg-sidebar-border/60" />
             ) : null}
             {props.renderTrailingListControls?.(setListControlsMenuOpen)}
           </span>

@@ -28,7 +28,9 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
     expect(chromeRows).toContain('value: "status"');
     expect(chromeRows).toContain('value: "none"');
     expect(sidebar).toContain("onGroupingChange={setGrouping}");
-    expect(sidebar).toContain('const statusGrouped = grouping === "status";');
+    expect(sidebar).toContain(
+      'const statusGrouped = grouping === "status" || grouping === "project-status";',
+    );
   });
 
   it("builds status sections inside activeSections, so paint and keyboard order stay one list", () => {
@@ -42,6 +44,19 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
     expect(sidebar).toContain('if (section.kind === "status")');
     expect(sidebar).toContain("listSections.flatMap((section) => section.threads)");
     expect(sidebar).toContain("<SidebarV2StatusSectionHeader");
+  });
+
+  it("nests the finished status sections under folders, never one pipeline per folder", () => {
+    expect(chromeRows).toContain('value: "project-status"');
+    expect(sidebar).toContain(
+      "nestStatusSectionsInProjects({ sections, projectGroups, projectRefIndex })",
+    );
+    // Keyboard order reads section.threads, so it has to be the painted sections, flattened.
+    expect(sidebar).toContain("statusSections.flatMap((status) => status.threads)");
+    // The reveal walks need every row between a folder header and its cards marked.
+    expect(readSibling("../custom/SidebarV2StatusSectionHeader.tsx")).toContain(
+      'data-fork-project-section={nested ? "" : undefined}',
+    );
   });
 
   it("gives the pinned block its own collapsible header while status grouping is on", () => {

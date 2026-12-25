@@ -68,6 +68,11 @@
  * - section after section: `sectionLead` 10, with no list gap under it
  * - first section:         `firstSectionLead` 24, under the action rows
  *
+ * Inside a folder a status header is a 24px row, and its own cards sit against it:
+ *
+ * - above: `listGap` 2 + `nestedStatusHeaderLead` 12 = 14
+ * - below: `listGap` 2 + `nestedStatusHeaderTrail` -2 = 0
+ *
  * `statusHeaderLead` sits on the list gap too, so it follows a `listGap` change;
  * `sectionLead` is the total and does not.
  *
@@ -102,11 +107,13 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
   /** The project header's label button's inline padding — the same 12 as
       `cardPad`, which is the whole invariant. */
   headerPad: "px-3",
-  /** The header's tile/folder/chevron box: the design's 16px glyph, no box of
+  /** The header's tile/folder box: the design's 16px glyph, no box of
       its own beyond that. */
   headerMarkBox: "size-4",
-  /** Header mark to label. */
-  headerGap: "gap-1.5",
+  /** Header mark to label. The 20px tile overhangs its box by 2, so this
+      leaves it 6 clear of the name; the folder glyphs, with no overhang, sit
+      the full 8 off. Shared on purpose, so every header's name starts on one x. */
+  headerGap: "gap-2",
   /** The list ul's gap — the only vertical space between rows. */
   listGap: "gap-0.5",
   /** What a header adds above itself, on top of `listGap`, to reach 24 —
@@ -119,6 +126,10 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
   headerTrail: "mb-0",
   /** What a status section header adds above itself, on top of `listGap`, to reach 10. */
   statusHeaderLead: "mt-2",
+  /** A status header inside a folder, below another section, on top of `listGap`, to reach 14. */
+  nestedStatusHeaderLead: "mt-3",
+  /** The same header open, on top of `listGap`, to reach 0. */
+  nestedStatusHeaderTrail: "-mb-0.5",
   /** A section header outside the list ul (Sprints, the Threads row), or the
       list itself, after another section: the same 10 as a status header, with no gap to add to. */
   sectionLead: "mt-2.5",
@@ -152,12 +163,14 @@ export const SIDEBAR_V2_CARD_ALIGNMENT_PX = {
   headerPad: 12,
   /** Also a folder tile's height. The tile is 20 wide, so it overhangs the box by 2 a side. */
   headerMarkBox: 16,
-  headerGap: 6,
+  headerGap: 8,
   listGap: 2,
   headerLead: 22,
   headerLeadCollapsed: 6,
   headerTrail: 0,
   statusHeaderLead: 8,
+  nestedStatusHeaderLead: 12,
+  nestedStatusHeaderTrail: -2,
   sectionLead: 10,
   firstSectionLead: 24,
   pinnedDividerMargin: 8,

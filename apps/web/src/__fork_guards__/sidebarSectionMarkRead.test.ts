@@ -21,7 +21,7 @@ describe("fork guard: sidebar-section-mark-read", () => {
     }
     expect(sidebar).toContain("holds={completedHolds}");
     expect(sidebar).toContain(
-      "markReadItem={ <SidebarV2MarkReadMenuItem threads={section.allThreads}",
+      "markReadItem={ <SidebarV2MarkReadMenuItem threads={section.allThreads} now={snoozeNow} holds={statusGrouped ? completedHolds : undefined}",
     );
     expect(sidebar).toContain("<SidebarV2HostsMarkRead hosts={shownSprints} threads={threads}");
   });

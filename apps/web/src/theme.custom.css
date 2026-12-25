@@ -3010,7 +3010,7 @@
 }
 
 /* Dialogs are solid, and so are the menus opened from them or a sheet (owner, 2026-12-07), and
-   any popup marked data-fork-solid-popup (the Sidebar view menu; owner, 2026-12-21):
+   any popup marked data-fork-solid-popup (the Sidebar view menu and the Threads view options; owner, 2026-12-21):
    upstream's 80% fill let the page read through, since no blur shows over the native glass.
    Whole-window vibrancy (theme.custom.palettes.css) still paints its own material, cut clear of
    the page. */
