@@ -339,6 +339,17 @@ export function no3yProjectsListItems(
   return rows;
 }
 
+/** What the Threads tab, its peek and its dock dot draw from: projects and all their work are on
+    the Projects tab, and chats on Chat. */
+export function listNo3yThreadsTabThreads(input: {
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly sentChatKeys?: ReadonlySet<string> | undefined;
+}): ReadonlyArray<EnvironmentThreadShell> {
+  return filterForkRosterVisibleThreads(input.threads, { pinnedProjectWorkLists: false }).filter(
+    (thread) => !isNo3yChatThread(thread, input.sentChatKeys),
+  );
+}
+
 export function buildNo3yStatusGroupedList(input: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly pendingTasks: ReadonlyArray<PendingNewTask>;
@@ -371,8 +382,6 @@ export function buildNo3yStatusGroupedList(input: {
   readonly moveAvailability?: ReadonlyMap<string, ThreadMoveAvailability>;
   readonly isListedSettled?: (thread: EnvironmentThreadShell) => boolean;
   readonly unloadedSettledCount?: number;
-  /** Exclude chat-tagged threads from the Threads (code) list when true. */
-  readonly excludeChatThreads?: boolean;
   readonly sentChatKeys?: ReadonlySet<string>;
 }): No3yStatusGroupedListResult {
   const now = input.now;
@@ -388,15 +397,9 @@ export function buildNo3yStatusGroupedList(input: {
     if (projectKeys !== null && !projectKeys.has(`${thread.environmentId}:${thread.projectId}`)) {
       return false;
     }
-    if (input.excludeChatThreads === true && isNo3yChatThread(thread, input.sentChatKeys)) {
-      return false;
-    }
     return true;
   };
-  // Projects and all their work live on the Projects tab, never here.
-  const listedThreads = filterForkRosterVisibleThreads(input.threads, {
-    pinnedProjectWorkLists: false,
-  }).filter(inScope);
+  const listedThreads = listNo3yThreadsTabThreads(input).filter(inScope);
 
   const scopedPendingTasks = input.pendingTasks.filter((pendingTask) => {
     if (input.environmentId !== null && pendingTask.environmentId !== input.environmentId) {
@@ -788,12 +791,10 @@ export function selectNo3yNavPeekItems(input: {
   const limit = input.limit ?? 5;
 
   if (input.item === "threads") {
-    return filterForkRosterVisibleThreads(input.threads, { pinnedProjectWorkLists: false })
+    return listNo3yThreadsTabThreads(input)
       .filter(
         (thread) =>
-          !isNo3yChatThread(thread, input.sentChatKeys) &&
-          thread.settledOverride !== "settled" &&
-          !effectiveSnoozed(thread, { now: input.now }),
+          thread.settledOverride !== "settled" && !effectiveSnoozed(thread, { now: input.now }),
       )
       .map((thread) => peekEntry(thread, input.now))
       .sort(
@@ -848,6 +849,10 @@ interface RouteLike {
 /** Settings routes presented as modals, which belong to no dock item. */
 const SETTINGS_MODAL_ROUTES = new Set(["SettingsAuth", "SettingsWaitlist", "SettingsLegal"]);
 
+function isSettingsPage(name: string | undefined): boolean {
+  return name?.startsWith("Settings") === true && !SETTINGS_MODAL_ROUTES.has(name);
+}
+
 /**
  * Which dock item should read as active for the current stack; Settings has none. Home reads
  * its own tab (fork/no3yHomeTabs.ts), and so does a thread pushed over it.
@@ -865,8 +870,8 @@ export function resolveActiveNo3yNavItem(
   if (top.name === "Thread") {
     const below = routes.at(-2)?.name;
     if (below === "No3yProjectThreads") return "projects";
+    if (isSettingsPage(below)) return "settings";
     return below === "Home" ? homeTab : "threads";
   }
-  if (top.name.startsWith("Settings") && !SETTINGS_MODAL_ROUTES.has(top.name)) return "settings";
-  return null;
+  return isSettingsPage(top.name) ? "settings" : null;
 }

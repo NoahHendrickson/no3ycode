@@ -22,7 +22,10 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from "react-native-safe-area
 import { AppText as Text } from "../src/components/ui/AppText";
 import { GlassSurface } from "../src/components/ui/GlassSurface";
 import { OverlayPortal } from "../src/components/ui/OverlayPortal";
-import { useAtomValueWhileVisible } from "../src/features/home/home-route-visibility";
+import {
+  runWhenHomeCovered,
+  useAtomValueWhileVisible,
+} from "../src/features/home/home-route-visibility";
 import { useSoftKeyboardShowing } from "../src/features/keyboard/useSoftKeyboardShowing";
 import { useAdaptiveWorkspaceLayout } from "../src/features/layout/adaptive-workspace-context";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -35,7 +38,6 @@ import {
   no3yDockBottom,
   type FlatGlassPalette,
 } from "./flatGlassTheme";
-import { isNo3yChatThread } from "./no3yChatRule";
 import { useNo3ySentChats } from "./no3yChatTagging";
 import {
   no3yHomeTabsAtom,
@@ -46,13 +48,13 @@ import {
 } from "./no3yHomeTabs";
 import { no3yDockPage, no3yDockRoutes } from "./no3yDockMove";
 import { NO3Y_GLASS_RISE_IN } from "./no3yMotion";
-import { filterForkRosterVisibleThreads } from "./forkRosterVisibility";
-import { sidebarV2StatusBucketForKind } from "./forkStatusGrouping";
+import { sidebarV2StatusBucketForKind, type SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
 import { No3yDockContext, useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import {
   hasNo3yNavPeek,
   listNo3yProjects,
+  listNo3yThreadsTabThreads,
   resolveActiveNo3yNavItem,
   resolveNo3yThreadCardStatusKind,
   selectNo3yNavPeekItems,
@@ -363,6 +365,15 @@ export function No3yBottomNavHost(props: { readonly state: NavigationState }) {
   return <No3yBottomNavContent visibleRoutes={visibleRoutes} />;
 }
 
+type StatusKind = SidebarV2CardStatusKind | null;
+
+/** Amber while anything needs you, green while anything works, else no dot. */
+function dockBadgeColor(kinds: ReadonlyArray<StatusKind>, palette: FlatGlassPalette) {
+  const buckets = kinds.map(sidebarV2StatusBucketForKind);
+  if (buckets.includes("input")) return palette.statusAttention;
+  return buckets.includes("working") ? palette.statusWorking : null;
+}
+
 function No3yBottomNavContent(props: {
   readonly visibleRoutes: ReturnType<typeof no3yDockRoutes>;
 }) {
@@ -384,30 +395,17 @@ function No3yBottomNavContent(props: {
   const sentChatKeys = useNo3ySentChats();
 
   const nowIso = useThreadListNow(threads, !covered);
-  const threadsBadgeColor = useMemo(() => {
-    let hasWorking = false;
-    const listed = filterForkRosterVisibleThreads(threads, { pinnedProjectWorkLists: false });
-    for (const thread of listed) {
-      if (thread.settledOverride === "settled") continue;
-      if (isNo3yChatThread(thread, sentChatKeys)) continue;
-      const kind = resolveNo3yThreadCardStatusKind(thread, { now: nowIso });
-      const bucket = sidebarV2StatusBucketForKind(kind);
-      if (bucket === "input") return palette.statusAttention;
-      if (bucket === "working") hasWorking = true;
-    }
-    return hasWorking ? palette.statusWorking : null;
-  }, [threads, sentChatKeys, nowIso, palette.statusAttention, palette.statusWorking]);
-
-  const projectsBadgeColor = useMemo(() => {
-    let hasWorking = false;
-    for (const project of listNo3yProjects({ threads, now: nowIso })) {
-      if (project.thread.settledOverride === "settled") continue;
-      const bucket = sidebarV2StatusBucketForKind(liftedHostStatus(project).kind);
-      if (bucket === "input") return palette.statusAttention;
-      if (bucket === "working") hasWorking = true;
-    }
-    return hasWorking ? palette.statusWorking : null;
-  }, [threads, nowIso, palette.statusAttention, palette.statusWorking]);
+  const badgeKinds = useMemo<Partial<Record<No3yNavItemId, ReadonlyArray<StatusKind>>>>(
+    () => ({
+      threads: listNo3yThreadsTabThreads({ threads, sentChatKeys })
+        .filter((thread) => thread.settledOverride !== "settled")
+        .map((thread) => resolveNo3yThreadCardStatusKind(thread, { now: nowIso })),
+      projects: listNo3yProjects({ threads, now: nowIso }).map(
+        (project) => liftedHostStatus(project).kind,
+      ),
+    }),
+    [threads, sentChatKeys, nowIso],
+  );
 
   const peekEntries = useMemo(
     () =>
@@ -450,8 +448,13 @@ function No3yBottomNavContent(props: {
   };
 
   const handleOpenThread = (thread: EnvironmentThreadShell) => {
-    // Back from the thread lands on the item it was opened from.
-    if (peekItem !== null && peekItem !== "settings") setNo3yHomeTab(peekItem);
+    // Back from the thread lands on the item it was opened from. Over Home the switch waits for
+    // the thread to cover it.
+    if (peekItem !== null && peekItem !== "settings") {
+      const showItem = () => setNo3yHomeTab(peekItem);
+      if (props.visibleRoutes.at(-1)?.name === "Home") runWhenHomeCovered(showItem);
+      else showItem();
+    }
     selectDetail?.({
       name: "Thread",
       params: { environmentId: String(thread.environmentId), threadId: String(thread.id) },
@@ -515,13 +518,7 @@ function No3yBottomNavContent(props: {
               active={activeItem === item.id}
               peeking={peekItem === item.id}
               hasPeek={hasNo3yNavPeek(item.id)}
-              badgeColor={
-                item.id === "threads"
-                  ? threadsBadgeColor
-                  : item.id === "projects"
-                    ? projectsBadgeColor
-                    : null
-              }
+              badgeColor={dockBadgeColor(badgeKinds[item.id] ?? [], palette)}
               palette={palette}
               onPress={() => {
                 Keyboard.dismiss();

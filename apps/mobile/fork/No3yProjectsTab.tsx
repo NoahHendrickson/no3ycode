@@ -82,7 +82,7 @@ export function No3yProjectsTab() {
     [threads, nowIso, grid.on],
   );
 
-  // Pushed over Home, as Chat pushes its threads, so back returns to this tab.
+  // Pushed over Home, so back returns to this tab.
   const openThread = (thread: EnvironmentThreadShell) => {
     const detail = {
       name: "Thread",
@@ -97,7 +97,7 @@ export function No3yProjectsTab() {
       return (
         <No3yProjectsGridRow
           hosts={item.hosts}
-          selectedThreadKey={null}
+          selectedThreadKey={listedKey}
           onOpen={openThread}
           onRename={actions.renameThread}
           onArchive={actions.archiveThread}

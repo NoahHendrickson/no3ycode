@@ -99,7 +99,7 @@ function ChatList(props: { readonly topInset: number; readonly bottomInset: numb
     [threads, sentChatKeys, searchQuery],
   );
 
-  // Pushed over Home, as Automations pushes its runs, so back returns to this tab.
+  // Pushed over Home, so back returns to this tab.
   const openChat = (thread: EnvironmentThreadShell) => {
     const detail = {
       name: "Thread",

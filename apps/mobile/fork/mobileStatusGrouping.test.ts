@@ -226,7 +226,6 @@ describe("buildNo3yStatusGroupedList", () => {
       now: NOW,
       openThreadKey: null,
       holds: createSidebarV2CompletedHoldTracker(),
-      excludeChatThreads: true,
     });
 
     const listedIds = result.items
@@ -512,6 +511,14 @@ describe("bottom nav route resolution", () => {
         { name: "Home" },
         { name: "Settings" },
         { name: "SettingsScheduledTasks" },
+      ]),
+    ).toBe("settings");
+    expect(
+      resolveActiveNo3yNavItem([
+        { name: "Home" },
+        { name: "Settings" },
+        { name: "SettingsScheduledTasks" },
+        { name: "Thread", params: { threadId: "t1" } },
       ]),
     ).toBe("settings");
     expect(resolveActiveNo3yNavItem([{ name: "Home" }, { name: "Settings" }])).toBe("settings");
