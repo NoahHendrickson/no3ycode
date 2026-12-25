@@ -50,23 +50,18 @@
   backdrop-filter: var(--fork-popup-filter);
 }
 
-/* The command palette and the confirm dialogs (dialog-glass) and the web build's
-   context menu (contextMenuFallback.ts) sit outside those arms and kept upstream's
-   frost, unreadable on a light frame under dark ink.
+/* The command palette and the confirm dialogs (dialog-glass) sit outside those
+   arms and kept upstream's frost, unreadable on a light frame under dark ink.
    They are popups like the rest: the solid --popover behind its line, the menus'
    10px and their faint drop shadow. */
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
-  :is(.dialog-glass, [data-context-menu].dropdown-glass) {
+  .dialog-glass {
   --background: var(--popover);
   background: var(--popover);
   border-color: var(--border);
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-}
-
-:root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
-  .dialog-glass {
   box-shadow: var(--fork-inlet-popup-shadow);
 }
 

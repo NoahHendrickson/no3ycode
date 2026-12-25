@@ -103,6 +103,12 @@ const readDelegatedTaskStatusTranscript = Effect.fn("readDelegatedTaskStatusTran
     const transcript = yield* decodeProviderReplayNdjson(
       text
         .replaceAll(queuedFollowupResult, followupResult)
+        /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+        .replaceAll(
+          `\\n\\n${delegatedPrompt}`,
+          `\\n\\nAct as the review sub-agent for this task.\\n\\n${delegatedPrompt}`,
+        )
+        /* fork:end fork-review-status */
         .replace(
           /"name":"Replay fixture: delegated_task_status"/g,
           () => `"name":${JSON.stringify(threadNames.shift())}`,
@@ -317,6 +323,10 @@ describe("orchestrator MCP toolkit", () => {
             model: codexModel,
           },
           mode: "async",
+          /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+          role: "review",
+          title: delegatedPrompt,
+          /* fork:end fork-review-status */
           clientRequestId: "delegate-codex-replay-1",
         });
         const delegatedStart = yield* decodeDelegateTaskResult(
@@ -421,6 +431,12 @@ describe("orchestrator MCP toolkit", () => {
           (task) => task.childThreadId === delegated.childThreadId && task.id !== delegated.taskId,
         );
         expect(followupTasks).toHaveLength(2);
+        /* fork:begin fork-review-status — see .fork/customizations.yaml#fork-review-status */
+        const reviewItems = (yield* orchestrator.getThreadProjection(
+          parentThreadId,
+        )).turnItems.filter((item) => item.type === "subagent" && item.forkReview === true);
+        expect(reviewItems).toHaveLength(3);
+        /* fork:end fork-review-status */
         expect(followupTasks.every((task) => task.result === null)).toBe(true);
         expect(followupTasks.map((task) => task.id)).toEqual([
           runningFollowup.taskId,

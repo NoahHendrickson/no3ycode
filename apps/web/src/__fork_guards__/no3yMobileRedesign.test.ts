@@ -68,6 +68,7 @@ interface MobileStatusGroupingModule {
     readonly isUnread: boolean;
     readonly isWoke: boolean;
     readonly hasPendingBackgroundTasks: boolean;
+    readonly reviewDriver: string | null;
   }) => SidebarV2CardStatusKind | null;
   readonly sidebarV2StatusBucketForKind: typeof webStatusBucketForKind;
   readonly createSidebarV2CompletedHoldTracker: (holdMs?: number) => SidebarV2CompletedHoldTracker;
@@ -265,13 +266,15 @@ describe("fork guard: no3y-mobile-redesign", () => {
       for (const isUnread of [false, true]) {
         for (const isWoke of [false, true]) {
           for (const hasPendingBackgroundTasks of [false, true]) {
-            const input = { status, isUnread, isWoke, hasPendingBackgroundTasks };
-            const webKind = webResolveCardStatusKind(input);
-            const mobileKind = grouping.resolveSidebarV2CardStatusKind(input);
-            expect(mobileKind).toBe(webKind);
-            expect(grouping.sidebarV2StatusBucketForKind(mobileKind)).toBe(
-              webStatusBucketForKind(webKind),
-            );
+            for (const reviewDriver of [null, "codex"]) {
+              const input = { status, isUnread, isWoke, hasPendingBackgroundTasks, reviewDriver };
+              const webKind = webResolveCardStatusKind(input);
+              const mobileKind = grouping.resolveSidebarV2CardStatusKind(input);
+              expect(mobileKind).toBe(webKind);
+              expect(grouping.sidebarV2StatusBucketForKind(mobileKind)).toBe(
+                webStatusBucketForKind(webKind),
+              );
+            }
           }
         }
       }
@@ -329,6 +332,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
         isUnread: baseStatus === "ready" && hasUnseenCompletion(thread),
         isWoke: threadWokeAt(thread, { now: NOW }) !== null,
         hasPendingBackgroundTasks: thread.pendingBackgroundTasks.length > 0,
+        reviewDriver: null,
       });
       mobileBuckets.set(key, grouping.sidebarV2StatusBucketForKind(kind));
     }
@@ -712,7 +716,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(threadDetail).toContain(
       "!no3yComposerFollowsKeyboard({ no3yLayout: no3yBottomNav, owner: no3yKeyboardOwner })",
     );
-    expect(screenHeader).toContain('else claimNo3yKeyboard("other");');
+    expect(screenHeader).toContain("onFocus={onSearchFocus}");
     // The Mac's "Resume with less context": a header-style glass pill with Compact (sends
     // /compact now) and Keep full history; a send in the no3y layout never compacts first.
     expect(threadDetail).toContain("tokens={props.compactBeforeSend?.tokens ?? null}");

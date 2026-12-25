@@ -101,6 +101,14 @@ export function no3yDockSwitchNeedsHome(input: {
   );
 }
 
+/** A run opens its thread over Automations; Settings keeps its filter for the way back. */
+export function no3yHoldsSettingsFilter(
+  routes: ReadonlyArray<RouteLike>,
+  state: No3yHomeTabsState,
+): boolean {
+  return state.enabled && routes.some((route) => route.name === "SettingsScheduledTasks");
+}
+
 /** The project picker opened from New agent's tab sets that tab's project and closes. */
 export function isNo3yHomeDraftPickerBase(
   below: RouteLike | undefined,

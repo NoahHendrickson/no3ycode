@@ -65,6 +65,7 @@ export function No3yThreadMark(
           : (thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId)
       }
       status={props.status}
+      thread={thread}
       palette={props.palette}
     />
   );
@@ -76,6 +77,7 @@ function Mark(props: {
   readonly environmentId: EnvironmentId;
   readonly providerInstanceId: string | null;
   readonly status: SidebarV2CardStatusKind | null;
+  readonly thread: ThreadRead["thread"];
   readonly palette: FlatGlassPalette;
 }) {
   const { palette } = props;
@@ -85,7 +87,9 @@ function Mark(props: {
       ? undefined
       : config?.providers.find((candidate) => candidate.instanceId === props.providerInstanceId);
   if (provider === undefined) {
-    return <No3yStatusMark kind={props.status} palette={palette} size={MARK} />;
+    return (
+      <No3yStatusMark kind={props.status} thread={props.thread} palette={palette} size={MARK} />
+    );
   }
   return (
     <View style={{ width: MARK, height: MARK }}>
@@ -103,7 +107,7 @@ function Mark(props: {
           backgroundColor: palette.stageBackground,
         }}
       >
-        <No3yStatusMark kind={props.status} palette={palette} size={10} />
+        <No3yStatusMark kind={props.status} thread={props.thread} palette={palette} size={10} />
       </View>
     </View>
   );

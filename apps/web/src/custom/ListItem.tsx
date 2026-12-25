@@ -1,7 +1,7 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 
-import { menuRowClassName, menuRowToneClassName } from "~/components/ui/menu";
 import { cn } from "~/lib/utils";
+import { menuRowClassName, menuRowToneClassName } from "./menuClassNames";
 
 /** A row in a list that is always on screen (the new agent launchpad, a panel's list), drawn as a
     menu row from MenuItem's own class string, with hover and keyboard focus standing in for the

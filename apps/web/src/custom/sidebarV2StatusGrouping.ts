@@ -231,6 +231,7 @@ export function sidebarV2StatusBucketForKind(
       return "input";
     case "working":
     case "waiting":
+    case "review":
     case "connection":
       return "working";
     case "done":

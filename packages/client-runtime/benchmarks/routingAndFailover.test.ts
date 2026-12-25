@@ -1,4 +1,4 @@
-import { describe, expect, it } from "@effect/vitest";
+import { describe, expect, it, vi } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -698,6 +698,12 @@ const measureReconnectPastSilentLan = Effect.fn("routingBenchmark.reconnectPastS
   },
 );
 
+/* fork:begin ci-runners — see .fork/customizations.yaml#ci-runners
+   The ceilings are on the test clock; hosted runners take 3 to 5 real seconds. Set for the file,
+   because a timeout argument re-indents upstream's whole test. */
+// oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- fork CI runs on slower hosted runners than upstream's Blacksmith fleet
+vi.setConfig({ testTimeout: 30_000 });
+/* fork:end ci-runners */
 describe("client multi-route failover, anti-flapping & connection hygiene benchmark", () => {
   it.effect("measures routing failover, anti-flapping, resume, and disposal ceilings", () =>
     Effect.gen(function* () {

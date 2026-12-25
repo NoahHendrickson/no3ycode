@@ -185,7 +185,11 @@ import { workspaceDetailRouter } from "./features/layout/workspace/workspace-det
 import { useAtomValue } from "@effect/atom-react";
 import { No3yBottomNavHost, No3yDockPage } from "../fork/No3yBottomNav";
 import { No3yChatLinkScreen } from "../fork/No3yHomeTabRedirect";
-import { no3yHomeTabsAtom, resolveNo3yHomeDraftFlow } from "../fork/no3yHomeTabs";
+import {
+  no3yHoldsSettingsFilter,
+  no3yHomeTabsAtom,
+  resolveNo3yHomeDraftFlow,
+} from "../fork/no3yHomeTabs";
 import { NO3Y_MODEL_SHEET } from "../fork/No3yModelPicker";
 import { no3ySheetOptions } from "../fork/no3ySheet";
 import { No3yUsageSheet } from "../fork/No3yUsageSheet";
@@ -611,12 +615,7 @@ function RootStackLayout(props: {
         <ShowcaseReadyMarker />
         <SettingsEnvironmentFilterProvider
           /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
-          // A run opens its thread over Automations; Back finds the filter as it was.
-          open={
-            settingsOpen ||
-            (no3yHomeTabs.enabled &&
-              props.state.routes.some((route) => route.name === "SettingsScheduledTasks"))
-          }
+          open={settingsOpen || no3yHoldsSettingsFilter(props.state.routes, no3yHomeTabs)}
           /* fork:end no3y-mobile-redesign */
         >
           <WorkspaceConnectionStatusProvider>

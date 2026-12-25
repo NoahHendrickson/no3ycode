@@ -224,7 +224,6 @@ export function useNo3yStatusGroupedList(input: {
               ),
           ),
         ),
-        excludeChatThreads: true,
         sentChatKeys,
       }),
     [

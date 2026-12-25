@@ -178,7 +178,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
               />
             ) : null}
           </View>
-          <No3yStatusMark kind={status.kind} palette={palette} idleMode="dot" />
+          <No3yStatusMark kind={status.kind} thread={thread} palette={palette} idleMode="dot" />
         </Pressable>
       </Menu>
       {treeShown ? (
