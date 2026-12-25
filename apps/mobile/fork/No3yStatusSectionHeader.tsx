@@ -15,15 +15,13 @@ import {
   SIDEBAR_V2_STATUS_SECTION_LABELS,
   type SidebarV2StatusHeaderKey,
 } from "./forkStatusGrouping";
-import { HugeIcon, type HugeIconData } from "./HugeIcon";
+import { HugeIcon } from "./HugeIcon";
 import { useNo3yToggleProgress } from "./no3yMotion";
 
-/** A home section's folding label: an optional 14pt glyph (Projects) or tile (a folder), its name
-    and the chevron. */
+/** A home section's folding label: what leads it (a folder's tile), its name and the chevron. */
 export function No3ySectionLabel(props: {
   readonly label: string;
-  readonly icon?: HugeIconData | undefined;
-  readonly tile?: ReactNode;
+  readonly leading?: ReactNode;
   /** What the section counts, spoken with its name: "3 threads". */
   readonly count: number;
   readonly unit: string;
@@ -68,8 +66,7 @@ export function No3ySectionLabel(props: {
           opacity: pressed ? 0.65 : 1,
         })}
       >
-        {props.icon ? <HugeIcon icon={props.icon} size={14} color={palette.sectionInk} /> : null}
-        {props.tile ? <View style={{ marginRight: 4 }}>{props.tile}</View> : null}
+        {props.leading ? <View style={{ marginRight: 4 }}>{props.leading}</View> : null}
         <Text
           numberOfLines={1}
           style={{

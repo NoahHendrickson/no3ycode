@@ -3,6 +3,7 @@
  * client makes it from the sprint's base folder's favicon and writes it to `icon.json` in the sprint's
  * folder; every client draws the tile's fill and edge live for its theme from the colour in it.
  */
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ProjectReadFileResult } from "@t3tools/contracts/project";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -191,6 +192,12 @@ export function sprintMonogramTile(name: string): SprintTileDrawn {
   }
   return { kind: "monogram", color: oklabToHex(fromLch(0.62, 0.13, (hash / 360) * Math.PI * 2)) };
 }
+
+/** What reads a sprint's tile, for each client's own `readFile`. */
+export const sprintTileFileRequest = (environmentId: EnvironmentId, worktreePath: string) => ({
+  environmentId,
+  input: { cwd: worktreePath, relativePath: SPRINT_TILE_FILE, allowMissing: true },
+});
 
 /** Stands in for the read of a sprint with no folder yet: no file, and nothing to wait for. */
 export const SPRINT_TILE_NO_FILE = Atom.make(

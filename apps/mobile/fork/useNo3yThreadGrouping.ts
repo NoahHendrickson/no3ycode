@@ -7,7 +7,7 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { mobilePreferencesAtom, saveMobilePreferences } from "../src/state/preferences";
 import { useAtomCommand } from "../src/state/use-atom-command";
-import type { No3yThreadGrouping } from "./mobileStatusGrouping";
+import type { No3yThreadGrouping } from "./no3yThreadGrouping";
 
 export function useNo3yThreadGrouping() {
   const preferencesResult = useAtomValue(mobilePreferencesAtom);

@@ -1415,6 +1415,9 @@
   tier: 4
   files:
     - apps/web/src/custom/sidebarV2ProjectGrouping.ts
+    # The bucketing, which the iPhone's folder grouping uses too (no3y-thread-grouping).
+    - packages/client-runtime/src/forkThreadSections.ts
+    - packages/client-runtime/src/forkThreadSections.test.ts
     - apps/web/src/custom/SidebarV2ProjectGroupHeader.tsx
     - apps/web/src/theme.custom.css
     # Shared with fork-sidebar-chrome, which owns the two rows themselves and
@@ -1583,8 +1586,8 @@
     sits between a folder header and that folder's cards, and only Mark all
     as read of the trailing controls: the folder's header has the rest.
 
-    Web and desktop only: the iOS list is always grouped by status and has no
-    Group by control.
+    Web and desktop only: the iPhone's Group by (no3y-thread-grouping) has no
+    combined choice yet.
   tier: 4
   files:
     # All shared with sidebar-v2-project-grouping and sidebar-v2-status-grouping, whose fences
@@ -12161,15 +12164,17 @@
     A folder header is the status headers' label led by the tile the Mac's folder header draws
     (owner, 2026-12-24: "On desktop the folders use the project tiles, ios should do that too"), by
     the rules under fork-sidebar-profiles, with a folder glyph for No folder and Unknown folder. The
-    phone has no canvas, so iOS decodes the favicon to a PNG and JavaScript reads its pixels. Folders are the Folder filter's groups, pinned first, then by the
-    latest message you sent. Cards under a folder's header leave its name off, as the Mac's do.
-    With one folder in scope no folder header draws, as on the Mac. An ungrouped run takes a
+    phone has no canvas, so iOS decodes the favicon to a PNG and JavaScript reads its pixels.
+    Folders are the Folder filter's groups, pinned first, then by the latest message you sent.
+    Cards under a folder's header leave its name off, as the Mac's do. With one open folder in
+    scope (archived ones do not count) no folder header draws, as on the Mac. An ungrouped run takes a
     "Threads" header only when another section sits above it, so it never reads as Pinned.
     iPad and Android keep upstream's list, whose folder grouping is the Boring sidebar lab.
   tier: 4
   files:
     - apps/mobile/fork/No3yThreadGroupHeader.tsx
     - apps/mobile/fork/no3yFolderTile.ts
+    - apps/mobile/fork/no3yThreadGrouping.ts
     - apps/mobile/fork/useNo3yThreadGrouping.ts
   shadows: []
   watch:

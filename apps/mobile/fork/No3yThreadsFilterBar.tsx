@@ -19,15 +19,14 @@ import { NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import {
   NO3Y_STATUS_FILTER_OPTIONS,
-  NO3Y_THREAD_GROUPING_OPTIONS,
   NO3Y_THREAD_SORT_OPTIONS,
   type No3yStatusFilter,
-  type No3yThreadGrouping,
   type No3yThreadSortOrder,
 } from "./mobileStatusGrouping";
 import { NO3Y_TRAY_BAR_HEIGHT } from "./No3yBottomTray";
 import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import { No3yGlassLayer } from "./No3yGlass";
+import { NO3Y_THREAD_GROUPING_OPTIONS, type No3yThreadGrouping } from "./no3yThreadGrouping";
 import { useNo3ySearchFocus } from "./useNo3ySearchFocus";
 
 const checked = (on: boolean) => (on ? ("on" as const) : ("off" as const));
@@ -55,7 +54,7 @@ export function No3yThreadsFilterBar(props: {
     props.selectedEnvironmentId !== null ||
     props.selectedProjectKey !== null ||
     props.statusFilter !== "all";
-  const sorted = props.sortOrder !== "status";
+  const viewChanged = props.sortOrder !== "status" || props.grouping !== "status";
 
   const filterActions: MenuProps["actions"] = [
     {
@@ -222,7 +221,7 @@ export function No3yThreadsFilterBar(props: {
         palette={palette}
         accessibilityLabel="Group and sort threads"
         icon={ArrowUpDownIcon}
-        selected={sorted}
+        selected={viewChanged}
         actions={viewActions}
         onPressAction={select}
       />

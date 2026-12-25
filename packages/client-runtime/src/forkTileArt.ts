@@ -3,10 +3,17 @@
  * Pure: it takes RGBA pixels and says what the tile shows, so web and iOS make the same tile.
  */
 import {
+  isProjectFaviconFallbackUrl,
+  projectFaviconRevision,
+} from "@t3tools/shared/projectFavicon";
+
+import {
   type Oklab,
   oklabChroma,
   oklabHue,
   rgbToOklab,
+  SPRINT_TILE_VERSION,
+  type SprintFaviconTile,
   type SprintFaviconTileKind,
   sprintTileColor,
 } from "./forkSprintTile.ts";
@@ -25,6 +32,9 @@ export type TileArt =
   | { readonly kind: "art"; readonly base: Oklab | null; readonly ownTile: boolean }
   /** Nothing drawn. */
   | { readonly kind: "empty" };
+
+/** At or under this size a favicon image is pixel art: it scales without smoothing. */
+export const TILE_PIXEL_ART_MAX = 48;
 
 const distance = (p: Oklab, q: Oklab) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 const smoothstep = (e0: number, e1: number, x: number) => {
@@ -271,4 +281,34 @@ export function tileArtPixels(art: TileArt, pixels: TilePixels): TilePixels | nu
     }
   }
   return { width, height, data };
+}
+
+/** The favicon at `url` as a tile, made as `markKind` when the owner picked one, or null when it
+    shows nothing usable. The client reads the image and draws what the tile stores, since only it
+    can decode and encode one. Throws when the favicon cannot be read. */
+export async function faviconTile<Favicon extends { readonly pixels: TilePixels }>(
+  client: {
+    readonly read: (url: string) => Promise<Favicon>;
+    /** The art as a PNG data URL, null when there is nothing to draw. */
+    readonly encode: (
+      art: Exclude<TileArt, { readonly kind: "empty" }>,
+      favicon: Favicon,
+    ) => string | null;
+  },
+  projectId: string,
+  url: string,
+  markKind: SprintFaviconTileKind | undefined,
+): Promise<SprintFaviconTile | null> {
+  if (isProjectFaviconFallbackUrl(url)) return null;
+  const favicon = await client.read(url);
+  const art = readTileArt(favicon.pixels, markKind);
+  const image = art.kind === "empty" ? null : client.encode(art, favicon);
+  if (art.kind === "empty" || image === null) return null;
+  return {
+    version: SPRINT_TILE_VERSION,
+    kind: art.kind,
+    color: sprintTileColor(art.base),
+    image,
+    source: { projectId, revision: projectFaviconRevision(url) },
+  };
 }

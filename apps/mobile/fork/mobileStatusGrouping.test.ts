@@ -91,6 +91,7 @@ describe("buildNo3yStatusGroupedList", () => {
       projectTitleByKey: new Map([[`${ENV_ID}:${PROJECT_A}`, "Atlas"]]),
       statusFilter: "all",
       sortOrder: "status",
+      grouping: { by: "status" },
       collapsedSections: new Set(),
       snoozedShelfExpanded: false,
       settledShelfExpanded: false,
@@ -143,6 +144,7 @@ describe("buildNo3yStatusGroupedList", () => {
       searchQuery: "",
       statusFilter: "all",
       sortOrder: "status",
+      grouping: { by: "status" },
       collapsedSections: new Set(),
       snoozedShelfExpanded: true,
       settledShelfExpanded: true,
@@ -220,6 +222,7 @@ describe("buildNo3yStatusGroupedList", () => {
       searchQuery: "",
       statusFilter: "all",
       sortOrder: "status",
+      grouping: { by: "status" },
       collapsedSections: new Set(),
       snoozedShelfExpanded: true,
       settledShelfExpanded: true,
@@ -278,6 +281,7 @@ describe("buildNo3yStatusGroupedList", () => {
       searchQuery: "",
       statusFilter: "idle",
       sortOrder: "created_at",
+      grouping: { by: "status" },
       collapsedSections: new Set(),
       snoozedShelfExpanded: true,
       settledShelfExpanded: true,
@@ -299,6 +303,7 @@ describe("buildNo3yStatusGroupedList", () => {
       searchQuery: "",
       statusFilter: "all",
       sortOrder: "status",
+      grouping: { by: "status" },
       collapsedSections: new Set(["idle"]),
       snoozedShelfExpanded: true,
       settledShelfExpanded: true,
@@ -347,6 +352,7 @@ describe("buildNo3yStatusGroupedList", () => {
         searchQuery: "",
         statusFilter: "all",
         sortOrder: "status",
+        grouping: { by: "status" },
         collapsedSections: new Set(),
         snoozedShelfExpanded: false,
         settledShelfExpanded: false,
@@ -363,7 +369,7 @@ describe("buildNo3yStatusGroupedList", () => {
       });
 
     it("groups active threads under their folders, between Pinned and the shelves", () => {
-      const list = outline({ grouping: "folder", folders: [SCRATCH, ATLAS] });
+      const list = outline({ grouping: { by: "folder", folders: [SCRATCH, ATLAS] } });
       expect(list.slice(0, 5)).toEqual([
         "# pinned",
         "pinned +folder",
@@ -378,8 +384,7 @@ describe("buildNo3yStatusGroupedList", () => {
     it("folds one folder, and applies the status filter inside folders", () => {
       expect(
         outline({
-          grouping: "folder",
-          folders: [ATLAS, SCRATCH],
+          grouping: { by: "folder", folders: [ATLAS, SCRATCH] },
           collapsedSections: new Set(["folder:atlas"]),
         }),
       ).toEqual([
@@ -393,15 +398,16 @@ describe("buildNo3yStatusGroupedList", () => {
         "# settled",
       ]);
       expect(
-        outline({ grouping: "folder", folders: [ATLAS, SCRATCH], statusFilter: "input" }),
+        outline({ grouping: { by: "folder", folders: [ATLAS, SCRATCH] }, statusFilter: "input" }),
       ).toEqual(["# Atlas (1)", "atlas-input"]);
     });
 
-    it("draws one run without grouping or with a single folder, headed only below other sections", () => {
+    it("draws one run without grouping or with a single open folder, headed only below other sections", () => {
       const rest = threads.filter((thread) => thread.pinnedAt === null);
       for (const view of [
-        { grouping: "none", folders: [] },
-        { grouping: "folder", folders: [ATLAS] },
+        { grouping: { by: "none" } },
+        { grouping: { by: "folder", folders: [ATLAS] } },
+        { grouping: { by: "folder", folders: [ATLAS, { ...SCRATCH, archived: true }] } },
       ] as const) {
         expect(outline(view)[2]).toBe("# Threads (4)");
         const unheaded = outline({ ...view, threads: rest });
@@ -434,6 +440,7 @@ describe("buildNo3yStatusGroupedList", () => {
       searchQuery: "",
       statusFilter: "all",
       sortOrder: "status",
+      grouping: { by: "status" },
       collapsedSections: new Set(),
       snoozedShelfExpanded: false,
       settledShelfExpanded: false,
@@ -452,6 +459,7 @@ describe("buildNo3yStatusGroupedList", () => {
       searchQuery: "",
       statusFilter: "all",
       sortOrder: "status",
+      grouping: { by: "status" },
       collapsedSections: new Set(),
       snoozedShelfExpanded: false,
       settledShelfExpanded: false,
@@ -471,6 +479,7 @@ describe("buildNo3yStatusGroupedList", () => {
       searchQuery: "",
       statusFilter: "all",
       sortOrder: "status",
+      grouping: { by: "status" },
       collapsedSections: new Set(),
       snoozedShelfExpanded: false,
       settledShelfExpanded: false,

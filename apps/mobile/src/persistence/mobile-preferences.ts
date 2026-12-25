@@ -40,6 +40,9 @@ import {
 /* fork:begin no3y-mobile-interface-font — see .fork/customizations.yaml#no3y-mobile-interface-font */
 import { isNo3yInterfaceFont, type No3yInterfaceFont } from "../../fork/no3yInterfaceFont";
 /* fork:end no3y-mobile-interface-font */
+/* fork:begin no3y-thread-grouping — see .fork/customizations.yaml#no3y-thread-grouping */
+import { isNo3yThreadGrouping, type No3yThreadGrouping } from "../../fork/no3yThreadGrouping";
+/* fork:end no3y-thread-grouping */
 
 const PREFERENCES_KEY = "t3code.preferences";
 const PREFERENCES_FALLBACK_KEY = "t3code.preferences.fallback";
@@ -187,7 +190,7 @@ export interface Preferences {
   /* fork:end no3y-projects-grid */
   /* fork:begin no3y-thread-grouping — see .fork/customizations.yaml#no3y-thread-grouping */
   /** What Home's threads are grouped by; status when unset. */
-  readonly no3yThreadGrouping?: "status" | "folder" | "none";
+  readonly no3yThreadGrouping?: No3yThreadGrouping;
   /* fork:end no3y-thread-grouping */
   /** Per host, when the newest T3 Connect device this phone has announced first signed in. */
   readonly connectDevicesSeenThrough?: Readonly<Record<string, number>>;
@@ -332,7 +335,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     no3yProjectsGrid?: boolean;
     /* fork:end no3y-projects-grid */
     /* fork:begin no3y-thread-grouping — see .fork/customizations.yaml#no3y-thread-grouping */
-    no3yThreadGrouping?: "status" | "folder" | "none";
+    no3yThreadGrouping?: No3yThreadGrouping;
     /* fork:end no3y-thread-grouping */
     connectDevicesSeenThrough?: Readonly<Record<string, number>>;
     hostPressureDismissals?: HostPressureDismissals;
@@ -499,11 +502,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   /* fork:end no3y-projects-grid */
   /* fork:begin no3y-thread-grouping — see .fork/customizations.yaml#no3y-thread-grouping */
-  if (
-    parsed.no3yThreadGrouping === "status" ||
-    parsed.no3yThreadGrouping === "folder" ||
-    parsed.no3yThreadGrouping === "none"
-  ) {
+  if (isNo3yThreadGrouping(parsed.no3yThreadGrouping)) {
     preferences.no3yThreadGrouping = parsed.no3yThreadGrouping;
   }
   /* fork:end no3y-thread-grouping */

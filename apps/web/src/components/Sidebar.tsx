@@ -452,8 +452,10 @@ import { SidebarV2ProjectGroupHeader } from "~/custom/SidebarV2ProjectGroupHeade
 import {
   buildActiveThreadSections,
   createProjectRefIndex,
-  threadsVisibleInProjectSection,
   UNGROUPED_PROJECT_KEY,
+} from "@t3tools/client-runtime/fork-thread-sections";
+import {
+  threadsVisibleInProjectSection,
   useSidebarV2CollapsedProjects,
   useSidebarV2Grouping,
 } from "~/custom/sidebarV2ProjectGrouping";

@@ -300,6 +300,7 @@
     "./fork-sprint-threads": "./src/forkSprintThreads.ts",
     "./fork-sprint-tile": "./src/forkSprintTile.ts",
     "./fork-folder-tile": "./src/forkFolderTile.ts",
+    "./fork-thread-sections": "./src/forkThreadSections.ts",
     "./fork-tile-art": "./src/forkTileArt.ts",
     "./fork-thread-effort": "./src/forkThreadEffort.ts",
     "./fork-quiet-transcript": "./src/forkQuietTranscript.ts",

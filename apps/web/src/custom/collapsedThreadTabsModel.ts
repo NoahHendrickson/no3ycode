@@ -2,11 +2,11 @@
  * Completed and Working by default, Idle on request, in that order, from status grouping's own
  * pipeline so a tab and its sidebar card always agree, Completed hold included. */
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import type { SidebarV2GroupableProject } from "@t3tools/client-runtime/fork-thread-sections";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import { effectiveSnoozed } from "@t3tools/client-runtime/state/thread-settled";
 
 import type { DraftSessionState } from "../composerDraftStore";
-import type { SidebarV2GroupableProject } from "./sidebarV2ProjectGrouping";
 import {
   buildSidebarV2StatusSections,
   type SidebarV2CompletedHoldTracker,

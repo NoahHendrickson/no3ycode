@@ -1,23 +1,20 @@
 /** Each folder's tile, live, as the Mac draws it — see
     `.fork/customizations.yaml#no3y-thread-grouping`. */
 import { fromBase64, toBase64 } from "@exodus/bytes/base64.js";
-import { createFolderTileAtom, folderProjects } from "@t3tools/client-runtime/fork-folder-tile";
 import {
-  SPRINT_TILE_VERSION,
-  type SprintFaviconTile,
-  type SprintTileChoices,
-  sprintTileColor,
-} from "@t3tools/client-runtime/fork-sprint-tile";
+  createFolderTileAtom,
+  folderIconRequest,
+  folderProjects,
+  folderTileSource,
+} from "@t3tools/client-runtime/fork-folder-tile";
 import {
   enlargeTilePixels,
-  readTileArt,
+  faviconTile,
+  TILE_PIXEL_ART_MAX,
   tileArtPixels,
   type TilePixels,
 } from "@t3tools/client-runtime/fork-tile-art";
-import {
-  isProjectFaviconFallbackUrl,
-  projectFaviconRevision,
-} from "@t3tools/shared/projectFavicon";
+import type { HomeProjectScope } from "@t3tools/client-runtime/state/home-project-scopes";
 import * as Atom from "effect/reactivity/Atom";
 import { convertIndexedToRgb, decode, encode, hasPngSignature } from "fast-png";
 
@@ -29,8 +26,6 @@ import { no3ySprintTileFileAtom } from "./no3ySprintTileFile";
 /** The longest side favicons are read and kept at. The Mac reads them at 256, which takes the
     phone's JavaScript four times as long; under 128 the white or original guess starts to differ. */
 const TILE_IMAGE_SIZE = 128;
-/** At or under this size a favicon is pixel art, as on the Mac. */
-const PIXEL_ART_MAX = 48;
 
 function pngPixels(png: Uint8Array): TilePixels {
   const { width, height, channels, depth, data: samples, palette } = decode(png);
@@ -48,10 +43,10 @@ function pngPixels(png: Uint8Array): TilePixels {
 
 /** The favicon as iOS reads it correctly: its decoder darkens the soft edges of a PNG whose palette
     is under 8 bits, so that one is handed over as RGBA. */
-async function readableFavicon(uri: string): Promise<string> {
-  const png = new Uint8Array(await (await fetch(uri)).arrayBuffer());
+async function readableFavicon(url: string): Promise<string> {
+  const png = new Uint8Array(await (await fetch(url)).arrayBuffer());
   const [depth, colorType] = [png[24], png[25]];
-  if (!hasPngSignature(png) || colorType !== 3 || depth === 8) return uri;
+  if (!hasPngSignature(png) || colorType !== 3 || depth === 8) return url;
   const image = decode(png);
   const { width, height } = image;
   const data = convertIndexedToRgb(image);
@@ -60,28 +55,30 @@ async function readableFavicon(uri: string): Promise<string> {
 }
 
 /** The favicon's pixels, whatever its format: iOS decodes it and hands it back as a PNG. */
-async function faviconPixels(uri: string): Promise<TilePixels> {
+async function readFavicon(url: string): Promise<{ pixels: TilePixels }> {
   const [{ Image }, { ImageManipulator, SaveFormat }, { File }] = await Promise.all([
     import("expo-image"),
     import("expo-image-manipulator"),
     import("expo-file-system"),
   ]);
   const loaded = await Image.loadAsync(
-    { uri: await readableFavicon(uri) },
+    { uri: await readableFavicon(url) },
     { maxWidth: TILE_IMAGE_SIZE, maxHeight: TILE_IMAGE_SIZE },
   );
   const context = ImageManipulator.manipulate(loaded);
   try {
-    // An SVG comes back at the screen's scale, over the size asked for. A small image keeps its
-    // size, but is redrawn too: untouched, it can save as the palette PNG it came from.
     const longest = Math.max(loaded.width, loaded.height);
-    const size = Math.min(longest * loaded.scale, TILE_IMAGE_SIZE);
+    // An SVG is never this small: iOS enlarges one to the size asked for, whatever its own is.
+    const pixelArt = longest <= TILE_PIXEL_ART_MAX;
+    // Pixel art is redrawn at its own size: untouched, it can save as the palette PNG it came from.
+    const size = pixelArt ? longest : TILE_IMAGE_SIZE;
     context.resize(loaded.width === longest ? { width: size } : { height: size });
     const rendered = await context.renderAsync();
     try {
       const saved = await rendered.saveAsync({ format: SaveFormat.PNG, base64: true });
       new File(saved.uri).delete();
-      return pngPixels(fromBase64(saved.base64!));
+      const pixels = pngPixels(fromBase64(saved.base64!));
+      return { pixels: pixelArt ? enlargeTilePixels(pixels, TILE_IMAGE_SIZE) : pixels };
     } finally {
       rendered.release();
     }
@@ -91,43 +88,39 @@ async function faviconPixels(uri: string): Promise<TilePixels> {
   }
 }
 
-async function makeTile(
-  projectId: string,
-  url: string,
-  markKind: SprintTileChoices["markKind"],
-): Promise<SprintFaviconTile | null> {
-  if (isProjectFaviconFallbackUrl(url)) return null;
-  const read = await faviconPixels(url);
-  const pixels =
-    Math.max(read.width, read.height) <= PIXEL_ART_MAX
-      ? enlargeTilePixels(read, TILE_IMAGE_SIZE)
-      : read;
-  const art = readTileArt(pixels, markKind);
-  const image = tileArtPixels(art, pixels);
-  if (art.kind === "empty" || image === null) return null;
-  return {
-    version: SPRINT_TILE_VERSION,
-    kind: art.kind,
-    color: sprintTileColor(art.base),
-    image: `data:image/png;base64,${toBase64(encode({ ...image, channels: 4, depth: 8 }))}`,
-    source: { projectId, revision: projectFaviconRevision(url) },
-  };
-}
+const phoneTiles: Parameters<typeof faviconTile>[0] = {
+  read: readFavicon,
+  encode: (art, { pixels }) => {
+    const image = tileArtPixels(art, pixels);
+    return image === null
+      ? null
+      : `data:image/png;base64,${toBase64(encode({ ...image, channels: 4, depth: 8 }))}`;
+  },
+};
 
 /** Looks up a folder's projects, once for every header. */
-export const no3yFolderProjectsAtom = Atom.make((get) =>
+const folderProjectsAtom = Atom.make((get) =>
   folderProjects(get(environmentThreadShells.threadShellsAtom)),
 );
 
-export const no3yFolderTileAtom = createFolderTileAtom({
+const tileAtom = createFolderTileAtom({
   connectionAtom: environmentSession.preparedConnectionValueAtom,
-  iconAssetAtom: ({ environmentId, cwd, faviconPath }) =>
-    assetEnvironment.createUrl({
-      environmentId,
-      input: {
-        resource: { _tag: "project-favicon", cwd, ...(faviconPath ? { path: faviconPath } : {}) },
-      },
-    }),
+  iconAssetAtom: (folder) => assetEnvironment.createUrl(folderIconRequest(folder)),
   tileFileAtom: no3ySprintTileFileAtom,
-  makeTile,
+  makeTile: (projectId, url, markKind) => faviconTile(phoneTiles, projectId, url, markKind),
 });
+
+/** Changes only with the drawn tile, so a thread's update does not redraw every folder's header. */
+export const no3yFolderTileAtom = Atom.family((folder: HomeProjectScope) =>
+  Atom.make((get) =>
+    get(
+      tileAtom(
+        folderTileSource(
+          folder.title,
+          folder.representative,
+          get(folderProjectsAtom)(folder.projects),
+        ),
+      ),
+    ),
+  ).pipe(Atom.withLabel("no3y-folder-tile")),
+);

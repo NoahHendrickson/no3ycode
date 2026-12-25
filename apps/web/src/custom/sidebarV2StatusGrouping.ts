@@ -38,6 +38,12 @@ import { useSyncExternalStore } from "react";
 
 import { minuteTick } from "@t3tools/client-runtime/clock";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
+import {
+  buildActiveThreadSections,
+  type SidebarV2ActiveSection,
+  type SidebarV2GroupableProject,
+  type SidebarV2GroupableThread,
+} from "@t3tools/client-runtime/fork-thread-sections";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
 import {
   sortInboxThreadsByReturn,
@@ -46,13 +52,9 @@ import {
 
 import { sidebarV2CardStatusFor, type SidebarV2CardStatusKind } from "./sidebarV2CardStatus";
 import {
-  buildActiveThreadSections,
   isAnyKey,
   threadsVisibleInProjectSection,
   useSidebarV2CollapsedKeys,
-  type SidebarV2ActiveSection,
-  type SidebarV2GroupableProject,
-  type SidebarV2GroupableThread,
 } from "./sidebarV2ProjectGrouping";
 
 const SIDEBAR_V2_COLLAPSED_STATUS_SECTIONS_STORAGE_KEY =

@@ -64,6 +64,7 @@ import type { WorkspaceEnvironment } from "../src/state/workspaceModel";
 import { flatGlassPalette } from "./flatGlassTheme";
 import {
   no3yStatusGroupedItemsAreEqual,
+  type No3yActiveGrouping,
   type No3yStatusFilter,
   type No3yStatusGroupedListItem,
   type No3yThreadSortOrder,
@@ -81,7 +82,6 @@ import { useNo3yThreadGrouping } from "./useNo3yThreadGrouping";
 
 const ESTIMATED_NO3Y_ROW_HEIGHT = 60;
 const NO3Y_DRAW_DISTANCE = 1_000;
-const NO_FOLDERS: ReadonlyArray<HomeProjectScope> = [];
 
 function FlatGlassScrollView(props: ScrollViewProps) {
   const { themeAppearance } = useAppearancePreferences();
@@ -223,15 +223,18 @@ export function No3yThreadsListView(props: {
   } = useThreadListShelfPreferences();
 
   const { grouping, setGrouping } = useNo3yThreadGrouping();
-  const folders = useMemo(
+  const activeGrouping = useMemo<No3yActiveGrouping>(
     () =>
       grouping === "folder"
-        ? buildBoringProjectFolderScopes({
-            projectScopes: props.projectScopes,
-            threads: props.threads,
-            filterScope: props.scopedProjectGroup,
-          })
-        : NO_FOLDERS,
+        ? {
+            by: grouping,
+            folders: buildBoringProjectFolderScopes({
+              projectScopes: props.projectScopes,
+              threads: props.threads,
+              filterScope: props.scopedProjectGroup,
+            }),
+          }
+        : { by: grouping },
     [grouping, props.projectScopes, props.threads, props.scopedProjectGroup],
   );
   const {
@@ -252,8 +255,7 @@ export function No3yThreadsListView(props: {
     environmentLabelById: props.searchEnvironmentLabelById,
     statusFilter: props.statusFilter,
     sortOrder: props.sortOrder,
-    grouping,
-    folders,
+    grouping: activeGrouping,
     settlementEnvironmentIds: props.settlementEnvironmentIds,
     snoozeEnvironmentIds: props.snoozeEnvironmentIds,
     pinReorderEnvironmentIds: props.pinReorderEnvironmentIds,

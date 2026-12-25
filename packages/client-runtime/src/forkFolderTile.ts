@@ -73,6 +73,18 @@ export function folderTileSource(
   };
 }
 
+/** What asks a folder's machine for its icon file, for each client's own `createUrl`. */
+export const folderIconRequest = ({ environmentId, cwd, faviconPath }: ProjectFaviconTarget) => ({
+  environmentId,
+  input: {
+    resource: {
+      _tag: "project-favicon" as const,
+      cwd,
+      ...(faviconPath ? { path: faviconPath } : {}),
+    },
+  },
+});
+
 /** The first tile the owner customised among the folder's projects, else the one made from the
     folder's favicon, else its initials. Both readers return undefined while loading, and the tile
     is null while that could still change it. They run only when reached, since each one starts a
