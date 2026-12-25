@@ -8438,7 +8438,9 @@
     right panel is maximized, the details stay upstream's popover. The rows are still rendered
     where upstream renders them, inside the chat, and ThreadDetailsCard portals them into the
     column (ThreadDetailsDock), so upstream's canvas never holds a card: ChatCanvas gets a null
-    threadRef and its card layout is upstream's, unused.
+    threadRef and its card layout is upstream's, unused. The column borrows the preview's shell
+    but is the chat's: its keys, pastes and history swipes go to the chat, focus returns to the
+    details toggle, and a file dropped on it is refused rather than attached.
   tier: 4
   files:
     - apps/web/src/custom/stageColumns/ThreadDetailsDock.tsx
@@ -8450,8 +8452,12 @@
     - apps/web/src/components/chat/ThreadDetailsCard.tsx
     - apps/web/src/components/chat/ThreadDetailsPanel.tsx
     - apps/web/src/components/preview/PreviewPanelShell.tsx
+    - apps/web/src/components/preview/PreviewView.tsx
+    - apps/web/src/components/HistorySwipeNavigation.tsx
+    - apps/web/src/lib/previewFocus.ts
   verify:
     - apps/web/src/__fork_guards__/forkDetailsSidePanel.test.ts
+    - apps/web/src/components/HistorySwipeNavigation.browser.test.tsx
     - apps/web/src/components/chat/ThreadDetailsCard.browser.test.tsx
     - apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
 

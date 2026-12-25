@@ -21,8 +21,22 @@ import { observeResize } from "../../lib/observeResize";
 import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
 /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
 import { createPortal } from "react-dom";
+import type { DragEvent } from "react";
+import { makeStrayFileDropGuardHandlers } from "../../custom/chatFileDrop";
 /* fork:end fork-details-side-panel */
 import { useOwnerWindow } from "../../lib/ownerWindow";
+
+/* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+// The docked rows are the chat's React children, so its file drop target would hear their drags.
+// Refused as well as stopped: a stopped drop never reaches the window's own guard, and the
+// browser would open the file over the app.
+const strayFileDrop = makeStrayFileDropGuardHandlers();
+const refuseFileDrag = (event: DragEvent) => {
+  if (event.type === "drop") strayFileDrop.onDrop(event);
+  else if (event.type === "dragover") strayFileDrop.onDragOver(event);
+  event.stopPropagation();
+};
+/* fork:end fork-details-side-panel */
 
 // Environment and workspace stay visible at compact density so they remain reachable by scrolling
 // without pushing previously compact cards into essential density.
@@ -204,7 +218,19 @@ export function ThreadDetailsCard({
     >
       {/* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */}
       {forkDockBody
-        ? createPortal(<div onContextMenu={onContextMenu}>{children("full")}</div>, forkDockBody)
+        ? createPortal(
+            <div
+              className="flex-1"
+              onContextMenu={onContextMenu}
+              onDragEnter={refuseFileDrag}
+              onDragOver={refuseFileDrag}
+              onDragLeave={refuseFileDrag}
+              onDrop={refuseFileDrag}
+            >
+              {children("full")}
+            </div>,
+            forkDockBody,
+          )
         : null}
       {/* fork:end fork-details-side-panel */}
       {/* Rendered in both modes: base-ui keeps a popup that unmounts mid-open

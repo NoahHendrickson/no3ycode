@@ -588,7 +588,7 @@ import { ForkWaitingCard, ForkWaitingChip } from "~/custom/nextSteps/ForkWaiting
 /* fork:end fork-next-steps */
 /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
 import { SprintSplitSelection } from "~/custom/threadLaunchCards/forkThreadHost";
-import { useSprintThreadSplit } from "~/custom/sprints/useSprintThreadSplit";
+import { useProjectChatSeat, useSprintThreadSplit } from "~/custom/sprints/useSprintThreadSplit";
 /* fork:end fork-sprint-thread-split */
 /* fork:begin fork-stage-header — see .fork/customizations.yaml#fork-stage-header */
 import { useStageHeaderParent } from "~/custom/stageColumns/stageHeaderParent";
@@ -2619,11 +2619,15 @@ export default function ChatView(props: ChatViewProps) {
      Upstream docks a card on the chat canvas and asks the canvas whether it fits. The fork's
      details are a stage column, so the stage row decides. */
   const [forkDetailsDockBody, setForkDetailsDockBody] = useState<HTMLElement | null>(null);
-  // Follows sprintSplit, which is built further down from the actions this mode feeds.
-  const [forkProjectChat, setForkProjectChat] = useState<"inline" | "hidden" | null>(null);
+  const projectChatSeat = useProjectChatSeat(
+    !embedded && !splitPane.split && !splitPane.floating ? serverThreadShell : null,
+    scopeThreadRef(environmentId, threadId),
+    workspaceLayoutElement,
+    rightPanelMaximized,
+  );
   const forkDetailsFit = useThreadDetailsFitStage(workspaceLayoutElement, {
-    projectChat: forkProjectChat === "inline",
-    threadsPanel: forkBotThreadsInline && forkProjectChat === null,
+    projectChat: projectChatSeat.inline,
+    threadsPanel: forkBotThreadsInline && projectChatSeat.key === null,
     rightPanel: inlineRightPanelOwnsTitleBar,
   });
   const threadPanelPresentation =
@@ -4557,17 +4561,13 @@ export default function ChatView(props: ChatViewProps) {
 
   /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
   const sprintSplit = useSprintThreadSplit(
-    !embedded && !splitPane.split && !splitPane.floating ? serverThreadShell : null,
+    projectChatSeat,
     sideChatParentPanel,
     workspaceLayoutElement,
     rightPanelMaximized,
   );
   const hideSprintPanel = sprintSplit !== null;
   /* fork:end fork-sprint-thread-split */
-  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
-  const projectChatNow = sprintSplit && (sprintSplit.inline ? "inline" : "hidden");
-  if (projectChatNow !== forkProjectChat) setForkProjectChat(projectChatNow);
-  /* fork:end fork-details-side-panel */
   /* fork:begin fork-chat-file-drop — see .fork/customizations.yaml#fork-chat-file-drop */
   // Upstream's column handlers below own attaching; this window-level guard
   // only swallows file drops they (or any nested target) did not claim, so a
@@ -4647,6 +4647,21 @@ export default function ChatView(props: ChatViewProps) {
   /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
   const forkDetailsDocked = threadPanelPresentation === "inline";
   const forkDetailsDockOpen = forkDetailsDocked && threadPanelInlineOpen && !forkProjectlessDraft;
+  // The stage's rightmost header keeps clear of Windows' caption buttons, which sit over the
+  // right pane of a split only and never over the floating window.
+  const titleBarInsetOwner =
+    !reserveTitleBarControlInset ||
+    splitLead ||
+    splitPane.floating ||
+    (splitPane.split && splitPane.leading)
+      ? null
+      : inlineRightPanelOwnsTitleBar
+        ? "right"
+        : forkDetailsDockOpen
+          ? "details"
+          : forkBotThreadsInline && !hideSprintPanel
+            ? "threads"
+            : "chat";
   /* fork:end fork-details-side-panel */
   const panelToggleControlProps = {
     terminalAvailable: activeProject !== null,
@@ -4918,24 +4933,9 @@ export default function ChatView(props: ChatViewProps) {
               isElectron
                 ? cn(
                     "drag-region flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center px-3 sm:px-5",
-                    reserveTitleBarControlInset &&
-                      !inlineRightPanelOwnsTitleBar &&
-                      /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
-                      !forkDetailsDockOpen &&
+                    /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+                    titleBarInsetOwner === "chat" &&
                       /* fork:end fork-details-side-panel */
-                      /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads
-                         The Threads panel's header keeps clear of the native controls instead. */
-                      /* fork:begin fork-sprint-thread-split — see .fork/customizations.yaml#fork-sprint-thread-split */
-                      !splitLead &&
-                      (!forkBotThreadsInline || hideSprintPanel) &&
-                      /* fork:end fork-sprint-thread-split */
-                      /* fork:end fork-bot-work-threads */
-                      /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads */
-                      // Native window controls sit over the right pane only,
-                      // and never over the floating window.
-                      (!splitPane.split || !splitPane.leading) &&
-                      !splitPane.floating &&
-                      /* fork:end fork-split-threads */
                       "wco:pr-(--workspace-native-controls-inset)",
                   )
                 : "flex h-[var(--workspace-topbar-height)] min-h-[var(--workspace-topbar-height)] shrink-0 items-center pl-(--workspace-gutter-start) pr-(--workspace-gutter-end)",
@@ -5781,12 +5781,9 @@ export default function ChatView(props: ChatViewProps) {
           workspaceLayoutElement={workspaceLayoutElement}
           sheet={prefersPlanSidebarSheet}
           open={forkBotThreadsShown}
-          rightPanelInline={
-            inlineRightPanelOwnsTitleBar ||
-            /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
-            forkDetailsDockOpen
-            /* fork:end fork-details-side-panel */
-          }
+          /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+          rightPanelInline={titleBarInsetOwner !== "threads"}
+          /* fork:end fork-details-side-panel */
           animationsActive={panelAnimationsActive && !rightPanelMaximized}
           animationDurationMs={panelAnimationDurationMs}
           parentPanel={sideChatParentPanel}
@@ -5800,12 +5797,7 @@ export default function ChatView(props: ChatViewProps) {
           row={workspaceLayoutElement}
           threadKey={activeThreadKey}
           open={forkDetailsDockOpen}
-          rightmost={
-            reserveTitleBarControlInset &&
-            !inlineRightPanelOwnsTitleBar &&
-            !splitLead &&
-            (!splitPane.split || !splitPane.leading)
-          }
+          ownsTitleBarInset={titleBarInsetOwner === "details"}
           bodyRef={setForkDetailsDockBody}
           onClose={toggleThreadPanelStable}
         />

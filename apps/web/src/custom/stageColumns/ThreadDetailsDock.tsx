@@ -58,8 +58,8 @@ interface ThreadDetailsDockProps {
   readonly row: HTMLElement | null;
   readonly threadKey: string;
   readonly open: boolean;
-  /** No right panel to its right, so its header is the one under Windows' caption buttons. */
-  readonly rightmost: boolean;
+  /** Its header is the one under Windows' caption buttons. */
+  readonly ownsTitleBarInset: boolean;
   readonly bodyRef: (element: HTMLElement | null) => void;
   readonly onClose: () => void;
 }
@@ -80,7 +80,7 @@ function ThreadDetailsColumn({
   row,
   threadKey,
   open,
-  rightmost,
+  ownsTitleBarInset,
   bodyRef,
   onClose,
 }: ThreadDetailsDockProps) {
@@ -105,7 +105,7 @@ function ThreadDetailsColumn({
             // The title starts where the rows' icons do.
             "flex h-(--workspace-topbar-height) min-h-(--workspace-topbar-height) shrink-0 items-center gap-1 border-b border-border ps-4.5 pe-2",
             isElectron && "drag-region",
-            isElectron && rightmost && "wco:pr-(--workspace-native-controls-inset)",
+            isElectron && ownsTitleBarInset && "wco:pr-(--workspace-native-controls-inset)",
           )}
           data-fork-details-panel-header=""
         >
@@ -119,7 +119,8 @@ function ThreadDetailsColumn({
         {/* Takes the focus an open asks for, ahead of the close button. */}
         <div tabIndex={-1} data-workspace-focus-default="" className="min-h-0 flex-1 outline-none">
           <ScrollArea scrollFade>
-            <div ref={bodyRef} />
+            {/* As tall as the column, so its empty space takes the rows' context menu too. */}
+            <div ref={bodyRef} className="flex min-h-full flex-col" />
           </ScrollArea>
         </div>
       </aside>

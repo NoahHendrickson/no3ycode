@@ -3116,7 +3116,8 @@
    layered !important outranks any unlayered one, so this joins that layer
    and wins there on specificity. Inlet Black's card is the sidebar's charcoal
    and takes the same lift (its --fork-outline-hover-bg is the sidebar's
-   hover step). Under Inlet a subagent row whose hover card is out as a tab
+   hover step); the docked details there sit on the light panel instead and
+   keep upstream's tint. Under Inlet a subagent row whose hover card is out as a tab
    is painted by the tab alone (theme.custom.inlet-menus.css). */
 @layer utilities {
   :root[data-fork="noahhendrickson-t3code"]:is(

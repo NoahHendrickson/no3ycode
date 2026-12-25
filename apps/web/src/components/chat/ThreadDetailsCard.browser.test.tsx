@@ -146,6 +146,26 @@ it("moves an open popover into the stage column once the stage has room", async 
   column.remove();
 });
 
+it("refuses a file dropped on the docked details, which the chat would otherwise attach", async () => {
+  using fixture = setup();
+  const column = document.createElement("div");
+  document.body.append(column);
+  const attach = vi.fn();
+  await using _screen = await render(
+    <div onDrop={attach}>
+      <Card threadRef={threadB} inline fixture={fixture} dockBody={column} />
+    </div>,
+  );
+  const dataTransfer = new DataTransfer();
+  dataTransfer.items.add(new File(["x"], "x.txt"));
+  const drop = new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer });
+  await expect.element(page.getByText("Details for thread-b")).toBeVisible();
+  page.getByText("Details for thread-b").element().dispatchEvent(drop);
+  expect(attach).not.toHaveBeenCalled();
+  expect(drop.defaultPrevented).toBe(true);
+  column.remove();
+});
+
 it("sizes the details against the right panel's minimum, so the two cannot trade widths", () => {
   const row = document.createElement("div");
   row.innerHTML = `
