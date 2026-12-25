@@ -176,19 +176,7 @@ function buildCardPopupMask(
 function readDraftCardElements(chatView: Element): HTMLElement[] {
   const hero = chatView.querySelector('[data-chat-composer-overlay="true"][data-draft-hero]');
   if (hero === null) return [];
-  const selectors = [
-    "[data-fork-composer-vessel]",
-    "[data-fork-draft-launchpad-card]",
-    '[data-fork-composer-status-chip="stash"]',
-    "[data-composer-stash-drawer]",
-  ];
-  const elements: HTMLElement[] = [];
-  for (const selector of selectors) {
-    for (const el of hero.querySelectorAll<HTMLElement>(selector)) {
-      elements.push(el);
-    }
-  }
-  return elements;
+  return [...hero.querySelectorAll<HTMLElement>("[data-fork-glass-host]")];
 }
 
 function isClipOverflow(value: string): boolean {

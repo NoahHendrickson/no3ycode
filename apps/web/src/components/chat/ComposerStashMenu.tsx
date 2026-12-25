@@ -305,6 +305,7 @@ export const ComposerStashMenu = memo(function ComposerStashMenu(props: {
       /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
          A card in the composer's dock, like the queue card: focus in it stays in the composer. */
       data-chat-composer-collapsed-controls="true"
+      data-fork-glass-host=""
       /* fork:end fork-composer-shell */
     >
       <ComposerBanner.Row

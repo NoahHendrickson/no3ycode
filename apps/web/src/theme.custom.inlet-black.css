@@ -103,12 +103,7 @@
     --fork-context-chip-bg: var(--fork-inlet-black-frost);
     --fork-context-chip-bg-hover: rgb(198 194 171 / 70%);
 
-    &
-      :is(
-        [data-fork-composer-vessel],
-        [data-fork-composer-status-chip="stash"],
-        [data-composer-stash-drawer]
-      ) {
+    & [data-fork-glass-host]:not([data-fork-draft-launchpad-card]) {
       -webkit-backdrop-filter: blur(12px);
       backdrop-filter: blur(12px);
     }

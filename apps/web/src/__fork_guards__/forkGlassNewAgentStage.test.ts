@@ -50,8 +50,9 @@ const TOKENS = `:is(${ROOT},${FROSTED})`;
 const POPUP = `body.dropdown-glass${FROSTED}`;
 const SUPPORTS = ["@supports (anchor-name: --fork-glass-card)"];
 // The frost hosts, as the sheet lists them inside one :is().
-const HOSTS =
-  ':is([data-fork-composer-stack="true"][data-fork-composer-vessel],[data-fork-composer-stack="true"][data-fork-composer-status-chip="stash"],[data-fork-composer-stack="true"][data-composer-stash-drawer],[data-fork-draft-launchpad-card],[data-chat-header][data-fork-pill])';
+const hosts = (cardsExcept = "") =>
+  `:is([data-fork-composer-stack="true"][data-fork-glass-host]${cardsExcept},[data-chat-header][data-fork-pill])`;
+const HOSTS = hosts();
 
 const sheet = readSibling("../theme.custom.glass.css");
 const rules = cssRules(sheet);
@@ -338,7 +339,7 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
     // except the prompt editor: an editing host is focus-visible on every
     // click and draws no ring, so counting it haloed the vessel on focus.
     const focus = find(
-      `${DRAWN}${DRAFT}${HOSTS}:is(:focus-visible,:has(:focus-visible:not([data-testid="composer-editor"])))`,
+      `${DRAWN}${DRAFT}${hosts(":not([data-composer-stash-drawer])")}:is(:focus-visible,:has(:focus-visible:not([data-testid="composer-editor"])))`,
     );
     expect(flat(focus?.body)).toBe(
       "clip-path: inset(-4px round calc(var(--fork-glass-frost-radius) + 4px));",

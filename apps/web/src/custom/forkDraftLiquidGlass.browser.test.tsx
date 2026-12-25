@@ -22,6 +22,7 @@ function DraftStage() {
       <div data-chat-composer-overlay="true" data-draft-hero="">
         <div
           data-fork-composer-vessel=""
+          data-fork-glass-host=""
           data-testid="vessel"
           style={{ width: 400, height: 120 }}
         />
@@ -155,18 +156,18 @@ describe("useForkDraftLiquidGlass", () => {
 
     const overlay = screen.container.querySelector('[data-chat-composer-overlay="true"]')!;
     const chip = document.createElement("button");
-    chip.setAttribute("data-fork-composer-status-chip", "stash");
+    chip.setAttribute("data-fork-glass-host", "");
     chip.style.cssText = "width:72px;height:26px;border-radius:10px";
     overlay.prepend(chip);
 
     await vi.waitFor(() => expect(states.at(-1)?.cards).toHaveLength(2));
-    expect(states.at(-1)?.cards[1]?.cornerRadius).toBe(10);
+    expect(states.at(-1)?.cards[0]?.cornerRadius).toBe(10);
 
     const drawer = document.createElement("div");
-    drawer.setAttribute("data-composer-stash-drawer", "true");
+    drawer.setAttribute("data-fork-glass-host", "");
     drawer.style.cssText = "width:400px;height:80px;border-radius:16px";
     chip.replaceWith(drawer);
-    await vi.waitFor(() => expect(states.at(-1)?.cards[1]?.cornerRadius).toBe(16));
+    await vi.waitFor(() => expect(states.at(-1)?.cards[0]?.cornerRadius).toBe(16));
 
     drawer.remove();
     await vi.waitFor(() => expect(states.at(-1)?.cards).toHaveLength(1));
