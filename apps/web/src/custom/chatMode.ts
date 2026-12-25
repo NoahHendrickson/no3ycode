@@ -93,13 +93,14 @@ export function chatModeMoveMenuItem(
 ): {
   readonly id: ChatModeMoveMenuId;
   readonly label: string;
+  readonly icon: string;
   readonly separatorBefore: true;
   readonly disabled: boolean;
 } {
   return {
     ...(isChat
-      ? { id: MOVE_TO_CODE, label: "Move to Code" }
-      : { id: MOVE_TO_CHAT, label: "Move to Chat" }),
+      ? { id: MOVE_TO_CODE, label: "Move to Code", icon: "code" }
+      : { id: MOVE_TO_CHAT, label: "Move to Chat", icon: "message-square-text" }),
     separatorBefore: true,
     disabled: !canOperate,
   };

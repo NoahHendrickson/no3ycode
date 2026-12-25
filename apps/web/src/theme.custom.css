@@ -3353,7 +3353,9 @@
    branch picker the hovered row never matched the "current" row beside it.
    Hover takes the selected row's own wash — an alpha, so it reads as a lift
    of whatever the popup paints — and hover on a selected row steps to 12% so
-   the pointer still registers there. Dark only, like the popup fill above. */
+   the pointer still registers there. Dark only, like the popup fill above.
+   The in-page context menu lights by [data-highlighted] alone: the pointer
+   crosses other rows on its way into a submenu. */
 :root[data-fork="noahhendrickson-t3code"].dark
   :is(
     [data-slot="menu-item"],
@@ -3362,7 +3364,7 @@
     [data-slot="menu-sub-trigger"],
     [data-slot="select-item"],
     [data-slot="combobox-item"]
-  ):is([data-highlighted], [data-popup-open], :hover),
+  ):is([data-highlighted], [data-popup-open], :hover:not(:where([data-context-menu] *))),
 :root[data-fork="noahhendrickson-t3code"].dark [data-slot="list-item"]:is(:hover, :focus-visible),
 /* A model row stays lit while the menu its control opened is open, the pointer inside that menu
    (fork-model-picker); dark palettes light rows with this wash over the row's own --accent. */
@@ -3378,7 +3380,10 @@
     [data-slot="menu-radio-item"],
     [data-slot="select-item"],
     [data-slot="combobox-item"]
-  ):is([data-selected], [data-checked]):is([data-highlighted], :hover) {
+  ):is([data-selected], [data-checked]):is(
+    [data-highlighted],
+    :hover:not(:where([data-context-menu] *))
+  ) {
   background: color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 

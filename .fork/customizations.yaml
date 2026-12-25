@@ -256,7 +256,10 @@
     buys a conflict on every sync. Current carriers: imageCompression.test.ts's
     give-up path (~15 encodes of an 8 MB stub through chunked base64 —
     deterministic work, not flake), and AttachmentFilePreview.browser.test.tsx's
-    first draft SVG case, which waits for the lazy image viewer to load.
+    first draft SVG case, which waits for the lazy image viewer to load, and
+    client-runtime's routingAndFailover.test.ts benchmark, which replays nine
+    connection stories on the test clock and took 3.3 to 4.9 of its 5 seconds
+    when it passed (2026-12-24).
     client-runtime threadRequests.test.ts's
     megabyte approval-text split carried one until upstream shrank it to 64 KB
     (2026-12-04 sync).
@@ -284,6 +287,7 @@
     - apps/web/src/lib/imageCompression.test.ts
     - apps/web/src/components/files/AttachmentFilePreview.browser.test.tsx
     - apps/web/src/components/ChatView.browser.test.tsx
+    - packages/client-runtime/benchmarks/routingAndFailover.test.ts
   verify:
     - apps/web/src/__fork_guards__/ciRunners.test.ts
 
@@ -5063,6 +5067,8 @@
     so it shares the row label's baseline.
   tier: 1
   files:
+    - apps/web/src/custom/contextMenuDom.tsx
+    - apps/web/src/custom/menuClassNames.ts
     - apps/web/src/theme.custom.css
     - apps/web/src/theme.custom.palettes.css
     - apps/web/src/components/ChatView.tsx
@@ -5090,10 +5096,14 @@
     - apps/web/src/components/chat/TraitsPicker.tsx
     # Draws the "Start from origin" footer hairline as a border-t.
     - apps/web/src/components/BranchToolbarBranchSelector.tsx
-    # The web build's context menu: its separators run edge to edge (fenced inline style).
+    # The in-page context menu (every right-click menu in browsers and the Mac app) is drawn as a
+    # dropdown menu: its class strings (custom/menuClassNames), slots and icons (custom/contextMenuDom),
+    # MenuSubPopup's offsets and edge-to-edge separators, with none of upstream's inline styles.
+    # It is solid (data-fork-solid-popup; owner, 2026-12-24).
     - apps/web/src/contextMenuFallback.ts
   verify:
     - apps/web/src/__fork_guards__/forkPopupSurface.test.ts
+    - apps/web/src/__fork_guards__/forkContextMenuStyle.browser.test.tsx
 
 - id: fork-glass-floor-color
   intent: >
@@ -10780,9 +10790,9 @@
     menu, select, combobox and autocomplete rows from --fork-menu-row-radius;
     tooltips take --fork-tooltip-radius, -font-size, -line-height and
     -padding-inline / -block. Every read falls back to upstream's own class
-    value, so a theme that sets none draws what upstream draws. menu.tsx
-    exports MenuItem's row (menuRowClassName) and its tones (menuRowToneClassName,
-    "muted"), and custom/ListItem, a row for lists that stay on screen (the new
+    value, so a theme that sets none draws what upstream draws.
+    custom/menuClassNames holds MenuItem's row (menuRowClassName) and its tones
+    (menuRowToneClassName, "muted"), which menu.tsx reads, and custom/ListItem, a row for lists that stay on screen (the new
     agent launchpad, the music strip, the sprint Threads panel), is built from
     the same string, so the two cannot drift. Variants several fork features pick: Button "ghost-tint" (the
     sidebar's icon buttons), RadioGroup density "compact", TableRow
@@ -10792,6 +10802,7 @@
   tier: 4
   files:
     - apps/web/src/custom/ListItem.tsx
+    - apps/web/src/custom/menuClassNames.ts
     - apps/web/src/__fork_guards__/forkPrimitiveTokens.test.ts
     - apps/web/src/__fork_guards__/forkDesignTableAlertVariants.test.ts
   shadows: []

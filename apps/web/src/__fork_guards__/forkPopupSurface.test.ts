@@ -292,7 +292,7 @@ describe("fork guard: fork-popup-surface", () => {
     expect(menu).toContain("data-checked:bg-foreground/[0.08]");
     const hover = cssRules(theme).find(
       (candidate) =>
-        flat(candidate.selector).includes(":is([data-highlighted], [data-popup-open], :hover)") &&
+        flat(candidate.selector).includes(":is([data-highlighted], [data-popup-open], :hover") &&
         candidate.body.includes("var(--foreground) 8%"),
     );
     expect(hover?.selector).toContain(MARKER);
@@ -305,7 +305,7 @@ describe("fork guard: fork-popup-surface", () => {
     );
     const selectedHover = cssRules(theme).find((candidate) =>
       flat(candidate.selector).includes(
-        ":is([data-selected], [data-checked]):is([data-highlighted], :hover)",
+        ":is([data-selected], [data-checked]):is( [data-highlighted], :hover",
       ),
     );
     expect(selectedHover?.selector).toContain(MARKER);
@@ -404,7 +404,10 @@ describe("fork guard: fork-popup-surface", () => {
   it("targets dropdown-glass on the node each primitive actually puts it on", () => {
     // Menu, popover and the glass tooltip: the class sits on the slotted
     // popup element itself.
-    expect(openingTagBefore(menu, 'data-slot="menu-popup"')).toContain("dropdown-glass");
+    expect(openingTagBefore(menu, 'data-slot="menu-popup"')).toContain("menuPopupClassName");
+    expect(readSibling("../custom/menuClassNames.ts")).toMatch(
+      /menuPopupClassName =\s*"dropdown-glass /u,
+    );
     expect(openingTagBefore(popover, 'data-slot="popover-popup"')).toContain("dropdown-glass");
     expect(openingTagBefore(tooltip, 'data-slot="tooltip-popup"')).toContain("dropdown-glass");
 
