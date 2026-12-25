@@ -697,7 +697,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(threadDetail).toContain(
       "!no3yComposerFollowsKeyboard({ no3yLayout: no3yBottomNav, owner: no3yKeyboardOwner })",
     );
-    expect(screenHeader).toContain('onFocus={() => claimNo3yKeyboard("other")}');
+    expect(screenHeader).toContain('else claimNo3yKeyboard("other");');
     // The Mac's "Resume with less context": a header-style glass pill with Compact (sends
     // /compact now) and Keep full history; a send in the no3y layout never compacts first.
     expect(threadDetail).toContain("tokens={props.compactBeforeSend?.tokens ?? null}");

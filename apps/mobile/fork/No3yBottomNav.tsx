@@ -39,6 +39,7 @@ import { isNo3yChatThread } from "./no3yChatRule";
 import { useNo3ySentChats } from "./no3yChatTagging";
 import {
   no3yHomeTabsAtom,
+  setNo3yHomeTab,
   setNo3yHomeTabsEnabled,
   showNo3yHomeTab,
   type No3yHomeTab,
@@ -443,6 +444,8 @@ function No3yBottomNavContent(props: {
   };
 
   const handleOpenThread = (thread: EnvironmentThreadShell) => {
+    // Back from the thread lands on the item it was opened from.
+    if (peekItem !== null && peekItem !== "settings") setNo3yHomeTab(peekItem);
     selectDetail?.({
       name: "Thread",
       params: { environmentId: String(thread.environmentId), threadId: String(thread.id) },

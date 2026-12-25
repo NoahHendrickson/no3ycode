@@ -23,8 +23,8 @@ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { environmentIdsKey } from "@t3tools/client-runtime/state/usage";
 import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import * as Atom from "effect/reactivity/Atom";
-import { useId, type ReactNode } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { useContext, useId, type ReactNode } from "react";
+import { Keyboard, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
@@ -35,6 +35,7 @@ import { useAdaptiveWorkspaceLayout } from "../src/features/layout/adaptive-work
 import { limitsAutoRefreshSetAtom } from "../src/features/usage/usageLimitsRefresh";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { NativeStackScreenOptions } from "../src/native/StackHeader";
+import { NativeWorkspaceTabActivityContext } from "../src/native/v5-workspace-context";
 import { useServerConfigs } from "../src/state/entities";
 import {
   flatGlassPalette,
@@ -185,6 +186,7 @@ function No3ySearchHeader(
 ) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
+  const pane = useContext(NativeWorkspaceTabActivityContext);
   const search = props.searching ? (
     <View
       style={{
@@ -205,8 +207,12 @@ function No3ySearchHeader(
         placeholder={`Search ${props.subject}`}
         placeholderTextColor={palette.faintInk}
         autoFocus
-        // The search owns this keyboard: the composer stays at rest under it.
-        onFocus={() => claimNo3yKeyboard("other")}
+        // The search owns this keyboard: the composer stays at rest under it. iOS also gives focus
+        // back to a search left open on a Home tab that no longer shows, which must not raise it.
+        onFocus={() => {
+          if (pane && !pane.isActive()) Keyboard.dismiss();
+          else claimNo3yKeyboard("other");
+        }}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"

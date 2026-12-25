@@ -447,7 +447,7 @@ export function No3yThreadsListView(props: {
         detail="Choose another folder or create a new task."
       />
     ) : (
-      <EmptyState title="No threads yet" detail="Tap + below to start a new agent session." />
+      <EmptyState title="No threads yet" detail="Tap New agent below to start a session." />
     );
 
   const bottomPadding = Math.max(

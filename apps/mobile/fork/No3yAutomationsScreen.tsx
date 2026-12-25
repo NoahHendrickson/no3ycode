@@ -101,7 +101,8 @@ function TabSegment(props: {
       onPress={props.onPress}
       style={{
         height: SEGMENT_HEIGHT - 6,
-        paddingHorizontal: 14,
+        // The header's five controls fit a 375pt iPhone.
+        paddingHorizontal: 11,
         justifyContent: "center",
       }}
     >

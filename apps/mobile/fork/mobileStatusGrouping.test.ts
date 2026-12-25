@@ -492,6 +492,13 @@ describe("bottom nav route resolution", () => {
       ),
     ).toBe("projects");
     expect(
+      resolveActiveNo3yNavItem([
+        { name: "Home" },
+        { name: "No3yProjectThreads" },
+        { name: "Thread", params: { threadId: "t1" } },
+      ]),
+    ).toBe("projects");
+    expect(
       resolveActiveNo3yNavItem([{ name: "Home" }, { name: "Thread", params: { threadId: "t1" } }]),
     ).toBe("threads");
     expect(

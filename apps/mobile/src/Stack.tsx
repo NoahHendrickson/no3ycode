@@ -609,7 +609,16 @@ function RootStackLayout(props: {
     >
       <HardwareKeyboardCommandProvider pathname={pathname}>
         <ShowcaseReadyMarker />
-        <SettingsEnvironmentFilterProvider open={settingsOpen}>
+        <SettingsEnvironmentFilterProvider
+          /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+          // A run opens its thread over Automations; Back finds the filter as it was.
+          open={
+            settingsOpen ||
+            (no3yHomeTabs.enabled &&
+              props.state.routes.some((route) => route.name === "SettingsScheduledTasks"))
+          }
+          /* fork:end no3y-mobile-redesign */
+        >
           <WorkspaceConnectionStatusProvider>
             <AndroidWorkspaceTabsProvider state={props.state}>
               <AdaptiveWorkspaceLayout

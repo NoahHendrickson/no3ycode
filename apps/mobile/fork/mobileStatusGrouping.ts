@@ -860,7 +860,11 @@ export function resolveActiveNo3yNavItem(
     return "newAgent";
   }
   if (top.name === "No3yProjectThreads") return "projects";
-  if (top.name === "Thread") return routes.at(-2)?.name === "Home" ? homeTab : "threads";
+  if (top.name === "Thread") {
+    const below = routes.at(-2)?.name;
+    if (below === "No3yProjectThreads") return "projects";
+    return below === "Home" ? homeTab : "threads";
+  }
   if (top.name.startsWith("Settings") && !SETTINGS_MODAL_ROUTES.has(top.name)) return "settings";
   return null;
 }
