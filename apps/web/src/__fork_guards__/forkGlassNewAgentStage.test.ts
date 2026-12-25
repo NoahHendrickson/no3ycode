@@ -51,7 +51,7 @@ const POPUP = `body.dropdown-glass${FROSTED}`;
 const SUPPORTS = ["@supports (anchor-name: --fork-glass-card)"];
 // The frost hosts, as the sheet lists them inside one :is().
 const HOSTS =
-  ':is([data-fork-composer-stack="true"][data-fork-composer-vessel],[data-fork-composer-stack="true"][data-fork-composer-status-chip="stash"],[data-fork-draft-launchpad-card],[data-chat-header][data-fork-pill])';
+  ':is([data-fork-composer-stack="true"][data-fork-composer-vessel],[data-fork-composer-stack="true"][data-fork-composer-status-chip="stash"],[data-fork-composer-stack="true"][data-composer-stash-drawer],[data-fork-draft-launchpad-card],[data-chat-header][data-fork-pill])';
 
 const sheet = readSibling("../theme.custom.glass.css");
 const rules = cssRules(sheet);
@@ -373,7 +373,11 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
 
     // Each host's tokens.
     const STACK = `${DRAFT}[data-fork-composer-stack="true"]`;
-    expect(flat(find(`${GLASS}${STACK}[data-fork-composer-vessel]`)?.body)).toBe(
+    expect(
+      flat(
+        find(`${GLASS}${STACK}:is([data-fork-composer-vessel],[data-composer-stash-drawer])`)?.body,
+      ),
+    ).toBe(
       "--fork-glass-frost-wash: var(--fork-composer-vessel-bg); --fork-glass-frost-radius: var(--fork-composer-radius);",
     );
     expect(flat(find(`${GLASS}${STACK}[data-fork-composer-status-chip="stash"]`)?.body)).toBe(

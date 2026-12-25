@@ -143,7 +143,7 @@ describe("useForkDraftLiquidGlass", () => {
     expect(straddling.hasAttribute("data-fork-draft-glass-popup")).toBe(false);
   });
 
-  it("includes composer status chips in the native Liquid Glass cards and drops them on unmount", async () => {
+  it("includes the stash, as a chip and opened, in the native Liquid Glass cards and drops them on unmount", async () => {
     const states: Array<{ readonly cards: ReadonlyArray<{ readonly cornerRadius: number }> }> = [];
     const setDraftGlass = vi.fn((state: unknown) => {
       if (state !== null) states.push(state as (typeof states)[number]);
@@ -162,7 +162,13 @@ describe("useForkDraftLiquidGlass", () => {
     await vi.waitFor(() => expect(states.at(-1)?.cards).toHaveLength(2));
     expect(states.at(-1)?.cards[1]?.cornerRadius).toBe(10);
 
-    chip.remove();
+    const drawer = document.createElement("div");
+    drawer.setAttribute("data-composer-stash-drawer", "true");
+    drawer.style.cssText = "width:400px;height:80px;border-radius:16px";
+    chip.replaceWith(drawer);
+    await vi.waitFor(() => expect(states.at(-1)?.cards[1]?.cornerRadius).toBe(16));
+
+    drawer.remove();
     await vi.waitFor(() => expect(states.at(-1)?.cards).toHaveLength(1));
   });
 });

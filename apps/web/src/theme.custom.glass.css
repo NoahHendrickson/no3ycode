@@ -243,7 +243,7 @@
    its own composite and the screen shows it sharp (the "NO backdrop-filter"
    note in theme.custom.palettes.css, re-confirmed here with blur(40px) on
    the vessel — capturePage blurred, the window did not). So every frosted
-   element — the composer vessel, each context pill and each header pill —
+   element — the composer vessel, the stash, each context pill and each header pill —
    carries a second copy of the picture, pre-blurred, and the trick is only
    to put it exactly where the stage's copy is: a
    `position: fixed` pseudo-element whose four insets come from the chat
@@ -300,6 +300,7 @@
     :is(
       [data-fork-composer-stack="true"] [data-fork-composer-vessel],
       [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
+      [data-fork-composer-stack="true"] [data-composer-stash-drawer],
       [data-fork-draft-launchpad-card],
       [data-chat-header] [data-fork-pill]
     ) {
@@ -316,6 +317,7 @@
     :is(
       [data-fork-composer-stack="true"] [data-fork-composer-vessel],
       [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
+      [data-fork-composer-stack="true"] [data-composer-stash-drawer],
       [data-fork-draft-launchpad-card],
       [data-chat-header] [data-fork-pill]
     ) {
@@ -330,6 +332,7 @@
     :is(
       [data-fork-composer-stack="true"] [data-fork-composer-vessel],
       [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
+      [data-fork-composer-stack="true"] [data-composer-stash-drawer],
       [data-chat-header] [data-fork-pill]
     ) {
     background: var(--fork-glass-frost-floor);
@@ -342,6 +345,7 @@
     :is(
       [data-fork-composer-stack="true"] [data-fork-composer-vessel],
       [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
+      [data-fork-composer-stack="true"] [data-composer-stash-drawer],
       [data-fork-draft-launchpad-card],
       [data-chat-header] [data-fork-pill]
     ):is(:focus-visible, :has(:focus-visible:not([data-testid="composer-editor"]))) {
@@ -355,6 +359,7 @@
     :is(
       [data-fork-composer-stack="true"] [data-fork-composer-vessel],
       [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
+      [data-fork-composer-stack="true"] [data-composer-stash-drawer],
       [data-fork-draft-launchpad-card],
       [data-chat-header] [data-fork-pill]
     )::before {
@@ -381,7 +386,7 @@
     ).dark[data-fork-theme="cool-darker"]
     [data-chat-column-maximized-away][data-fork-draft-hero]
     [data-fork-composer-stack="true"]
-    [data-fork-composer-vessel] {
+    :is([data-fork-composer-vessel], [data-composer-stash-drawer]) {
     --fork-glass-frost-wash: var(--fork-composer-vessel-bg);
     --fork-glass-frost-radius: var(--fork-composer-radius);
   }
@@ -502,6 +507,7 @@
   :is(
     [data-fork-composer-stack="true"] [data-fork-composer-vessel],
     [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
+    [data-fork-composer-stack="true"] [data-composer-stash-drawer],
     [data-fork-draft-launchpad-card],
     [data-chat-header] [data-fork-pill]
   ),
