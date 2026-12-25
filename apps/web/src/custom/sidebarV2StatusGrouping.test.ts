@@ -5,13 +5,17 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { resolveSidebarV2CardStatusKind, sidebarV2CardTopStatus } from "./sidebarV2CardStatus";
 import { buildSidebarDraftShell } from "./sidebarV2DraftRows";
+import { createProjectRefIndex } from "./sidebarV2ProjectGrouping";
 import { threadCardTitleRecedes } from "./sidebarV2RowPolicy";
 import {
   buildSidebarV2StatusSections,
   createSidebarV2CompletedHoldTracker,
   groupSidebarV2StatusSections,
+  nestStatusSectionsInProjects,
+  projectStatusSectionKey,
   sidebarV2StatusBucketForKind,
   splitSidebarV2DraftsSection,
+  visibleProjectStatusSections,
   type SidebarV2StatusBucket,
 } from "./sidebarV2StatusGrouping";
 
@@ -308,5 +312,72 @@ describe("threadCardTitleRecedes under a status section", () => {
   it("never dims the open or selected card", () => {
     expect(recedes("idle", true)).toBe(false);
     expect(recedes("working", false, true)).toBe(false);
+  });
+});
+
+describe("nestStatusSectionsInProjects", () => {
+  const thread = (id: string, projectId: string) => ({ id, environmentId: "local", projectId });
+  const group = (projectId: string) => ({
+    projectKey: projectId,
+    displayName: projectId,
+    memberProjectRefs: [{ environmentId: "local", projectId }],
+  });
+  const status = <T>(bucket: SidebarV2StatusBucket, threads: readonly T[]) => ({
+    kind: "status" as const,
+    header: null,
+    status: bucket,
+    threads,
+    threadCount: threads.length,
+  });
+  const projectGroups = [group("p1"), group("p2")];
+  const nested = nestStatusSectionsInProjects({
+    sections: [
+      status("input", [thread("b1", "p2")]),
+      status("working", [thread("a1", "p1"), thread("b2", "p2")]),
+      status("idle", [thread("a2", "p1"), thread("x", "gone")]),
+    ],
+    projectGroups,
+    projectRefIndex: createProjectRefIndex(projectGroups),
+  });
+
+  it("keeps status order inside each folder, drops empty statuses and loses no thread", () => {
+    expect(
+      nested.map((folder) => [
+        folder.header?.displayName,
+        folder.threads.map((entry) => entry.id),
+        folder.statusSections.map((section) => [section.status, section.threadCount]),
+      ]),
+    ).toEqual([
+      [
+        "p1",
+        ["a1", "a2"],
+        [
+          ["working", 1],
+          ["idle", 1],
+        ],
+      ],
+      [
+        "p2",
+        ["b1", "b2"],
+        [
+          ["input", 1],
+          ["working", 1],
+        ],
+      ],
+      [null, ["x"], [["idle", 1]]],
+    ]);
+  });
+
+  it("folds a status in one folder only, keeping the open thread", () => {
+    const paint = (projectKey: string, index: number, openId: string | null) =>
+      visibleProjectStatusSections({
+        projectKey,
+        statusSections: nested[index]!.statusSections,
+        collapsedKeys: new Set([projectStatusSectionKey("p1", "working")]),
+        keepThread: (entry) => entry.id === openId,
+      }).map((section) => section.threads.map((entry) => entry.id));
+    expect(paint("p1", 0, null)).toEqual([[], ["a2"]]);
+    expect(paint("p1", 0, "a1")).toEqual([["a1"], ["a2"]]);
+    expect(paint("p2", 1, null)).toEqual([["b1"], ["b2"]]);
   });
 });

@@ -46,7 +46,9 @@ describe("fork guard: sidebar-v2-project-grouping", () => {
       /<MenuPrimitive\.RadioItem\s+\{\.\.\.props\}\s+closeOnClick=\{closeOnClick\}/u,
     );
     expect(sidebar).toContain("grouping={grouping}");
-    expect(sidebar).toContain('const groupByProject = grouping === "project";');
+    expect(sidebar).toContain(
+      'const groupByProject = grouping === "project" || grouping === "project-status";',
+    );
     // Where grouping can draw no header, the switch says so rather than
     // accepting a click that does nothing.
     expect(chromeRows).toContain("disabled={unavailableReason !== null}");
@@ -289,7 +291,9 @@ describe("fork guard: sidebar-v2-project-grouping", () => {
   it("groups the active cards only, and only where a header would say something new", () => {
     // Counted on what the list can show, not on whether it is scoped: a scope
     // of several projects still has several headers worth drawing.
-    expect(sidebar).toContain("grouped: groupByProject && visibleProjectCount > 1");
+    expect(sidebar).toContain(
+      "const showsProjectHeaders = groupByProject && visibleProjectCount > 1;",
+    );
     expect(sidebar).toContain(
       "scopedProjectGroups.length === 0 ? projectGroups.length : scopedProjectGroups.length",
     );

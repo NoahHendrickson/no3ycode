@@ -1,9 +1,8 @@
 import type { ComponentProps } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useArgs } from "storybook/preview-api";
-import { FolderPlusIcon } from "lucide-react";
 
-import { ArrowUpDownIcon, FolderIcon, SettingsIcon } from "~/custom/icons/lucide-hugeicons";
+import { FolderIcon, SettingsIcon } from "~/custom/icons/lucide-hugeicons";
 import { SidebarProvider } from "~/components/ui/sidebar";
 import { SidebarChromeButton } from "~/custom/SidebarChromeButton";
 import { SidebarV2CardSettingsMenu } from "~/custom/SidebarV2ChromeRows";
@@ -23,17 +22,9 @@ const SECTIONS = Object.keys(SIDEBAR_V2_STATUS_SECTION_LABELS) as SidebarV2Statu
 
 function MockTrailingControls() {
   return (
-    <>
-      <SidebarChromeButton shape="icon" aria-label="Add a folder">
-        <FolderPlusIcon className="size-4 shrink-0" />
-      </SidebarChromeButton>
-      <SidebarChromeButton shape="icon" aria-label="Sort folders">
-        <ArrowUpDownIcon weight="stroke" className="size-4 shrink-0" />
-      </SidebarChromeButton>
-      <SidebarChromeButton shape="icon" aria-label="Filter folders">
-        <SettingsIcon className="size-4 shrink-0" />
-      </SidebarChromeButton>
-    </>
+    <SidebarChromeButton shape="icon" aria-label="View options">
+      <SettingsIcon className="size-4 shrink-0" />
+    </SidebarChromeButton>
   );
 }
 

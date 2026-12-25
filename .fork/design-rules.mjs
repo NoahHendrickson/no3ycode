@@ -244,6 +244,7 @@ export const DESIGN_LINT_ALLOWLIST = [
     "SidebarChromeButton.tsx": {
       SidebarChromeGroup: "SidebarControls",
       SidebarChromeRadioItem: "SidebarControls",
+      SidebarChromeSubTrigger: "SidebarV2CardSettingsMenu",
     },
   }),
   ...b5Exempt("upstream wrapper", "an upstream control that draws the look, over fork state", {
