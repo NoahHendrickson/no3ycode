@@ -185,6 +185,10 @@ export interface Preferences {
   /** Home shows its Projects as a grid of tiles. */
   readonly no3yProjectsGrid?: boolean;
   /* fork:end no3y-projects-grid */
+  /* fork:begin no3y-thread-grouping — see .fork/customizations.yaml#no3y-thread-grouping */
+  /** What Home's threads are grouped by; status when unset. */
+  readonly no3yThreadGrouping?: "status" | "folder" | "none";
+  /* fork:end no3y-thread-grouping */
   /** Per host, when the newest T3 Connect device this phone has announced first signed in. */
   readonly connectDevicesSeenThrough?: Readonly<Record<string, number>>;
   readonly hostPressureDismissals?: HostPressureDismissals;
@@ -327,6 +331,9 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
     no3yProjectsGrid?: boolean;
     /* fork:end no3y-projects-grid */
+    /* fork:begin no3y-thread-grouping — see .fork/customizations.yaml#no3y-thread-grouping */
+    no3yThreadGrouping?: "status" | "folder" | "none";
+    /* fork:end no3y-thread-grouping */
     connectDevicesSeenThrough?: Readonly<Record<string, number>>;
     hostPressureDismissals?: HostPressureDismissals;
     dismissedStoreUpdate?: string;
@@ -491,6 +498,15 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     preferences.no3yProjectsGrid = parsed.no3yProjectsGrid;
   }
   /* fork:end no3y-projects-grid */
+  /* fork:begin no3y-thread-grouping — see .fork/customizations.yaml#no3y-thread-grouping */
+  if (
+    parsed.no3yThreadGrouping === "status" ||
+    parsed.no3yThreadGrouping === "folder" ||
+    parsed.no3yThreadGrouping === "none"
+  ) {
+    preferences.no3yThreadGrouping = parsed.no3yThreadGrouping;
+  }
+  /* fork:end no3y-thread-grouping */
   if (
     typeof parsed.connectDevicesSeenThrough === "object" &&
     parsed.connectDevicesSeenThrough !== null

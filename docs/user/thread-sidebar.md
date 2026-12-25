@@ -178,6 +178,15 @@ threads sit under a **Settled** group in the same style whatever the grouping. T
 
 <!-- fork:end sidebar-v2-status-grouping -->
 
+<!-- fork:begin no3y-thread-grouping — see .fork/customizations.yaml#no3y-thread-grouping -->
+
+On iPhone, tap the group and sort button beside the search field on **Threads** and choose
+**Status**, **Folder**, or **None** under **Group by**. Pinned threads and drafts stay above the
+groups, and Snoozed and Settled stay below. Tap a folder's name to fold it. Your choice stays on
+that iPhone.
+
+<!-- fork:end no3y-thread-grouping -->
+
 <!-- fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read -->
 
 ### Mark a section as read

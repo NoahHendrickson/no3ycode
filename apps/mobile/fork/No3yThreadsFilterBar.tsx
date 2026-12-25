@@ -1,6 +1,7 @@
 /**
- * The Threads screen's search pill and its filter and sort buttons, held in the bottom tray
- * above the dock — see `.fork/customizations.yaml#no3y-mobile-redesign`.
+ * The Threads screen's search pill and its filter and view (group and sort) buttons, held in the
+ * bottom tray above the dock — see `.fork/customizations.yaml#no3y-mobile-redesign` and
+ * `#no3y-thread-grouping`.
  */
 import ArrowUpDownIcon from "@hugeicons/core-free-icons/ArrowUpDownIcon";
 import ListFilterIcon from "@hugeicons/core-free-icons/ListFilterIcon";
@@ -18,8 +19,10 @@ import { NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
 import {
   NO3Y_STATUS_FILTER_OPTIONS,
+  NO3Y_THREAD_GROUPING_OPTIONS,
   NO3Y_THREAD_SORT_OPTIONS,
   type No3yStatusFilter,
+  type No3yThreadGrouping,
   type No3yThreadSortOrder,
 } from "./mobileStatusGrouping";
 import { NO3Y_TRAY_BAR_HEIGHT } from "./No3yBottomTray";
@@ -42,6 +45,8 @@ export function No3yThreadsFilterBar(props: {
   readonly onStatusFilterChange: (filter: No3yStatusFilter) => void;
   readonly sortOrder: No3yThreadSortOrder;
   readonly onSortOrderChange: (order: No3yThreadSortOrder) => void;
+  readonly grouping: No3yThreadGrouping;
+  readonly onGroupingChange: (grouping: No3yThreadGrouping) => void;
 }) {
   const { palette } = props;
   const filtered =
@@ -103,11 +108,28 @@ export function No3yThreadsFilterBar(props: {
     ...(filtered ? [{ id: "reset", title: "Reset filters" }] : []),
   ];
 
-  const sortActions: MenuProps["actions"] = NO3Y_THREAD_SORT_OPTIONS.map((option) => ({
-    id: `sort:${option.id}`,
-    title: option.label,
-    state: checked(option.id === props.sortOrder),
-  }));
+  const viewActions: MenuProps["actions"] = [
+    {
+      id: "group",
+      title: "Group by",
+      displayInline: true,
+      subactions: NO3Y_THREAD_GROUPING_OPTIONS.map((option) => ({
+        id: `group:${option.id}`,
+        title: option.label,
+        state: checked(option.id === props.grouping),
+      })),
+    },
+    {
+      id: "sort",
+      title: "Sort by",
+      displayInline: true,
+      subactions: NO3Y_THREAD_SORT_OPTIONS.map((option) => ({
+        id: `sort:${option.id}`,
+        title: option.label,
+        state: checked(option.id === props.sortOrder),
+      })),
+    },
+  ];
 
   const select = (id: string) => {
     const split = id.indexOf(":");
@@ -116,6 +138,9 @@ export function No3yThreadsFilterBar(props: {
     if (group === "status") {
       const option = NO3Y_STATUS_FILTER_OPTIONS.find((candidate) => candidate.id === value);
       if (option) props.onStatusFilterChange(option.id);
+    } else if (group === "group") {
+      const option = NO3Y_THREAD_GROUPING_OPTIONS.find((candidate) => candidate.id === value);
+      if (option) props.onGroupingChange(option.id);
     } else if (group === "sort") {
       const option = NO3Y_THREAD_SORT_OPTIONS.find((candidate) => candidate.id === value);
       if (option) props.onSortOrderChange(option.id);
@@ -192,11 +217,10 @@ export function No3yThreadsFilterBar(props: {
       />
       <No3yGlassMenuButton
         palette={palette}
-        title="Sort threads"
-        accessibilityLabel="Sort threads"
+        accessibilityLabel="Group and sort threads"
         icon={ArrowUpDownIcon}
         selected={sorted}
-        actions={sortActions}
+        actions={viewActions}
         onPressAction={select}
       />
     </View>

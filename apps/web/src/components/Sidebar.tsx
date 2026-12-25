@@ -392,7 +392,7 @@ import {
 } from "~/custom/useChatMode";
 /* fork:end fork-chat-mode */
 /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
-import { folderProjects } from "~/custom/folderIcons/folderProjects";
+import { folderProjects } from "@t3tools/client-runtime/fork-folder-tile";
 import { folderHeaderTile, FolderTiles } from "~/custom/sidebarProfile/FolderTiles";
 import { hasFolderTiles } from "~/custom/sidebarProfile/folderTiles.logic";
 /* fork:end fork-sidebar-profiles */

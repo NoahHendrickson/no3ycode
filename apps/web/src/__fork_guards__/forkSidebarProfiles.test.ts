@@ -3,6 +3,7 @@
 
 import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
+import { drawFolderTile, folderTileSource } from "@t3tools/client-runtime/fork-folder-tile";
 import {
   SPRINT_TILE_VERSION,
   type SprintFaviconTile,
@@ -17,7 +18,6 @@ import {
 import { describe, expect, it } from "vite-plus/test";
 
 import { filterSidebarV2VisibleThreads } from "../custom/forkSidebarVisibleThreads";
-import { drawFolderTile, folderTileSource } from "../custom/sidebarProfile/folderTileDrawn";
 import {
   folderTileColumns,
   hasFolderTiles,
@@ -166,7 +166,6 @@ describe("fork guard: fork-sidebar-profiles", () => {
       environmentId,
       id: ProjectId.make("folder"),
       workspaceRoot: "/folder",
-      displayName: "Dev Repo",
       faviconPath: null,
     };
     const project = (worktreePath: string, on = environmentId) => ({
@@ -179,11 +178,9 @@ describe("fork guard: fork-sidebar-profiles", () => {
       project("/older"),
       project("/newer"),
     ];
-    expect(folderTileSource(at, projects).projects.map((entry) => entry.worktreePath)).toEqual([
-      "/older",
-      "/newer",
-      "/remote",
-    ]);
+    expect(
+      folderTileSource("Dev Repo", at, projects).projects.map((entry) => entry.worktreePath),
+    ).toEqual(["/older", "/newer", "/remote"]);
   });
 
   it("holds the tiles to the rows picked until More opens them", () => {

@@ -1,6 +1,8 @@
 /** Mobile status-grouped thread list, search/filter/sort pipeline, nav state, and peek selectors. */
 import { isSprintThread, listSidebarSprints } from "@t3tools/client-runtime/fork-sprint-threads";
+import type { HomeProjectScope } from "@t3tools/client-runtime/state/home-project-scopes";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { sortInboxThreadsByReturn } from "@t3tools/client-runtime/state/thread-inbox";
 import {
   filterSearchableThreads,
   threadSearchMatchKey,
@@ -62,6 +64,8 @@ import { mSource } from "gt-react-native";
 
 export type No3yStatusFilter = "all" | SidebarV2StatusBucket;
 export type No3yThreadSortOrder = "status" | "updated_at" | "created_at";
+/** What the active threads are sectioned by, as the Mac's Group by. */
+export type No3yThreadGrouping = "status" | "folder" | "none";
 export type No3yNavItemId = "threads" | "automations" | "newAgent" | "chat" | "settings";
 
 export const NO3Y_STATUS_FILTER_OPTIONS: ReadonlyArray<{
@@ -83,6 +87,15 @@ export const NO3Y_THREAD_SORT_OPTIONS: ReadonlyArray<{
   { id: "status", label: "Default (Mac order)" },
   { id: "updated_at", label: "Recently updated" },
   { id: "created_at", label: "Newest created" },
+];
+
+export const NO3Y_THREAD_GROUPING_OPTIONS: ReadonlyArray<{
+  readonly id: No3yThreadGrouping;
+  readonly label: string;
+}> = [
+  { id: "status", label: "Status" },
+  { id: "folder", label: "Folder" },
+  { id: "none", label: "None" },
 ];
 
 /** A thread tagged `bot` alone is unread while the server's latest report (which skips quiet
@@ -132,6 +145,19 @@ export interface No3yStatusSectionHeaderItem {
   readonly disabled: boolean;
 }
 
+/** A folder's header, or the "Threads" one over ungrouped threads (no3y-thread-grouping). */
+export interface No3yThreadGroupHeaderItem {
+  readonly type: "no3y-group-header";
+  readonly key: string;
+  readonly section: No3yThreadGroupKey;
+  readonly title: string;
+  /** Null over ungrouped threads, and over threads whose folder is gone or still loading. */
+  readonly folder: HomeProjectScope | null;
+  readonly count: number;
+  readonly collapsed: boolean;
+  readonly isFirst: boolean;
+}
+
 export interface No3yPendingListItem {
   readonly type: "no3y-pending";
   readonly key: string;
@@ -144,6 +170,8 @@ export interface No3yThreadListItem {
   readonly item: ThreadListItem;
   readonly statusKind: SidebarV2CardStatusKind | null;
   readonly statusSection: SidebarV2StatusBucket | undefined;
+  /** Under its folder's header, which already names the folder. */
+  readonly folderHidden: boolean;
   readonly snoozeWakeLabelText: string | undefined;
   readonly timeLabel: string;
   readonly snoozePresetMinute: string | undefined;
@@ -181,11 +209,15 @@ export interface No3yProjectsGridRowItem {
 export const NO3Y_PROJECTS_GRID_COLUMNS = 4;
 /* fork:end no3y-projects-grid */
 
-/** The sections the home folds: the status sections, Pinned, and Projects. */
-export type No3yListSectionKey = SidebarV2StatusSectionKey | "sprints";
+/** `threads` holds the ungrouped threads; a folder's key follows its prefix. */
+export type No3yThreadGroupKey = "threads" | `folder:${string}`;
+
+/** The sections the home folds: the status sections, Pinned, Projects, and the thread groups. */
+export type No3yListSectionKey = SidebarV2StatusSectionKey | "sprints" | No3yThreadGroupKey;
 
 export type No3yStatusGroupedListItem =
   | No3yStatusSectionHeaderItem
+  | No3yThreadGroupHeaderItem
   | No3yHostSectionHeaderItem
   | No3yHostListItem
   | No3yProjectsGridRowItem
@@ -247,6 +279,15 @@ export function no3yStatusGroupedItemsAreEqual(
         previous.isFirst === next.isFirst &&
         previous.disabled === next.disabled
       );
+    case "no3y-group-header":
+      return (
+        previous.type === "no3y-group-header" &&
+        previous.title === next.title &&
+        previous.folder === next.folder &&
+        previous.count === next.count &&
+        previous.collapsed === next.collapsed &&
+        previous.isFirst === next.isFirst
+      );
     case "no3y-host-header":
       return (
         previous.type === "no3y-host-header" &&
@@ -291,6 +332,7 @@ export function no3yStatusGroupedItemsAreEqual(
         previous.item.wokeAt === next.item.wokeAt &&
         previous.statusKind === next.statusKind &&
         previous.statusSection === next.statusSection &&
+        previous.folderHidden === next.folderHidden &&
         previous.snoozeWakeLabelText === next.snoozeWakeLabelText &&
         previous.timeLabel === next.timeLabel &&
         previous.snoozePresetMinute === next.snoozePresetMinute &&
@@ -299,6 +341,44 @@ export function no3yStatusGroupedItemsAreEqual(
         previous.canMoveDown === next.canMoveDown
       );
   }
+}
+
+interface ThreadGroup {
+  readonly section: No3yThreadGroupKey;
+  readonly title: string;
+  readonly folder: HomeProjectScope | null;
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+}
+
+/** Sorted threads by folder, in the folders' order; folders with no threads are left out. */
+function groupThreadsByFolder(
+  threads: ReadonlyArray<EnvironmentThreadShell>,
+  folders: ReadonlyArray<HomeProjectScope>,
+): ThreadGroup[] {
+  const folderByProject = new Map(
+    folders.flatMap((folder) =>
+      folder.projectRefs.map((ref) => [`${ref.environmentId}:${ref.projectId}`, folder] as const),
+    ),
+  );
+  const threadsByFolder = new Map<HomeProjectScope | null, EnvironmentThreadShell[]>();
+  for (const thread of threads) {
+    const folder = folderByProject.get(`${thread.environmentId}:${thread.projectId}`) ?? null;
+    const grouped = threadsByFolder.get(folder);
+    if (grouped) grouped.push(thread);
+    else threadsByFolder.set(folder, [thread]);
+  }
+  return [...folders, null].flatMap((folder) => {
+    const grouped = threadsByFolder.get(folder);
+    if (grouped === undefined) return [];
+    return [
+      {
+        section: `folder:${folder?.key ?? ""}` as const,
+        title: folder?.title ?? "Unknown folder",
+        folder,
+        threads: grouped,
+      },
+    ];
+  });
 }
 
 export function buildNo3yStatusGroupedList(input: {
@@ -316,6 +396,11 @@ export function buildNo3yStatusGroupedList(input: {
   readonly environmentLabelById?: ReadonlyMap<EnvironmentId, string>;
   readonly statusFilter: No3yStatusFilter;
   readonly sortOrder: No3yThreadSortOrder;
+  /** Defaults to status. */
+  readonly grouping?: No3yThreadGrouping;
+  /** The folders in scope, in list order. With one alone, folder grouping draws no header: it
+      would only repeat the folder on screen, as on the Mac. */
+  readonly folders?: ReadonlyArray<HomeProjectScope>;
   readonly collapsedSections: ReadonlySet<No3yListSectionKey>;
   readonly snoozedShelfExpanded: boolean;
   readonly settledShelfExpanded: boolean;
@@ -435,6 +520,7 @@ export function buildNo3yStatusGroupedList(input: {
       readonly pinned: boolean;
       readonly statusKind: SidebarV2CardStatusKind | null;
       readonly statusSection: SidebarV2StatusBucket | undefined;
+      readonly folderHidden?: boolean;
     },
   ): No3yThreadListItem => {
     const wokeAt = options.variant === "slim" ? null : resolveThreadListWokeAt(thread, { now });
@@ -467,6 +553,7 @@ export function buildNo3yStatusGroupedList(input: {
       item,
       statusKind: options.statusKind,
       statusSection: options.statusSection,
+      folderHidden: options.folderHidden === true,
       snoozeWakeLabelText,
       timeLabel: resolveRowTimeLabel(item, options.statusKind, snoozeWakeLabelText !== undefined),
       snoozePresetMinute,
@@ -575,11 +662,9 @@ export function buildNo3yStatusGroupedList(input: {
     nowMs: Number.isFinite(nowMs) ? nowMs : Date.now(),
   });
 
-  const statusSections = groupSidebarV2StatusSections({
-    threads: active,
-    bucketOf: (thread) => effectiveBuckets.get(`${thread.environmentId}:${thread.id}`) ?? "idle",
-    returnedAt: input.returnedAt,
-  });
+  const bucketOf = (thread: EnvironmentThreadShell) =>
+    effectiveBuckets.get(`${thread.environmentId}:${thread.id}`) ?? "idle";
+  const grouping = input.grouping ?? "status";
 
   const items: No3yStatusGroupedListItem[] = [];
   const shelfDisabled = input.shelfPreferencesLoading === true;
@@ -648,7 +733,11 @@ export function buildNo3yStatusGroupedList(input: {
     }
   }
 
-  // 3. Status sections: Needs input -> Completed -> Working -> Idle.
+  // 3. The active threads. By status: Needs input -> Completed -> Working -> Idle.
+  const statusSections =
+    grouping === "status"
+      ? groupSidebarV2StatusSections({ threads: active, bucketOf, returnedAt: input.returnedAt })
+      : [];
   for (const section of statusSections) {
     if (input.statusFilter !== "all" && input.statusFilter !== section.status) continue;
     const collapsed = input.collapsedSections.has(section.status);
@@ -667,6 +756,54 @@ export function buildNo3yStatusGroupedList(input: {
             pinned: false,
             statusKind: statusKindByKey.get(key) ?? null,
             statusSection: section.status,
+          }),
+        );
+      }
+    }
+  }
+
+  // By folder, or in one run.
+  if (grouping !== "status") {
+    const matching = active.filter(
+      (thread) => input.statusFilter === "all" || bucketOf(thread) === input.statusFilter,
+    );
+    const ordered =
+      input.sortOrder === "status"
+        ? sortInboxThreadsByReturn(matching, input.returnedAt)
+        : sortThreadsByTimestamp(matching, input.sortOrder);
+    const folders = input.folders ?? [];
+    const byFolder = grouping === "folder" && folders.length > 1;
+    const groups: ReadonlyArray<ThreadGroup> = byFolder
+      ? groupThreadsByFolder(ordered, folders)
+      : ordered.length > 0
+        ? [{ section: "threads", title: "Threads", folder: null, threads: ordered }]
+        : [];
+    for (const group of groups) {
+      // One run needs a header only to part it from the sections above it.
+      const headed = byFolder || items.length > 0;
+      const collapsed = headed && input.collapsedSections.has(group.section);
+      if (headed) {
+        items.push({
+          type: "no3y-group-header",
+          key: `no3y-group:${group.section}`,
+          section: group.section,
+          title: group.title,
+          folder: group.folder,
+          count: group.threads.length,
+          collapsed,
+          isFirst: items.length === 0,
+        });
+      }
+      if (collapsed) continue;
+      for (const thread of group.threads) {
+        items.push(
+          makeThreadListItem(thread, {
+            variant: "card",
+            snoozed: false,
+            pinned: false,
+            statusKind: statusKindByKey.get(`${thread.environmentId}:${thread.id}`) ?? null,
+            statusSection: bucketOf(thread),
+            folderHidden: byFolder,
           }),
         );
       }

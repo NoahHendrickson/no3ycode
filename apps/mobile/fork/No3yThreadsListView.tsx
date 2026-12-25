@@ -2,6 +2,7 @@
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
+import { buildBoringProjectFolderScopes } from "@t3tools/client-runtime/state/home-project-scopes";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import type {
   EnvironmentProject,
@@ -13,7 +14,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-search";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Platform,
   ScrollView,
@@ -83,13 +84,16 @@ import { useNo3yProjectsGrid } from "./useNo3yProjectsGrid";
 import { useNo3yCollapsedHostTrees } from "./useNo3yCollapsedHostTrees";
 import { No3yThreadsHeader } from "./No3yScreenHeader";
 import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
+import { No3yThreadGroupHeader } from "./No3yThreadGroupHeader";
 import { No3yPendingDraftRow, No3yThreadRow } from "./No3yThreadRow";
 import { No3yThreadsFilterBar } from "./No3yThreadsFilterBar";
 import { useNo3yStatusGroupedList } from "./useNo3yStatusGroupedList";
 import { useNo3ySwipeRowActivation } from "./useNo3ySwipeRowActivation";
+import { useNo3yThreadGrouping } from "./useNo3yThreadGrouping";
 
 const ESTIMATED_NO3Y_ROW_HEIGHT = 60;
 const NO3Y_DRAW_DISTANCE = 1_000;
+const NO_FOLDERS: ReadonlyArray<HomeProjectScope> = [];
 
 function FlatGlassScrollView(props: ScrollViewProps) {
   const { themeAppearance } = useAppearancePreferences();
@@ -248,6 +252,18 @@ export function No3yThreadsListView(props: {
   /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
   const projectsGrid = useNo3yProjectsGrid();
   /* fork:end no3y-projects-grid */
+  const { grouping, setGrouping } = useNo3yThreadGrouping();
+  const folders = useMemo(
+    () =>
+      grouping === "folder"
+        ? buildBoringProjectFolderScopes({
+            projectScopes: props.projectScopes,
+            threads: props.threads,
+            filterScope: props.scopedProjectGroup,
+          })
+        : NO_FOLDERS,
+    [grouping, props.projectScopes, props.threads, props.scopedProjectGroup],
+  );
   const {
     items,
     hiddenSettledCount,
@@ -266,6 +282,8 @@ export function No3yThreadsListView(props: {
     environmentLabelById: props.searchEnvironmentLabelById,
     statusFilter: props.statusFilter,
     sortOrder: props.sortOrder,
+    grouping,
+    folders,
     settlementEnvironmentIds: props.settlementEnvironmentIds,
     snoozeEnvironmentIds: props.snoozeEnvironmentIds,
     pinReorderEnvironmentIds: props.pinReorderEnvironmentIds,
@@ -363,6 +381,9 @@ export function No3yThreadsListView(props: {
           onToggle={toggleSection}
         />
       );
+    }
+    if (item.type === "no3y-group-header") {
+      return <No3yThreadGroupHeader item={item} onToggle={toggleSection} />;
     }
     if (item.type === "no3y-host-header") {
       return (
@@ -472,6 +493,7 @@ export function No3yThreadsListView(props: {
         variant={item.item.variant === "folder" ? "card" : item.item.variant}
         statusKind={item.statusKind}
         statusSection={item.statusSection}
+        folderHidden={item.folderHidden}
         selected={scopedThreadKey(thread.environmentId, thread.id) === props.selectedThreadKey}
         snoozed={item.item.snoozed}
         pinned={item.item.pinned}
@@ -581,6 +603,8 @@ export function No3yThreadsListView(props: {
       onStatusFilterChange={props.onStatusFilterChange}
       sortOrder={props.sortOrder}
       onSortOrderChange={props.onSortOrderChange}
+      grouping={grouping}
+      onGroupingChange={setGrouping}
     />
   );
 

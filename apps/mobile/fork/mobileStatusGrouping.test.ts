@@ -3,6 +3,7 @@
  * long-press peek selectors, and bottom-nav route state.
  */
 import { createSidebarV2CompletedHoldTracker } from "./forkStatusGrouping";
+import type { HomeProjectScope } from "@t3tools/client-runtime/state/home-project-scopes";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import {
   EnvironmentId,
@@ -312,6 +313,101 @@ describe("buildNo3yStatusGroupedList", () => {
       section: "idle",
       count: 2,
       collapsed: true,
+    });
+  });
+
+  describe("grouping", () => {
+    const folder = (key: string, title: string, projectId: ProjectId) =>
+      ({
+        key,
+        title,
+        projectRefs: [{ environmentId: ENV_ID, projectId }],
+      }) as unknown as HomeProjectScope;
+    const ATLAS = folder("atlas", "Atlas", PROJECT_A);
+    const SCRATCH = folder("scratch", "No folder", PROJECT_SCRATCH);
+    const threads = [
+      makeThread("atlas-idle"),
+      makeThread("atlas-input", { hasPendingApprovals: true }),
+      makeThread("scratch-idle", { projectId: PROJECT_SCRATCH }),
+      makeThread("lost", { projectId: ProjectId.make("project-gone") }),
+      makeThread("pinned", { pinnedAt: "2026-11-22T11:00:00.000Z" }),
+      makeThread("settled", {
+        settledOverride: "settled",
+        settledAt: "2026-11-22T09:00:00.000Z",
+      }),
+    ];
+    const outline = (
+      overrides: Partial<Parameters<typeof buildNo3yStatusGroupedList>[0]>,
+    ): string[] =>
+      buildNo3yStatusGroupedList({
+        threads,
+        pendingTasks: [],
+        environmentId: null,
+        projectRefs: null,
+        searchQuery: "",
+        statusFilter: "all",
+        sortOrder: "status",
+        collapsedSections: new Set(),
+        snoozedShelfExpanded: false,
+        settledShelfExpanded: false,
+        settledLimit: 10,
+        now: NOW,
+        openThreadKey: null,
+        holds: createSidebarV2CompletedHoldTracker(),
+        ...overrides,
+      }).items.map((item) => {
+        if (item.type === "no3y-section-header") return `# ${item.section}`;
+        if (item.type === "no3y-group-header") return `# ${item.title} (${item.count})`;
+        if (item.type !== "no3y-thread") return item.type;
+        return `${item.item.thread.id}${item.folderHidden ? "" : " +folder"}`;
+      });
+
+    it("groups active threads under their folders, between Pinned and the shelves", () => {
+      const list = outline({ grouping: "folder", folders: [SCRATCH, ATLAS] });
+      expect(list.slice(0, 5)).toEqual([
+        "# pinned",
+        "pinned +folder",
+        "# No folder (1)",
+        "scratch-idle",
+        "# Atlas (2)",
+      ]);
+      expect(list.slice(5, 7).sort()).toEqual(["atlas-idle", "atlas-input"]);
+      expect(list.slice(7)).toEqual(["# Unknown folder (1)", "lost", "# settled"]);
+    });
+
+    it("folds one folder, and applies the status filter inside folders", () => {
+      expect(
+        outline({
+          grouping: "folder",
+          folders: [ATLAS, SCRATCH],
+          collapsedSections: new Set(["folder:atlas"]),
+        }),
+      ).toEqual([
+        "# pinned",
+        "pinned +folder",
+        "# Atlas (2)",
+        "# No folder (1)",
+        "scratch-idle",
+        "# Unknown folder (1)",
+        "lost",
+        "# settled",
+      ]);
+      expect(
+        outline({ grouping: "folder", folders: [ATLAS, SCRATCH], statusFilter: "input" }),
+      ).toEqual(["# Atlas (1)", "atlas-input"]);
+    });
+
+    it("draws one run without grouping or with a single folder, headed only below other sections", () => {
+      const rest = threads.filter((thread) => thread.pinnedAt === null);
+      for (const view of [
+        { grouping: "none", folders: [] },
+        { grouping: "folder", folders: [ATLAS] },
+      ] as const) {
+        expect(outline(view)[2]).toBe("# Threads (4)");
+        const unheaded = outline({ ...view, threads: rest });
+        expect(unheaded).toHaveLength(5);
+        expect(unheaded.filter((row) => row.startsWith("#"))).toEqual(["# settled"]);
+      }
     });
   });
 

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { maskBounds, readTileArt, type TilePixels } from "./sprintTileArt";
+import {
+  enlargeTilePixels,
+  maskBounds,
+  readTileArt,
+  tileArtPixels,
+  type TilePixels,
+} from "./forkTileArt.ts";
 
 type Rgba = readonly [number, number, number, number];
 const CLEAR: Rgba = [0, 0, 0, 0];
@@ -262,5 +268,31 @@ describe("readTileArt", () => {
     if (art.kind === "glyph") {
       expect(maskBounds(art.mask, 32)).toEqual({ x: 4, y: 4, width: 24, height: 24 });
     }
+  });
+});
+
+describe("tileArtPixels", () => {
+  const alphaAt = (pixels: TilePixels, x: number, y: number) =>
+    pixels.data[(y * pixels.width + x) * 4 + 3];
+
+  it("crops a mark to what it covers, in white", () => {
+    const pixels = image(32, (x, y) =>
+      inBox(x, y, 12, 8, 20, 24) ? [255, 200, 0, 255] : [47, 91, 255, 255],
+    );
+    const mark = tileArtPixels(readTileArt(pixels, "glyph"), pixels)!;
+    expect([mark.width, mark.height]).toEqual([8, 16]);
+    expect([...mark.data.subarray(0, 4)]).toEqual([255, 255, 255, 255]);
+  });
+
+  it("rounds artwork that fills a square, and leaves its colours", () => {
+    const pixels = enlargeTilePixels(
+      image(16, () => [47, 91, 255, 255]),
+      40,
+    );
+    expect(pixels.width).toBe(32);
+    const art = tileArtPixels(readTileArt(pixels, "art"), pixels)!;
+    expect(alphaAt(art, 0, 0)).toBe(0);
+    expect(alphaAt(art, 0, 16)).toBe(255);
+    expect([...art.data.subarray(0, 3)]).toEqual([47, 91, 255]);
   });
 });

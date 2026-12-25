@@ -297,7 +297,7 @@
     "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/FolderTile.stories.tsx": {
-    "hash": "245a68cd4d625c46",
+    "hash": "ae629c2bbaa676e8",
     "node": null,
     "reason": "Fork-only folder tile and Sidebar view menu for the sidebar's Threads profile; like the project grid tile, not in the Figma kit yet"
   },

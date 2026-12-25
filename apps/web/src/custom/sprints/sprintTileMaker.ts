@@ -16,6 +16,7 @@ import {
   type SprintTileChoices,
   sprintTileColor,
 } from "@t3tools/client-runtime/fork-sprint-tile";
+import { maskBounds, readTileArt } from "@t3tools/client-runtime/fork-tile-art";
 import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   isProjectFaviconFallbackUrl,
@@ -29,7 +30,6 @@ import { readPreparedConnection } from "~/state/session";
 import type { HostFolder } from "@t3tools/client-runtime/fork-host-folder-files";
 import { folderIconAssetAtom } from "../folderIcons/folderIconAsset";
 import { quietFolderFiles } from "../hostFolderFiles";
-import { maskBounds, readTileArt } from "./sprintTileArt";
 
 /** The pixel size favicons are read at, and the longest side of the image a tile stores. */
 const READ_SIZE = 256;

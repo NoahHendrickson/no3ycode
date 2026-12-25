@@ -4,6 +4,7 @@
  * per folder, each a "new agent here" button with a plus cut into its corner.
  */
 import { useAtomValue } from "@effect/atom-react";
+import { folderProjects, folderTileSource } from "@t3tools/client-runtime/fork-folder-tile";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { type ReactNode, useRef, useState, useSyncExternalStore } from "react";
 
@@ -12,7 +13,6 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
 import { observeResize } from "~/lib/observeResize";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 
-import { folderProjects } from "../folderIcons/folderProjects";
 import { ChevronUpIcon, FolderIcon, MoreHorizontalIcon, PlusIcon } from "../icons/lucide-hugeicons";
 import { SidebarChromeGroup } from "../SidebarChromeButton";
 import { SIDEBAR_V2_CARD_ALIGNMENT_PX, sidebarV2SectionLead } from "../sidebarV2CardAlignment";
@@ -25,7 +25,7 @@ import {
   orderFolderTiles,
   visibleFolderTiles,
 } from "./folderTiles.logic";
-import { folderTileAtom, folderTileSource } from "./folderTileDrawn";
+import { folderTileAtom } from "./folderTileDrawn";
 import { type FolderTileSize, useFolderTileRows, useFolderTileSize } from "./folderTileSettings";
 
 /** How far the plus reaches past the tile's corner, and the clear gap cut around it. */
@@ -140,7 +140,9 @@ function AutomaticFolderMark(props: {
   readonly projects: ReadonlyArray<EnvironmentThreadShell>;
   readonly size: number;
 }) {
-  const drawn = useAtomValue(folderTileAtom(folderTileSource(props.folder, props.projects)));
+  const drawn = useAtomValue(
+    folderTileAtom(folderTileSource(props.folder.displayName, props.folder, props.projects)),
+  );
   return drawn === null ? (
     <BareFolderIcon folder={props.folder} size={props.size} />
   ) : (

@@ -299,6 +299,8 @@
     "./fork-sprint-answers": "./src/forkSprintAnswers.ts",
     "./fork-sprint-threads": "./src/forkSprintThreads.ts",
     "./fork-sprint-tile": "./src/forkSprintTile.ts",
+    "./fork-folder-tile": "./src/forkFolderTile.ts",
+    "./fork-tile-art": "./src/forkTileArt.ts",
     "./fork-thread-effort": "./src/forkThreadEffort.ts",
     "./fork-quiet-transcript": "./src/forkQuietTranscript.ts",
     "./fork-owned-pull-requests": "./src/forkOwnedPullRequests.ts",

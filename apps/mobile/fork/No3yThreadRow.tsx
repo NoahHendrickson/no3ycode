@@ -211,6 +211,8 @@ interface ThreadRowContent {
   readonly variant: "card" | "slim" | "chat" | "projectChild";
   readonly statusKind: SidebarV2CardStatusKind | null;
   readonly statusSection: SidebarV2StatusBucket | undefined;
+  /** Under its folder's header: a card leaves the folder's name off (no3y-thread-grouping). */
+  readonly folderHidden?: boolean | undefined;
   readonly selected: boolean;
   readonly snoozed: boolean;
   readonly pinned: boolean;
@@ -870,29 +872,31 @@ export function No3yThreadRowButton(
                   </Text>
                 ) : (
                   <>
-                    <View
-                      style={{
-                        flexShrink: 1,
-                        minWidth: 0,
-                        flexDirection: "row",
-                        alignItems: "center",
-                        gap: 4,
-                      }}
-                    >
-                      <Text
-                        numberOfLines={1}
+                    {list?.folderHidden ? null : (
+                      <View
                         style={{
                           flexShrink: 1,
-                          ...NO3Y_FONT.regular,
-                          ...CARD_META_TYPE,
-                          color: palette.metaInk,
+                          minWidth: 0,
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 4,
                         }}
                       >
-                        {props.project?.title ?? "No folder"}
-                      </Text>
-                    </View>
+                        <Text
+                          numberOfLines={1}
+                          style={{
+                            flexShrink: 1,
+                            ...NO3Y_FONT.regular,
+                            ...CARD_META_TYPE,
+                            color: palette.metaInk,
+                          }}
+                        >
+                          {props.project?.title ?? "No folder"}
+                        </Text>
+                      </View>
+                    )}
                     {prMark}
-                    {providerMark ? modelMark : null}
+                    {providerMark || list?.folderHidden ? modelMark : null}
                   </>
                 )}
               </View>

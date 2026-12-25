@@ -1,7 +1,6 @@
 /** The projects (sprints in code) based in a folder — see `.fork/customizations.yaml#fork-folder-icons`. */
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { listSidebarSprints } from "@t3tools/client-runtime/fork-sprint-threads";
-import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
+import { folderProjects } from "@t3tools/client-runtime/fork-folder-tile";
 import { useContext } from "react";
 
 import type { ProjectGroupUpdate } from "~/hooks/useProjectGroupUpdate";
@@ -12,26 +11,8 @@ import { environmentThreadShells } from "~/state/threads";
 import { keepSprintTile } from "../sprints/sprintTileMaker";
 import { refreshFolderIconAsset } from "./folderIconAsset";
 
-type FolderMembers = ReadonlyArray<Pick<SidebarProjectGroupMember, "environmentId" | "id">>;
-
 export function useFolderProjects() {
   return folderProjects(useAtomValue(environmentThreadShells.threadShellsAtom));
-}
-
-/** Looks up a folder's projects among `threads`, oldest first. */
-export function folderProjects(
-  threads: ReadonlyArray<EnvironmentThreadShell>,
-): (members: FolderMembers) => EnvironmentThreadShell[] {
-  const projects = listSidebarSprints(threads);
-  return (members) => basedIn(projects, members);
-}
-
-function basedIn(projects: ReadonlyArray<EnvironmentThreadShell>, members: FolderMembers) {
-  return projects.filter((project) =>
-    members.some(
-      (member) => member.environmentId === project.environmentId && member.id === project.projectId,
-    ),
-  );
 }
 
 /** Remakes the tiles of a folder's projects right after its icon changed, instead of at the next
@@ -48,9 +29,10 @@ export function useRemakeFolderTiles() {
       const { environmentId, workspaceRoot: cwd } = member;
       refreshFolderIconAsset({ environmentId, cwd, faviconPath });
     }
+    const projectsIn = folderProjects(readThreadShells());
     await Promise.allSettled(
       members.flatMap((member) =>
-        basedIn(listSidebarSprints(readThreadShells()), [member]).map((project) =>
+        projectsIn([member]).map((project) =>
           project.worktreePath === null
             ? undefined
             : keepSprintTile(
