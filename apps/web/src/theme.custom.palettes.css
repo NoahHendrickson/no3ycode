@@ -344,7 +344,9 @@
 
   /* The new-agent draft's vessel draws its ring on top of its contents, in the theme's
      --fork-draft-vessel-ring. */
-  & [data-chat-composer-overlay="true"][data-draft-hero] [data-fork-composer-vessel] {
+  &
+    [data-chat-composer-overlay="true"][data-draft-hero]
+    :is([data-fork-composer-vessel], [data-composer-stash-drawer]) {
     position: relative;
     box-shadow: none;
 
@@ -353,10 +355,16 @@
       position: absolute;
       inset: 0;
       z-index: 2;
+      height: auto;
       border-radius: inherit;
       box-shadow: inset 0 0 0 1px var(--fork-draft-vessel-ring, var(--fork-composer-border));
       pointer-events: none;
     }
+  }
+
+  /* The open stash's banner fill draws its own hairline; the ring above replaces it. */
+  & [data-chat-composer-overlay="true"][data-draft-hero] [data-composer-stash-drawer]::before {
+    box-shadow: none;
   }
 
   /* Settings' outline buttons and select triggers (fork-settings-glass): upstream's 1px top
@@ -1620,11 +1628,7 @@
 :root[data-fork="noahhendrickson-t3code"][data-fork-glass-picture="off"].dark[data-fork-theme="cool-darker"]
   [data-fork-opaque-backdrop]
   ~ *
-  :is(
-    [data-fork-composer-vessel],
-    [data-fork-composer-status-chip="stash"],
-    [data-fork-draft-launchpad-card]
-  ) {
+  [data-fork-glass-host] {
   -webkit-backdrop-filter: var(--fork-glass-picture-blur);
   backdrop-filter: var(--fork-glass-picture-blur);
 }
@@ -2174,13 +2178,28 @@
     color: var(--fork-white);
   }
 
-  & :is([data-fork-draft-launchpad-card], [data-fork-composer-status-chip="stash"]) {
+  &
+    :is(
+      [data-fork-draft-launchpad-card],
+      [data-fork-composer-status-chip="stash"],
+      [data-composer-stash-drawer]
+    ) {
     --contrast-muted-foreground: rgb(255 255 255 / 92%);
   }
 
   & [data-fork-composer-status-chip="stash"] {
     --fork-composer-control-hover: var(--fork-black-16);
     box-shadow: inset 0 0 0 1px var(--fork-white-16);
+  }
+
+  /* The open stash takes the vessel's fill in place of its banner's. Over the portrait the frost
+     (theme.custom.glass.css) outranks this and draws its copy in the same ::before. */
+  & [data-composer-stash-drawer] {
+    background: var(--fork-composer-vessel-bg);
+
+    &::before {
+      content: none;
+    }
   }
 
   & [data-fork-draft-launchpad-card] {
@@ -2206,11 +2225,8 @@
     [data-fork-sidebar-vibrancy="true"]
   ).dark[data-fork-theme="cool-darker"]
   [data-chat-column-maximized-away][data-fork-draft-hero]
-  :is(
-    [data-fork-composer-stack="true"] [data-fork-composer-vessel],
-    [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
-    [data-fork-draft-launchpad-card]
-  ) {
+  [data-fork-composer-stack="true"]
+  [data-fork-glass-host] {
   background: var(--fork-composer-vessel-bg);
   -webkit-backdrop-filter: blur(50px);
   backdrop-filter: blur(50px);
@@ -2262,7 +2278,7 @@
   [data-chat-composer-overlay="true"][data-draft-hero] {
   --fork-composer-vessel-bg: transparent;
 
-  & :is([data-fork-composer-vessel], [data-fork-draft-launchpad-card]) {
+  & [data-fork-glass-host]:not([data-fork-composer-status-chip]) {
     background: transparent;
     border-color: transparent;
     box-shadow: none;
@@ -2279,7 +2295,7 @@
     scale: none;
   }
 
-  & [data-fork-composer-vessel]::after {
+  & :is([data-fork-composer-vessel], [data-composer-stash-drawer])::after {
     content: none;
   }
 }

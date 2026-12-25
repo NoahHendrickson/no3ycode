@@ -60,6 +60,13 @@
   outline-offset: var(--fork-focus-ring-gap);
 }
 
+/* A list item that skips offscreen paint also clips a ring outside its row, leaving only the
+   corners. The focused item is on screen, so it drops the paint clip and keeps the rest. */
+:root[data-fork="noahhendrickson-t3code"] [class*="[content-visibility:auto]"]:has(:focus-visible) {
+  content-visibility: visible;
+  contain: layout style;
+}
+
 /* A field's border turns ring-coloured on focus beside its halo; beside the
    outline it would read as a second ring, so a valid field keeps its resting
    border. Invalid fields keep upstream's destructive border. */
