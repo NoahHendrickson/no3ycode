@@ -565,6 +565,21 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(readRepoFile("apps/mobile/fork/No3yGlassMenuButton.tsx")).toContain(
       'buttonStyle("glass")',
     );
+    // no3y-thread-grouping: the sort menu also picks the grouping, kept in device preferences.
+    expect(readRepoFile("apps/mobile/fork/No3yThreadsFilterBar.tsx")).toContain(
+      'title: "Group by"',
+    );
+    expect(readRepoFile("apps/mobile/fork/No3yThreadsListView.tsx")).toContain(
+      "<No3yThreadGroupHeader",
+    );
+    // Its folder headers draw the Mac's folder tiles, from the same shared rules.
+    expect(readRepoFile("apps/mobile/fork/No3yThreadGroupHeader.tsx")).toContain(
+      "<No3ySprintTileMark tile={drawn.tile}",
+    );
+    expect(readRepoFile("apps/mobile/fork/no3yFolderTile.ts")).toContain("createFolderTileAtom({");
+    expect(readRepoFile("apps/mobile/src/persistence/mobile-preferences.ts")).toContain(
+      "preferences.no3yThreadGrouping = parsed.no3yThreadGrouping;",
+    );
     // Threads search, filter and sort live in fork/No3yThreadsFilterBar.tsx; upstream stays as is.
     expect(filters).not.toContain("fork:begin");
     // Sent threads, project chat and drafts all reserve the dock in the measured composer.

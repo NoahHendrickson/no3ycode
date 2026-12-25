@@ -1,6 +1,7 @@
 /** Flat Glass status-grouped Threads list for iOS (`.fork/customizations.yaml#no3y-mobile-redesign`). */
 import type { LegendListRef } from "@legendapp/list/react-native";
 import { AnimatedLegendList } from "@legendapp/list/reanimated";
+import { buildBoringProjectFolderScopes } from "@t3tools/client-runtime/state/home-project-scopes";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import type {
   EnvironmentProject,
@@ -12,7 +13,7 @@ import {
 } from "@t3tools/client-runtime/state/thread-search";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Platform,
   ScrollView,
@@ -63,6 +64,7 @@ import type { WorkspaceEnvironment } from "../src/state/workspaceModel";
 import { flatGlassPalette } from "./flatGlassTheme";
 import {
   no3yStatusGroupedItemsAreEqual,
+  type No3yActiveGrouping,
   type No3yStatusFilter,
   type No3yStatusGroupedListItem,
   type No3yThreadSortOrder,
@@ -71,10 +73,12 @@ import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import { No3yBottomTray, useNo3yTrayContentInset } from "./No3yBottomTray";
 import { No3yThreadsHeader } from "./No3yScreenHeader";
 import { No3yStatusSectionHeader } from "./No3yStatusSectionHeader";
+import { No3yThreadGroupHeader } from "./No3yThreadGroupHeader";
 import { No3yPendingDraftRow, No3yThreadRow } from "./No3yThreadRow";
 import { No3yThreadsFilterBar } from "./No3yThreadsFilterBar";
 import { useNo3yStatusGroupedList } from "./useNo3yStatusGroupedList";
 import { useNo3ySwipeRowActivation } from "./useNo3ySwipeRowActivation";
+import { useNo3yThreadGrouping } from "./useNo3yThreadGrouping";
 
 const ESTIMATED_NO3Y_ROW_HEIGHT = 60;
 const NO3Y_DRAW_DISTANCE = 1_000;
@@ -218,6 +222,21 @@ export function No3yThreadsListView(props: {
     toggleSnoozedShelf,
   } = useThreadListShelfPreferences();
 
+  const { grouping, setGrouping } = useNo3yThreadGrouping();
+  const activeGrouping = useMemo<No3yActiveGrouping>(
+    () =>
+      grouping === "folder"
+        ? {
+            by: grouping,
+            folders: buildBoringProjectFolderScopes({
+              projectScopes: props.projectScopes,
+              threads: props.threads,
+              filterScope: props.scopedProjectGroup,
+            }),
+          }
+        : { by: grouping },
+    [grouping, props.projectScopes, props.threads, props.scopedProjectGroup],
+  );
   const {
     items,
     hiddenSettledCount,
@@ -236,6 +255,7 @@ export function No3yThreadsListView(props: {
     environmentLabelById: props.searchEnvironmentLabelById,
     statusFilter: props.statusFilter,
     sortOrder: props.sortOrder,
+    grouping: activeGrouping,
     settlementEnvironmentIds: props.settlementEnvironmentIds,
     snoozeEnvironmentIds: props.snoozeEnvironmentIds,
     pinReorderEnvironmentIds: props.pinReorderEnvironmentIds,
@@ -331,6 +351,9 @@ export function No3yThreadsListView(props: {
         />
       );
     }
+    if (item.type === "no3y-group-header") {
+      return <No3yThreadGroupHeader item={item} onToggle={toggleSection} />;
+    }
     if (item.type === "no3y-pending") {
       const pendingScopeKey = scopedProjectKey(
         item.pendingTask.environmentId,
@@ -369,6 +392,7 @@ export function No3yThreadsListView(props: {
         variant={item.item.variant === "folder" ? "card" : item.item.variant}
         statusKind={item.statusKind}
         statusSection={item.statusSection}
+        folderHidden={item.folderHidden}
         selected={scopedThreadKey(thread.environmentId, thread.id) === props.selectedThreadKey}
         snoozed={item.item.snoozed}
         pinned={item.item.pinned}
@@ -478,6 +502,8 @@ export function No3yThreadsListView(props: {
       onStatusFilterChange={props.onStatusFilterChange}
       sortOrder={props.sortOrder}
       onSortOrderChange={props.onSortOrderChange}
+      grouping={grouping}
+      onGroupingChange={setGrouping}
     />
   );
 

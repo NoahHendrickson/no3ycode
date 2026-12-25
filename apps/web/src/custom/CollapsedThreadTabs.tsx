@@ -2,6 +2,7 @@
  * thread panes, filtered by project, the overflow behind More, New agent last. See
  * `.fork/customizations.yaml#fork-collapsed-thread-tabs`. Renders only while collapsed. */
 import { useAtomValue } from "@effect/atom-react";
+import type { SidebarV2GroupableProject } from "@t3tools/client-runtime/fork-thread-sections";
 import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { threadWokeAt } from "@t3tools/client-runtime/state/thread-settled";
 import { resolveThreadCurrentPullRequestLink } from "@t3tools/client-runtime/thread-pull-requests";
@@ -112,7 +113,6 @@ import { useSplitThreadStore } from "./splitThreads/splitThreadStore";
 import { resolveSidebarV2CardStatus } from "./sidebarV2CardStatus";
 import { SidebarV2StatusMark } from "./SidebarV2StatusIndicator";
 import { sidebarDraftModelSelection, sidebarDraftTitleFromPrompt } from "./sidebarV2DraftRows";
-import type { SidebarV2GroupableProject } from "./sidebarV2ProjectGrouping";
 import {
   createSidebarV2CompletedHoldTracker,
   SIDEBAR_V2_STATUS_SECTION_LABELS,

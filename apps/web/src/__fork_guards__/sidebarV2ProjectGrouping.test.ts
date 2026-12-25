@@ -4,7 +4,7 @@
  * `.fork/customizations.yaml#sidebar-v2-project-grouping`.
  *
  * The bucketing itself is behaviour, and it is tested as behaviour next to the
- * module it lives in (`custom/sidebarV2ProjectGrouping.test.ts`). This file
+ * module it lives in (client-runtime's `forkThreadSections.test.ts`). This file
  * guards only the seam inside upstream's `Sidebar.tsx`, which nothing else
  * can observe without standing up the whole sidebar: that the switch is wired,
  * that the rendered sequence and the keyboard-order sequence are the same one,

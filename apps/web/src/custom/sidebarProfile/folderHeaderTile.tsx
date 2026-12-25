@@ -1,16 +1,16 @@
 /** The tile heading a folder's group — see `.fork/customizations.yaml#fork-sidebar-profiles`. */
 import { useAtomValue } from "@effect/atom-react";
+import { type folderProjects, folderTileSource } from "@t3tools/client-runtime/fork-folder-tile";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { ReactNode } from "react";
 
 import { ProjectFavicon } from "~/components/ProjectFavicon";
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 
-import type { folderProjects } from "../folderIcons/folderProjects";
 import { FolderIcon } from "../icons/lucide-hugeicons";
 import { SIDEBAR_V2_CARD_ALIGNMENT_PX } from "../sidebarV2CardAlignment";
 import { SprintTileMark } from "../sprints/SprintTile";
-import { folderTileAtom, folderTileSource } from "./folderTileDrawn";
+import { folderTileAtom } from "./folderTileDrawn";
 
 const MARK_SIZE = SIDEBAR_V2_CARD_ALIGNMENT_PX.headerMarkBox;
 
@@ -27,7 +27,9 @@ function AutomaticFolderMark(props: {
   readonly folder: SidebarProjectSnapshot;
   readonly projects: ReadonlyArray<EnvironmentThreadShell>;
 }) {
-  const drawn = useAtomValue(folderTileAtom(folderTileSource(props.folder, props.projects)));
+  const drawn = useAtomValue(
+    folderTileAtom(folderTileSource(props.folder.displayName, props.folder, props.projects)),
+  );
   return drawn === null ? (
     <BareFolderIcon folder={props.folder} />
   ) : (

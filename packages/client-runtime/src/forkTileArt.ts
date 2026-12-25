@@ -1,15 +1,22 @@
 /**
  * Reading a favicon's pixels for its sprint tile — see `.fork/customizations.yaml#fork-sprint-tiles`.
- * Pure: it takes RGBA pixels and says what the tile shows, so it runs the same in tests.
+ * Pure: it takes RGBA pixels and says what the tile shows, so web and iOS make the same tile.
  */
+import {
+  isProjectFaviconFallbackUrl,
+  projectFaviconRevision,
+} from "@t3tools/shared/projectFavicon";
+
 import {
   type Oklab,
   oklabChroma,
   oklabHue,
   rgbToOklab,
+  SPRINT_TILE_VERSION,
+  type SprintFaviconTile,
   type SprintFaviconTileKind,
   sprintTileColor,
-} from "@t3tools/client-runtime/fork-sprint-tile";
+} from "./forkSprintTile.ts";
 
 export interface TilePixels {
   readonly width: number;
@@ -25,6 +32,9 @@ export type TileArt =
   | { readonly kind: "art"; readonly base: Oklab | null; readonly ownTile: boolean }
   /** Nothing drawn. */
   | { readonly kind: "empty" };
+
+/** At or under this size a favicon image is pixel art: it scales without smoothing. */
+export const TILE_PIXEL_ART_MAX = 48;
 
 const distance = (p: Oklab, q: Oklab) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 const smoothstep = (e0: number, e1: number, x: number) => {
@@ -221,4 +231,84 @@ export function maskBounds(mask: Float32Array, width: number) {
     y1 = Math.max(y1, y);
   }
   return x1 < 0 ? null : { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}
+
+/** `pixels` enlarged a whole number of times to fit `size`, each pixel kept a hard square. */
+export function enlargeTilePixels(pixels: TilePixels, size: number): TilePixels {
+  const times = Math.floor(size / Math.max(pixels.width, pixels.height));
+  if (times <= 1) return pixels;
+  const width = pixels.width * times;
+  const height = pixels.height * times;
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const from = (Math.floor(y / times) * pixels.width + Math.floor(x / times)) * 4;
+      const to = (y * width + x) * 4;
+      for (let c = 0; c < 4; c++) data[to + c] = pixels.data[from + c]!;
+    }
+  }
+  return { width, height, data };
+}
+
+/** The image a tile shows for `art`, read from `pixels`: a white mark cropped to what it covers,
+    or the favicon as it is, with rounded corners when it fills a square. For a client with no
+    canvas; the web client draws the same from the favicon itself. */
+export function tileArtPixels(art: TileArt, pixels: TilePixels): TilePixels | null {
+  if (art.kind === "empty") return null;
+  if (art.kind === "glyph") {
+    const bounds = maskBounds(art.mask, pixels.width);
+    if (bounds === null) return null;
+    const { width, height } = bounds;
+    const data = new Uint8ClampedArray(width * height * 4).fill(255);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const from = (y + bounds.y) * pixels.width + x + bounds.x;
+        data[(y * width + x) * 4 + 3] = 255 * art.mask[from]!;
+      }
+    }
+    return { width, height, data };
+  }
+  if (!art.ownTile) return pixels;
+  const { width, height } = pixels;
+  const data = new Uint8ClampedArray(pixels.data);
+  const radius = Math.min(width, height) * 0.2;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const dx = Math.max(radius - x - 0.5, x + 0.5 - (width - radius), 0);
+      const dy = Math.max(radius - y - 0.5, y + 0.5 - (height - radius), 0);
+      const inside = Math.min(1, Math.max(0, radius - Math.hypot(dx, dy) + 0.5));
+      data[(y * width + x) * 4 + 3]! *= inside;
+    }
+  }
+  return { width, height, data };
+}
+
+/** The favicon at `url` as a tile, made as `markKind` when the owner picked one, or null when it
+    shows nothing usable. The client reads the image and draws what the tile stores, since only it
+    can decode and encode one. Throws when the favicon cannot be read. */
+export async function faviconTile<Favicon extends { readonly pixels: TilePixels }>(
+  client: {
+    readonly read: (url: string) => Promise<Favicon>;
+    /** The art as a PNG data URL, null when there is nothing to draw. */
+    readonly encode: (
+      art: Exclude<TileArt, { readonly kind: "empty" }>,
+      favicon: Favicon,
+    ) => string | null;
+  },
+  projectId: string,
+  url: string,
+  markKind: SprintFaviconTileKind | undefined,
+): Promise<SprintFaviconTile | null> {
+  if (isProjectFaviconFallbackUrl(url)) return null;
+  const favicon = await client.read(url);
+  const art = readTileArt(favicon.pixels, markKind);
+  const image = art.kind === "empty" ? null : client.encode(art, favicon);
+  if (art.kind === "empty" || image === null) return null;
+  return {
+    version: SPRINT_TILE_VERSION,
+    kind: art.kind,
+    color: sprintTileColor(art.base),
+    image,
+    source: { projectId, revision: projectFaviconRevision(url) },
+  };
 }

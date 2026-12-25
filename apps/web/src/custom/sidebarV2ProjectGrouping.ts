@@ -9,7 +9,7 @@
  * The snoozed and settled shelves stay flat: they are already time-ordered
  * tails, and slicing a tail by project turns two headers into two dozen.
  *
- * Both modes come out of `buildActiveThreadSections` as the same shape — a list
+ * Both modes come out of `buildActiveThreadSections` (client-runtime, shared with iOS) as the same shape — a list
  * of sections, flat being the one-section case. The caller then has a single
  * sequence to render from and to flatten for keyboard order, rather than a mode
  * flag re-tested at each of those sites, where the two could silently disagree
@@ -32,14 +32,6 @@ import { useLocalStorage } from "~/hooks/useLocalStorage";
 const SIDEBAR_V2_GROUP_BY_PROJECT_STORAGE_KEY = "t3code:fork:sidebar-v2-group-by-project:v1";
 const SIDEBAR_V2_GROUP_BY_STATUS_STORAGE_KEY = "t3code:fork:sidebar-v2-group-by-status:v1";
 const SIDEBAR_V2_COLLAPSED_PROJECTS_STORAGE_KEY = "t3code:fork:sidebar-v2-collapsed-projects:v1";
-
-/** Threads whose project no longer resolves to a group — a just-deleted
- *  project, or an environment whose projects have not loaded yet. They keep a
- *  header of their own rather than trailing headerless under the last real
- *  project, which would read as belonging to it. The header's label is the
- *  render site's business: this module returns a null display name and nothing
- *  user-facing. */
-export const UNGROUPED_PROJECT_KEY = "fork:ungrouped";
 
 const CollapsedKeys = Schema.Array(Schema.String);
 const EMPTY_COLLAPSED_KEYS: readonly string[] = [];
@@ -121,128 +113,6 @@ export function threadsVisibleInProjectSection<TThread>(input: {
 }): readonly TThread[] {
   if (!input.collapsed) return input.threads;
   return input.threads.filter(input.keepThread);
-}
-
-/** Structural on purpose: the three fields grouping reads off upstream's
-    logical project snapshot, no more. */
-export interface SidebarV2GroupableProject {
-  readonly projectKey: string;
-  readonly displayName: string;
-  readonly memberProjectRefs: ReadonlyArray<{
-    readonly environmentId: string;
-    readonly projectId: string;
-  }>;
-}
-
-export interface SidebarV2GroupableThread {
-  readonly environmentId: string;
-  readonly projectId: string;
-}
-
-/** A run of cards under one optional header. Flat is `header: null`, so there
-    is no second list shape and no mode flag to keep in step. `kind` tells it
-    apart from a status section (`SidebarV2StatusSection`). */
-export interface SidebarV2ActiveSection<TThread, TProject> {
-  readonly kind: "project";
-  readonly header: {
-    readonly projectKey: string;
-    /** Null for the unresolved-project section — see `UNGROUPED_PROJECT_KEY`. */
-    readonly displayName: string | null;
-    /** The project the section was built from; null like `displayName`. */
-    readonly group: TProject | null;
-  } | null;
-  readonly threads: readonly TThread[];
-}
-
-/** Environment ids and project ids are both free-form strings, so the pair is
-    joined on a separator neither can contain.
-    `sortLogicalProjectsForSidebar` (components/Sidebar.logic.ts) builds the
-    identical NUL-joined ref → projectKey map immediately upstream of this
-    module and discards it. The duplication is deliberate — importing a
-    `components/` internal would widen a seam this file keeps structural — but
-    the two must agree on what a ref key is. */
-function projectRefKey(environmentId: string, projectId: string): string {
-  return `${environmentId}\u0000${projectId}`;
-}
-
-/**
- * Indexes every member ref of every logical project by the key of the group it
- * belongs to.
- *
- * Split from the bucketing so the caller can memoize it on the project list
- * alone: the thread list churns on unrelated inputs (clock ticks, capability
- * descriptors, PR states arriving per row), and rebuilding this map on each of
- * those is work proportional to the number of projects for no new answer.
- */
-export function createProjectRefIndex(
-  projectGroups: readonly SidebarV2GroupableProject[],
-): ReadonlyMap<string, string> {
-  const index = new Map<string, string>();
-  for (const group of projectGroups) {
-    for (const ref of group.memberProjectRefs) {
-      index.set(projectRefKey(ref.environmentId, ref.projectId), group.projectKey);
-    }
-  }
-  return index;
-}
-
-/**
- * Splits already-sorted active threads into the sections the list paints.
- *
- * Ungrouped returns the whole list as one headerless section, so the caller's
- * render and its keyboard-order flattening read the same sequence in both
- * modes.
- *
- * Grouped, section order follows `projectGroups`, which the caller has already
- * sorted by the user's project sort order, so grouping never introduces a
- * second, disagreeing notion of which project comes first. Thread order within
- * a section is the input order, so the flat list's sort survives the
- * re-bucketing. Empty groups are dropped: a project with no active threads is a
- * header with nothing under it, and the scope menu already lists every project.
- */
-export function buildActiveThreadSections<
-  TThread extends SidebarV2GroupableThread,
-  TProject extends SidebarV2GroupableProject,
->(input: {
-  readonly threads: readonly TThread[];
-  readonly projectGroups: readonly TProject[];
-  readonly projectRefIndex: ReadonlyMap<string, string>;
-  readonly grouped: boolean;
-}): ReadonlyArray<SidebarV2ActiveSection<TThread, TProject>> {
-  if (!input.grouped) return [{ kind: "project", header: null, threads: input.threads }];
-
-  const threadsByProjectKey = new Map<string, TThread[]>();
-  for (const thread of input.threads) {
-    const projectKey =
-      input.projectRefIndex.get(projectRefKey(thread.environmentId, thread.projectId)) ??
-      UNGROUPED_PROJECT_KEY;
-    const existing = threadsByProjectKey.get(projectKey);
-    if (existing) {
-      existing.push(thread);
-    } else {
-      threadsByProjectKey.set(projectKey, [thread]);
-    }
-  }
-
-  const sections: SidebarV2ActiveSection<TThread, TProject>[] = [];
-  for (const group of input.projectGroups) {
-    const grouped = threadsByProjectKey.get(group.projectKey);
-    if (grouped === undefined) continue;
-    sections.push({
-      kind: "project",
-      header: { projectKey: group.projectKey, displayName: group.displayName, group },
-      threads: grouped,
-    });
-  }
-  const ungrouped = threadsByProjectKey.get(UNGROUPED_PROJECT_KEY);
-  if (ungrouped !== undefined) {
-    sections.push({
-      kind: "project",
-      header: { projectKey: UNGROUPED_PROJECT_KEY, displayName: null, group: null },
-      threads: ungrouped,
-    });
-  }
-  return sections;
 }
 
 /**

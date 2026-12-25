@@ -1415,6 +1415,9 @@
   tier: 4
   files:
     - apps/web/src/custom/sidebarV2ProjectGrouping.ts
+    # The bucketing, which the iPhone's folder grouping uses too (no3y-thread-grouping).
+    - packages/client-runtime/src/forkThreadSections.ts
+    - packages/client-runtime/src/forkThreadSections.test.ts
     - apps/web/src/custom/SidebarV2ProjectGroupHeader.tsx
     - apps/web/src/theme.custom.css
     # Shared with fork-sidebar-chrome, which owns the two rows themselves and
@@ -1583,8 +1586,8 @@
     sits between a folder header and that folder's cards, and only Mark all
     as read of the trailing controls: the folder's header has the rest.
 
-    Web and desktop only: the iOS list is always grouped by status and has no
-    Group by control.
+    Web and desktop only: the iPhone's Group by (no3y-thread-grouping) has no
+    combined choice yet.
   tier: 4
   files:
     # All shared with sidebar-v2-project-grouping and sidebar-v2-status-grouping, whose fences
@@ -11769,11 +11772,12 @@
     - apps/web/src/custom/sprints/SprintTile.tsx
     - apps/web/src/custom/sprints/sprintTileFile.ts
     - apps/web/src/custom/sprints/SprintTile.css
-    - apps/web/src/custom/sprints/sprintTileArt.ts
-    - apps/web/src/custom/sprints/sprintTileArt.test.ts
+    - packages/client-runtime/src/forkTileArt.ts
+    - packages/client-runtime/src/forkTileArt.test.ts
     - apps/web/src/custom/sprints/sprintTileMaker.ts
     - apps/web/src/custom/sprints/SprintTilePicker.tsx
     - apps/mobile/fork/No3ySprintTile.tsx
+    - apps/mobile/fork/no3ySprintTileFile.ts
     - apps/fork-storybook/stories/fork/SprintTile.stories.tsx
   shadows: []
   watch:
@@ -12064,7 +12068,8 @@
     The menu is solid, not glass (owner: "this menu shouldn't be translucent",
     data-fork-solid-popup). Chat ignores the profile and hides
     the menu. The picker is web and desktop only: on iPhone the two profiles are the dock's Threads and
-    Projects tabs (owner, 2026-12-24, #no3y-mobile-redesign).
+    Projects tabs (owner, 2026-12-24, #no3y-mobile-redesign), and its folder headers draw the same
+    tiles (#no3y-thread-grouping).
   tier: 4
   files:
     - apps/web/src/custom/sidebarProfile/sidebarProfile.ts
@@ -12072,7 +12077,7 @@
     - apps/web/src/custom/sidebarProfile/folderHeaderTile.tsx
     - apps/web/src/custom/sidebarProfile/folderTileDrawn.ts
     - apps/web/src/custom/sidebarProfile/sidebarProfile.browser.test.tsx
-    - apps/web/src/custom/sprints/repositoryTileAtom.ts
+    - packages/client-runtime/src/forkFolderTile.ts
     - apps/web/src/__fork_guards__/forkSidebarProfiles.test.ts
     - apps/fork-storybook/stories/fork/SidebarViewMenu.stories.tsx
   shadows: []
@@ -12146,6 +12151,43 @@
     - docs/user/thread-sidebar.md
   verify:
     - apps/web/src/__fork_guards__/no3yProjectsGrid.test.ts
+- id: no3y-thread-grouping
+  intent: >
+    The iPhone Threads list can be grouped by status, by folder, or not at all, as the Mac's Group
+    by offers (owner, 2026-12-24: "On iOS we need to show options for grouping"). Group by sits
+    above Sort by in the sort button's menu and is saved per device as the no3yThreadGrouping
+    mobile preference; unset is status, the list's look before. The Mac's fourth choice, by folder
+    then status, came later and is not on iPhone yet. Only the active threads regroup:
+    Drafts and Pinned stay above, Snoozed and Settled below, and a search stays one
+    ranked list. The status filter and the sort order apply inside folders.
+
+    A folder header is the status headers' label led by the tile the Mac's folder header draws
+    (owner, 2026-12-24: "On desktop the folders use the project tiles, ios should do that too"), by
+    the rules under fork-sidebar-profiles, with a folder glyph for No folder and Unknown folder. The
+    phone has no canvas, so iOS decodes the favicon to a PNG and JavaScript reads its pixels.
+    Folders are the Folder filter's groups, pinned first, then by the latest message you sent.
+    Cards under a folder's header leave its name off, as the Mac's do. With one open folder in
+    scope (archived ones do not count) no folder header draws, as on the Mac. An ungrouped run takes a
+    "Threads" header only when another section sits above it, so it never reads as Pinned.
+    iPad and Android keep upstream's list, whose folder grouping is the Boring sidebar lab.
+  tier: 4
+  files:
+    - apps/mobile/fork/No3yThreadGroupHeader.tsx
+    - apps/mobile/fork/no3yFolderTile.ts
+    - apps/mobile/fork/no3yThreadGrouping.ts
+    - apps/mobile/fork/useNo3yThreadGrouping.ts
+  shadows: []
+  watch:
+    - apps/mobile/fork/mobileStatusGrouping.ts
+    - apps/mobile/fork/No3yThreadRow.tsx
+    - apps/mobile/fork/No3yThreadsFilterBar.tsx
+    - apps/mobile/fork/No3yThreadsListView.tsx
+    - apps/mobile/src/persistence/mobile-preferences.ts
+    - docs/user/thread-sidebar.md
+  verify:
+    - apps/web/src/__fork_guards__/no3yMobileRedesign.test.ts
+    - apps/mobile/fork/mobileStatusGrouping.test.ts
+
 - id: fork-model-pool
   intent: >
     Let a project keep two or three ordered child models in its PLAN.md. The Threads

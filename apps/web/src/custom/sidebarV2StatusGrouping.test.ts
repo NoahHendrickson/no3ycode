@@ -1,11 +1,11 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { createProjectRefIndex } from "@t3tools/client-runtime/fork-thread-sections";
 import { EnvironmentId, ProjectId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { describe, expect, it } from "vite-plus/test";
 
 import { resolveSidebarV2CardStatusKind, sidebarV2CardTopStatus } from "./sidebarV2CardStatus";
 import { buildSidebarDraftShell } from "./sidebarV2DraftRows";
-import { createProjectRefIndex } from "./sidebarV2ProjectGrouping";
 import { threadCardTitleRecedes } from "./sidebarV2RowPolicy";
 import {
   buildSidebarV2StatusSections,

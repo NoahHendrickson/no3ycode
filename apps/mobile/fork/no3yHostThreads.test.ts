@@ -87,6 +87,7 @@ function build(threads: ReadonlyArray<EnvironmentThreadShell>, options: Partial<
     searchQuery: "",
     statusFilter: "all",
     sortOrder: "status",
+    grouping: { by: "status" },
     collapsedSections: new Set(),
     snoozedShelfExpanded: true,
     settledShelfExpanded: true,

@@ -14,8 +14,13 @@ import {
   type SprintFaviconTileKind,
   type SprintTile,
   type SprintTileChoices,
-  sprintTileColor,
 } from "@t3tools/client-runtime/fork-sprint-tile";
+import {
+  faviconTile,
+  maskBounds,
+  TILE_PIXEL_ART_MAX,
+  type TilePixels,
+} from "@t3tools/client-runtime/fork-tile-art";
 import { ProjectId } from "@t3tools/contracts/baseSchemas";
 import {
   isProjectFaviconFallbackUrl,
@@ -29,17 +34,20 @@ import { readPreparedConnection } from "~/state/session";
 import type { HostFolder } from "@t3tools/client-runtime/fork-host-folder-files";
 import { folderIconAssetAtom } from "../folderIcons/folderIconAsset";
 import { quietFolderFiles } from "../hostFolderFiles";
-import { maskBounds, readTileArt } from "./sprintTileArt";
 
 /** The pixel size favicons are read at, and the longest side of the image a tile stores. */
 const READ_SIZE = 256;
 const STORED_SIZE = 96;
-/** At or under this size a favicon is pixel art: it scales without smoothing. */
-const PIXEL_ART_MAX = 48;
 /** A favicon that never arrives must not hold up the folder's later tile changes. */
 const FAVICON_TIMEOUT_MS = 15_000;
 
 const MONOGRAM: SprintTile = { version: SPRINT_TILE_VERSION, kind: "monogram" };
+
+interface CanvasFavicon {
+  readonly image: HTMLImageElement;
+  readonly smooth: boolean;
+  readonly pixels: TilePixels;
+}
 
 interface FaviconSource {
   readonly projectId: string;
@@ -159,42 +167,25 @@ function artPng(image: HTMLImageElement, smooth: boolean, ownTile: boolean): str
   return canvas.toDataURL("image/png");
 }
 
-/** The tile for a favicon, made as `markKind` when the owner picked one, or null when it shows
-    nothing usable. Throws when it cannot be read. */
-async function tileFromFavicon(
-  source: FaviconSource,
-  markKind: SprintFaviconTileKind | undefined,
-): Promise<SprintTile | null> {
-  const image = await loadImage(source.url);
-  const natural = naturalSize(image);
-  const smooth = Math.max(natural.width, natural.height) > PIXEL_ART_MAX;
-  const { context } = fitted(image, READ_SIZE, smooth);
-  const art = readTileArt(context.getImageData(0, 0, READ_SIZE, READ_SIZE), markKind);
-  if (art.kind === "empty") return null;
-  const image64 =
-    art.kind === "art" ? artPng(image, smooth, art.ownTile) : glyphPng(art.mask, smooth);
-  if (image64 === null) return null;
-  return {
-    version: SPRINT_TILE_VERSION,
-    kind: art.kind,
-    color: sprintTileColor(art.base),
-    image: image64,
-    source: { projectId: source.projectId, revision: source.revision },
-  };
-}
+const canvasTiles: Parameters<typeof faviconTile<CanvasFavicon>>[0] = {
+  read: async (url) => {
+    const image = await loadImage(url);
+    const natural = naturalSize(image);
+    const smooth = Math.max(natural.width, natural.height) > TILE_PIXEL_ART_MAX;
+    const { context } = fitted(image, READ_SIZE, smooth);
+    return { image, smooth, pixels: context.getImageData(0, 0, READ_SIZE, READ_SIZE) };
+  },
+  encode: (art, { image, smooth }) =>
+    art.kind === "art" ? artPng(image, smooth, art.ownTile) : glyphPng(art.mask, smooth),
+};
 
 /** A folder's favicon as a tile, for the sidebar's folder headers (`fork-sidebar-profiles`). */
-export async function repositoryTile(
+export function repositoryTile(
   projectId: string,
   url: string,
   markKind: SprintFaviconTileKind | undefined,
 ) {
-  if (isProjectFaviconFallbackUrl(url)) return null;
-  const tile = await tileFromFavicon(
-    { projectId, revision: projectFaviconRevision(url), url },
-    markKind,
-  );
-  return tile?.kind === "monogram" ? null : tile;
+  return faviconTile(canvasTiles, projectId, url, markKind);
 }
 
 export interface SprintTileTarget {
@@ -242,7 +233,9 @@ async function makeSprintTile(
   patch: SprintTileChoices,
 ): Promise<void> {
   const { markKind } = patch;
-  const tile = (source === null ? null : await tileFromFavicon(source, markKind)) ?? MONOGRAM;
+  const tile =
+    (source === null ? null : await repositoryTile(source.projectId, source.url, markKind)) ??
+    MONOGRAM;
   // Read again after the slow favicon work, so a fill or size picked meanwhile is not written over.
   const picks = decodeSprintTile(await files.read(SPRINT_TILE_FILE));
   await files.write(

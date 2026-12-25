@@ -6,7 +6,6 @@
 import {
   createSidebarV2CompletedHoldTracker,
   type SidebarV2StatusHeaderKey,
-  type SidebarV2StatusSectionKey,
 } from "./forkStatusGrouping";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { OlderSettledScope } from "@t3tools/client-runtime/state/threads";
@@ -24,7 +23,9 @@ import {
 } from "@t3tools/client-runtime/state/thread-list";
 import {
   buildNo3yStatusGroupedList,
+  type No3yActiveGrouping,
   type No3yStatusFilter,
+  type No3yListSectionKey,
   type No3yThreadSortOrder,
 } from "./mobileStatusGrouping";
 import { useNo3ySentChats } from "./no3yChatTagging";
@@ -79,6 +80,7 @@ export function useNo3yStatusGroupedList(input: {
   readonly environmentLabelById: ReadonlyMap<EnvironmentId, string> | undefined;
   readonly statusFilter: No3yStatusFilter;
   readonly sortOrder: No3yThreadSortOrder;
+  readonly grouping: No3yActiveGrouping;
   readonly settlementEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly snoozeEnvironmentIds: ReadonlySet<EnvironmentId>;
   readonly pinReorderEnvironmentIds: ReadonlySet<EnvironmentId>;
@@ -94,11 +96,11 @@ export function useNo3yStatusGroupedList(input: {
   readonly toggleSettledShelf: () => void;
   readonly selectedThreadKey: string | null;
 }) {
-  const [collapsedSections, setCollapsedSections] = useState<
-    ReadonlySet<SidebarV2StatusSectionKey>
-  >(() => new Set());
+  const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<No3yListSectionKey>>(
+    () => new Set(),
+  );
 
-  const toggleSection = (section: SidebarV2StatusHeaderKey) => {
+  const toggleSection = (section: SidebarV2StatusHeaderKey | No3yListSectionKey) => {
     if (section === "snoozed") {
       input.toggleSnoozedShelf();
       return;
@@ -191,6 +193,7 @@ export function useNo3yStatusGroupedList(input: {
           : { environmentLabelById: input.environmentLabelById }),
         statusFilter: input.statusFilter,
         sortOrder: input.sortOrder,
+        grouping: input.grouping,
         collapsedSections,
         snoozedShelfExpanded: input.snoozedShelfExpanded,
         settledShelfExpanded: input.settledShelfExpanded,
@@ -230,6 +233,7 @@ export function useNo3yStatusGroupedList(input: {
       input.environmentLabelById,
       input.statusFilter,
       input.sortOrder,
+      input.grouping,
       collapsedSections,
       input.snoozedShelfExpanded,
       input.settledShelfExpanded,

@@ -392,7 +392,7 @@ import {
 } from "~/custom/useChatMode";
 /* fork:end fork-chat-mode */
 /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
-import { folderProjects } from "~/custom/folderIcons/folderProjects";
+import { folderProjects } from "@t3tools/client-runtime/fork-folder-tile";
 import { folderHeaderTile } from "~/custom/sidebarProfile/folderHeaderTile";
 /* fork:end fork-sidebar-profiles */
 /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
@@ -452,8 +452,10 @@ import { SidebarV2ProjectGroupHeader } from "~/custom/SidebarV2ProjectGroupHeade
 import {
   buildActiveThreadSections,
   createProjectRefIndex,
-  threadsVisibleInProjectSection,
   UNGROUPED_PROJECT_KEY,
+} from "@t3tools/client-runtime/fork-thread-sections";
+import {
+  threadsVisibleInProjectSection,
   useSidebarV2CollapsedProjects,
   useSidebarV2Grouping,
 } from "~/custom/sidebarV2ProjectGrouping";
