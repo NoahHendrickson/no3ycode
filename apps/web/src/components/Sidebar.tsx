@@ -1529,15 +1529,25 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   const handleRenameKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation();
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    /* fork:begin fork-rename-row-focus — see .fork/customizations.yaml#fork-rename-row-focus
+       Focus lost with the unmounting field goes to the nearest control, the row's Pin or PR
+       badge, so the row takes it first. */
+    const focusRow = () =>
+      event.currentTarget
+        .closest<HTMLElement>("[data-sidebar-row]")
+        ?.focus({ preventScroll: true });
     if (event.key === "Enter") {
       event.preventDefault();
       renameCommittedRef.current = true;
+      focusRow();
       onCommitRename(threadRef, renamingTitle);
     } else if (event.key === "Escape") {
       event.preventDefault();
       renameCommittedRef.current = true;
+      focusRow();
       onCancelRename();
     }
+    /* fork:end fork-rename-row-focus */
   };
   const handleRenameBlur = () => {
     if (!renameCommittedRef.current) {

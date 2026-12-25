@@ -8234,6 +8234,9 @@
     turn fold and an opened tool group) keep theirs inward too: they fill a
     lane that clips sideways, inside virtualized containers that clip all
     round.
+    A list item with content-visibility: auto (thread, PR and issue rows) clips
+    a ring outside its row down to the corners, so the item holding keyboard
+    focus gives up that paint clip and shows the whole ring.
   tier: 3
   files:
     - apps/web/src/theme.custom.focus-rings.css
@@ -8243,6 +8246,26 @@
     - apps/web/src/main.tsx
   verify:
     - apps/web/src/__fork_guards__/forkOutsetFocusRings.test.ts
+
+- id: fork-rename-row-focus
+  intent: >
+    Enter or Escape in a sidebar thread's rename field returns keyboard focus
+    to that thread's row (owner 2026-12-25). Upstream lets the field unmount
+    with focus, and workspaceFocus.ts then recovers to the nearest control,
+    which is the row's Pin button or PR badge, so a second Enter pinned the
+    thread or opened its PR. A rename committed by clicking elsewhere leaves
+    focus where the click put it. The row's hover card stays closed on that
+    return, since it would open over the conversation.
+  tier: 4
+  files:
+    - apps/web/src/custom/SidebarRowHoverCard.tsx
+  shadows: []
+  watch:
+    # Fenced: the row's rename keydown handler.
+    - apps/web/src/components/Sidebar.tsx
+  verify:
+    - apps/web/src/__fork_guards__/sidebarV2CardRows.test.ts
+    - apps/web/src/custom/SidebarRowHoverCard.browser.test.tsx
 
 - id: fork-sidebar-update-label
   intent: >
