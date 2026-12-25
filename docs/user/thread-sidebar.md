@@ -164,17 +164,17 @@ On web and desktop, set **Settings → General → Project order** to **Manual**
 
 ### Group threads by status
 
-On web and desktop, open the view options on the **Threads** row and pick the status tab beside
-**Group by** to split active threads into **Needs input**, **Completed**, **Working**, and **Idle**. Needs
+On web and desktop, open the view options on the **Threads** row and choose **Group by → Status**
+to split active threads into **Needs input**, **Completed**, **Working**, and **Idle**. Needs
 input holds approvals, questions, and failed runs. A completed thread stays in **Completed**
 while you have it open and for five minutes after you leave it, then moves to **Idle**. Idle
 threads settle on the usual schedule. New threads you have not sent yet sit in a **Drafts**
 group at the very top, and pinned threads get a **Pinned** group of their own below it. Settled
 threads sit under a **Settled** group in the same style whatever the grouping. This replaces
-**Group by project** and the Working section while it is on, and each device keeps its own choice.
+grouping by folder and the Working section while it is on, and each device keeps its own choice.
 
-To see statuses inside each folder, pick the last tab, **Group by folder, then status**. Folders and
-their status groups fold separately, and a folder's unsent threads stay in it. The tab is available
+To see statuses inside each folder, choose **Group by → Folder, then status**. Folders and
+their status groups fold separately, and a folder's unsent threads stay in it. The choice is available
 when the sidebar shows more than one folder.
 
 <!-- fork:end sidebar-v2-status-grouping -->

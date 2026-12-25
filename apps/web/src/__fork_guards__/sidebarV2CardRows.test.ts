@@ -321,9 +321,9 @@ describe("fork guard: sidebar-v2-card-rows", () => {
   });
 
   it("draws the pinned divider and shelf rules from one theme token", () => {
-    // Two of the three are upstream lines, so a sync that rewrites them back
+    // The settled shelf's is an upstream line, so a sync that rewrites it back
     // to bg-sidebar-border/60 would otherwise bring back the dark bar on Glass.
-    expect(sidebarV2.match(/h-px [^"]*bg-\(--fork-sidebar-rule\)/gu)).toHaveLength(3);
+    expect(sidebarV2.match(/h-px [^"]*bg-\(--fork-sidebar-rule\)/gu)).toHaveLength(2);
     expect(sidebarV2).not.toContain("bg-sidebar-border/60");
     expect(theme).toContain(
       "--fork-sidebar-rule: color-mix(in oklab, var(--color-sidebar-border) 60%, transparent);",

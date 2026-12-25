@@ -210,10 +210,6 @@ describe("fork guard: sidebar-v2-row-action-hit-area", () => {
     expect(readSibling("../custom/SidebarV2StatusSectionHeader.tsx")).toContain(
       "SIDEBAR_V2_TRAILING_OFFSET.headerPlus",
     );
-    // Working (upstream #13926, ported in the 2026-10-02 sync), Snoozed and
-    // Settled shelves each carry the chevron.
-    const shelfChevrons = [...sidebarV2.matchAll(/SIDEBAR_V2_TRAILING_OFFSET\.shelfChevron/gu)];
-    expect(shelfChevrons.length).toBe(3);
     // The actions cell widens and shows on hover or focus. group-any-hover
     // (upstream #15536): a secondary hovering pointer on a touch-primary
     // device reveals the actions too.
@@ -248,11 +244,6 @@ describe("fork guard: sidebar-v2-row-action-hit-area", () => {
     expect(labeledIcon, "ChromeLabeledAction icon class missing").toBeDefined();
     expect(labeledIcon).toMatch(/\bsize-4\b/u);
     expect(chromeRows).toMatch(/<SettingsIcon[\s\S]{0,120}?\bsize-4\b/u);
-    // The shelf headers' chevrons, 4px the other way: their row is px-2.5,
-    // so a flush 12px glyph centres 6px in where a card's trailing box takes 8.
-    // Working, Snoozed and Settled shelves since the 2026-10-02 sync.
-    const chevrons = [...sidebarV2.matchAll(/"size-3 ([^"]*transition-transform[^"]*)"/gu)];
-    expect(chevrons.length).toBe(3);
   });
 
   it("keeps status out of the trailing actions cell", () => {

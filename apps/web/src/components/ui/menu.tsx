@@ -16,6 +16,9 @@ import {
 import { buttonVariants } from "./button";
 import { renderClosingPositioner } from "./closing-positioner";
 import { Input, type InputProps } from "./input";
+/* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
+import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
+/* fork:end fork-sidebar-chrome */
 import { Spinner } from "./spinner";
 import { OpenPopupRegistration, PopupActionsProvider, usePopupActionsRef } from "./open-popups";
 import { usePortalContainer } from "./portal-container";
@@ -104,17 +107,52 @@ function MenuPopup({
 function MenuSearchInput({
   busy = false,
   /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
-  underline = true,
+  boxed = false,
   /* fork:end fork-sidebar-chrome */
   onKeyDown,
   ...props
 }: Omit<InputProps, "className" | "size" | "unstyled" | "nativeInput"> & {
   busy?: boolean;
   /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
-     False for a caller that rules the field off edge to edge itself. */
-  underline?: boolean;
+     Draws the app's ordinary bordered search box in place of the underlined field. */
+  boxed?: boolean;
   /* fork:end fork-sidebar-chrome */
 }) {
+  /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
+  const handleKeyDown: InputProps["onKeyDown"] = (event) => {
+    // Menu typeahead would otherwise take the letters; arrows still reach the items.
+    const { key, shiftKey, ctrlKey, altKey, metaKey } = event;
+    const emptyHorizontal =
+      (key === "ArrowLeft" || key === "ArrowRight") &&
+      !(shiftKey || ctrlKey || altKey || metaKey) &&
+      event.currentTarget.value === "";
+    if (!emptyHorizontal && key !== "ArrowDown" && key !== "ArrowUp" && key !== "Escape") {
+      event.stopPropagation();
+    }
+    onKeyDown?.(event);
+  };
+  if (boxed) {
+    return (
+      <div className="shrink-0 pb-1">
+        {/* Focused whenever the menu opens, so it takes the popover fields' quiet focus border; its
+            corners and icon follow the rows below. */}
+        <InputGroup
+          data-fork-menu-search
+          className="h-8 rounded-(--fork-menu-row-radius,var(--control-radius)) before:rounded-[inherit] has-[input:focus-visible,textarea:focus-visible]:border-[color-mix(in_srgb,var(--contrast-foreground)_18%,transparent)] has-[input:focus-visible,textarea:focus-visible]:ring-0"
+        >
+          <InputGroupAddon className="ps-[calc(--spacing(2.5)-1px)]">
+            {busy ? (
+              <Spinner aria-hidden="true" size="md" tone="muted" />
+            ) : (
+              <SearchIcon aria-hidden />
+            )}
+          </InputGroupAddon>
+          <InputGroupInput {...props} size="sm" onKeyDown={handleKeyDown} />
+        </InputGroup>
+      </div>
+    );
+  }
+  /* fork:end fork-sidebar-chrome */
   return (
     <label className="block min-w-0 shrink-0 cursor-text px-2 pt-1.5 pb-1">
       <div
@@ -123,9 +161,6 @@ function MenuSearchInput({
              The underline stays divider-coloured on focus, like ComboboxSearchInput. */
           "relative -translate-y-px border-b border-border/70 pb-1.5",
           /* fork:end fork-full-width-search-divider */
-          /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
-          !underline && "border-b-0 pb-0",
-          /* fork:end fork-sidebar-chrome */
         )}
       >
         {busy ? (
@@ -146,18 +181,9 @@ function MenuSearchInput({
           className="rounded-none bg-transparent text-sm [&_input]:h-6.5 [&_input]:pl-5 [&_input]:font-sans [&_input]:leading-6.5"
           size="sm"
           unstyled
-          onKeyDown={(event) => {
-            // Menu typeahead would otherwise take the letters; arrows still reach the items.
-            const { key, shiftKey, ctrlKey, altKey, metaKey } = event;
-            const emptyHorizontal =
-              (key === "ArrowLeft" || key === "ArrowRight") &&
-              !(shiftKey || ctrlKey || altKey || metaKey) &&
-              event.currentTarget.value === "";
-            if (!emptyHorizontal && key !== "ArrowDown" && key !== "ArrowUp" && key !== "Escape") {
-              event.stopPropagation();
-            }
-            onKeyDown?.(event);
-          }}
+          /* fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome */
+          onKeyDown={handleKeyDown}
+          /* fork:end fork-sidebar-chrome */
         />
       </div>
     </label>

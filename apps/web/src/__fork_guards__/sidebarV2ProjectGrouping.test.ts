@@ -29,21 +29,16 @@ function readSibling(relativePath: string): string {
 
 const sidebar = readSibling("../components/Sidebar.tsx");
 const chromeRows = readSibling("../custom/SidebarV2ChromeRows.tsx");
-const segmentedTabs = readSibling("../custom/SegmentedTabs.tsx");
 
 describe("fork guard: sidebar-v2-project-grouping", () => {
   it("offers the option from the Threads filter menu", () => {
-    expect(chromeRows).toContain("Group by folder");
-    // One radio group over the single grouping value, drawn as icon tabs.
+    // One radio group over the single grouping value, in a submenu like Sort folders.
+    expect(chromeRows).toContain('<SidebarChromeSubTrigger data-testid="sidebar-v2-group-by">');
     expect(chromeRows).toContain("props.onGroupingChange(value as SidebarV2Grouping)");
-    expect(chromeRows).toContain('value: "project"');
-    expect(chromeRows).toContain("<MenuTabs");
-    expect(readSibling("../custom/Tabs.tsx")).toContain("<SegmentedMenuTabs");
-    // Toggling a view preference must not dismiss the menu it lives in.
-    expect(chromeRows).toContain("closeOnClick={false}");
-    expect(segmentedTabs).toContain("closeOnClick = false,");
-    expect(segmentedTabs).toMatch(
-      /<MenuPrimitive\.RadioItem\s+\{\.\.\.props\}\s+closeOnClick=\{closeOnClick\}/u,
+    expect(chromeRows).toContain('project: "Folder"');
+    // Picking a grouping must not dismiss the menu; a radio item stays open unless told to close.
+    expect(chromeRows).not.toMatch(
+      /<SidebarChromeRadioItem\s+(?:key=\{grouping\}|value="none")[^>]*closeOnClick/u,
     );
     expect(sidebar).toContain("grouping={grouping}");
     expect(sidebar).toContain(
@@ -51,7 +46,8 @@ describe("fork guard: sidebar-v2-project-grouping", () => {
     );
     // Where grouping can draw no header, the switch says so rather than
     // accepting a click that does nothing.
-    expect(chromeRows).toContain("disabled={unavailableReason !== null}");
+    expect(chromeRows).toContain("disabled={unavailable}");
+    expect(chromeRows).toContain("{props.groupByProjectUnavailableReason}");
     expect(sidebar).toContain("groupByProjectUnavailableReason=");
   });
 

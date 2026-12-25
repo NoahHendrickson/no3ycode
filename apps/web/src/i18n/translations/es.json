@@ -3671,7 +3671,6 @@
   "cbe7b2d6bc34a814": ["Aún no hay hilos en ", ["project"]],
   "9d9449dceadb1b2c": [["count", "plural", { "one": ["Mostrar ", ["count"], " más"], "other": ["Mostrar ", ["count"], " más"] }]],
   "a23adc330fb9a3a3": "Mostrar menos",
-  "abfca5724188e907": "En curso",
   "738ac7479292dfc6": "Pospuestos",
   "663f4b255cfd45d7": "Resueltos",
   "3fa8f2db539948b2": "Cargando",

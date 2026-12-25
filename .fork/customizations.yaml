@@ -1096,9 +1096,9 @@
     pointer, and the sweep's verb badge draws with the fork's glyphs. The
     shelf headers keep their chevron (upstream moved its own headers to
     CollapsibleSectionHeader and dropped the glyph). The pinned divider and
-    the Working and Settled shelf rules read one theme token,
-    --fork-sidebar-rule: upstream's --sidebar-border at 60% by default, a 12%
-    light alpha on Glass, where that opaque grey lands as a dark bar.
+    the Settled shelf rule read one theme token, --fork-sidebar-rule:
+    upstream's --sidebar-border at 60% by default, a 12% light alpha on Glass,
+    where that opaque grey lands as a dark bar.
   tier: 4
   files:
     - apps/web/src/custom/SidebarV2StatusIndicator.tsx
@@ -1252,7 +1252,7 @@
 - id: sidebar-v2-project-grouping
   intent: >
     Sidebar V2's active cards can be grouped under project headers, from the
-    Group by tabs at the top of the fork's Threads filter menu. Upstream's flat list
+    Group by submenu at the top of the fork's Threads filter menu. Upstream's flat list
     stays the default, and the preference is device-local (localStorage) rather
     than a field in packages/contracts.
 
@@ -1436,13 +1436,14 @@
 - id: sidebar-v2-status-grouping
   intent: >
     Sidebar V2's active cards can be split by status instead of by project,
-    from the Threads filter menu's Group by row: one icon tab strip
-    (custom/SegmentedTabs) of No grouping, Group by project, Group by status
-    (drawn as a still frame of the working mark) and both together
-    (sidebar-v2-project-status-grouping). Grouping is one value
-    (useSidebarV2Grouping), so two switches cannot both be on; it is still
+    from the Threads filter menu's Group by row: a submenu like Sort folders
+    under it (owner, 2026-12-25; it was an icon tab strip) of Status, Folder,
+    both together (sidebar-v2-project-status-grouping) and None, that stays open
+    on a pick while the header it hangs from stays in the list. The row names the
+    current choice. Grouping is one value (useSidebarV2Grouping), so two switches
+    cannot both be on; it is still
     stored as the two device-local booleans the original switches shipped with,
-    both on being the combined tab.
+    both on being the combined choice.
 
     Sections paint Needs input, Completed, Working, Idle, in that order.
     Unsent drafts (sidebar-v2-draft-rows) sit in a Drafts section, the
@@ -1462,15 +1463,14 @@
     shelf beta stands down and its threads paint in the Working section, the
     pinned block takes a "Pinned" header of the same style in place of its
     divider, shown only while something is pinned and collapsible like the
-    rest (the open thread stays visible), and the snoozed shelf takes a
-    "Snoozed" header of that same style in place of its shelf header. The
-    settled tail takes a "Settled" header of that style in every grouping, so
-    upstream's hairline settled shelf header is never reached: an upstream
-    change to that shelf lands in dead code, and the guard pins the header, not
-    the shelf. Both still
-    collapse through their own shelf flags (the open thread stays visible,
-    settled paging unchanged) and their rows stay slim. Flat and project modes
-    keep the pinned divider and the snoozed shelf header.
+    rest (the open thread stays visible). The Working shelf, the snoozed shelf
+    and the settled tail take "Working", "Snoozed" and "Settled" headers of that
+    style in every grouping (owner, 2026-12-25), so upstream's hairline snoozed
+    and settled shelf headers are never reached: an upstream change to those
+    lands in dead code, and the guard pins the headers, not the shelves. All
+    three still collapse through their own shelf flags (the open thread stays
+    visible, settled paging unchanged); snoozed and settled rows stay slim. Flat
+    and project modes keep the pinned divider.
 
     Under a status header the section decides a card's title brightness
     (threadCardTitleRecedes's statusSection input): only Needs input and
@@ -1503,7 +1503,7 @@
     # input of threadCardTitleRecedes.
     - apps/web/src/custom/sidebarV2RowPolicy.ts
     # Shared with fork-sidebar-chrome and sidebar-v2-project-grouping; this
-    # entry owns the Group by tab strip.
+    # entry owns the Group by submenu.
     - apps/web/src/custom/SidebarV2ChromeRows.tsx
     # Shared with most fork entries; this entry owns only the status section
     # caret rule.
@@ -1560,7 +1560,7 @@
 
 - id: sidebar-v2-project-status-grouping
   intent: >
-    A fourth, optional Group by tab (owner, 2026-12-24), off until picked:
+    A fourth, optional Group by choice (owner, 2026-12-24), off until picked:
     folders first, and inside each folder the status sections
     sidebar-v2-status-grouping draws, in the same order, empty ones left out.
     It is one more value of useSidebarV2Grouping ("project-status"), and
@@ -1574,15 +1574,16 @@
     one call as the whole list. A folder section's threads are its status
     sections flattened, so keyboard order still follows paint order.
 
-    With one folder on screen no folder header would draw, so the tab is
-    disabled like Group by folder, and a stored choice reads as plain status
+    With one folder on screen no folder header would draw, so the choice is
+    disabled like Folder, with a note under them saying why, and a stored choice reads as plain status
     grouping. Each folder folds its statuses separately, per device. A closed
     folder keeps the open thread's card alone, with no status header.
 
     Folder names take the title size and foreground ink here, to lead the
     muted status labels. A nested status header is a 24px row whose cards sit
     against it, 12px from label to title on a full card; the plain status
-    grouping keeps its 32px row. It carries data-fork-project-section, since it
+    grouping keeps its 32px row. Its caret shows only while the header is hovered
+    or has keyboard focus, and always on touch (owner, 2026-12-25). It carries data-fork-project-section, since it
     sits between a folder header and that folder's cards, and only Mark all
     as read of the trailing controls: the folder's header has the rest.
 
@@ -1609,7 +1610,7 @@
 - id: sidebar-v2-compact-cards
   intent: >
     Sidebar V2 cards can draw as a single line, from a "Compact cards" checkbox
-    in the Threads filter menu, set apart from the Group by tabs. Device-local
+    in the Threads filter menu, under Group by and Sort folders. Device-local
     (localStorage), default off; the full two-line card is unchanged.
 
     A compact card is the full card's title line alone, with 7px vertical
@@ -3143,7 +3144,8 @@
     list edge, shown from the first project on, that owns the grouping, sort,
     density and scope menu. The menu and its submenu are solid, not glass
     (data-fork-solid-popup), and it opens beside the sidebar rather than over the
-    list (below the gear on a phone and in Inlet, which joins it to the button). Adding a project lives in the command palette and
+    list (below the gear on a phone and in Inlet, which joins it to the button),
+    its submenus the same gap from it (owner, 2026-12-25). Adding a project lives in the command palette and
     the empty state. Sort folders is a submenu over the same
     sidebarProjectSortOrder client setting the legacy sidebar's sort menu and
     Settings edit. Switching it to Manual writes the on-screen
@@ -3258,8 +3260,8 @@
     # Fenced: SidebarTrigger draws the SidebarSimple glyph open or shut, so the
     # toggle does not change shape when the panel collapses.
     - apps/web/src/components/ui/sidebar.tsx
-    # Fenced: MenuSearchInput's underline={false}, so the Threads view menu's
-    # project search can rule itself off edge to edge like its other dividers.
+    # Fenced: MenuSearchInput's boxed, the ordinary bordered search box, so the
+    # Threads view menu's folder search heads its list rather than being a section (owner).
     - apps/web/src/components/ui/menu.tsx
     # Styles ::-webkit-scrollbar { width: var(--app-scrollbar-width) }, which
     # is what makes the thread list's reserved lane a styled 6px at all — and
@@ -9827,7 +9829,7 @@
     they glide between choices, plus MenuTabs / MenuIconTab for icon tabs inside a
     menu (built on SegmentedMenuTabs). The track's size sets its outer height in
     every theme (28 / 32 / 36px at sm / md / lg) and tabs fill its inside. The
-    sidebar's Code / Chat switch is built from Tabs, and the Threads menu's Group by
+    sidebar's Code / Chat switch is built from Tabs, and the Projects menu's tile size
     from MenuTabs. Under Basic, theme.custom.basic.css draws every tab strip in the
     app to Figma t3-fork 740:1163: Tabs, SegmentedTabs (Usage, Automations, the
     collapsed row's project strip, the music strip), menu tabs and
@@ -11733,7 +11735,9 @@
     mirrorPopupOpen, popupAttributes) let sidebar rows preserve their 150ms open
     delay, 0ms close delay, non-interactive glass popup, nested Base UI
     tooltip-trigger suppression, and layout-phase data-popup-open mirroring
-    without duplicating SharedTooltipProvider's timer/state machine.
+    without duplicating SharedTooltipProvider's timer/state machine. On Glass
+    the card is solid in the chat's own background colour
+    (theme.custom.palettes.css), except under whole-window vibrancy.
   tier: 4
   files:
     - apps/web/src/custom/SidebarRowHoverCard.tsx
