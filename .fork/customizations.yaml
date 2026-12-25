@@ -256,7 +256,10 @@
     buys a conflict on every sync. Current carriers: imageCompression.test.ts's
     give-up path (~15 encodes of an 8 MB stub through chunked base64 —
     deterministic work, not flake), and AttachmentFilePreview.browser.test.tsx's
-    first draft SVG case, which waits for the lazy image viewer to load.
+    first draft SVG case, which waits for the lazy image viewer to load, and
+    client-runtime's routingAndFailover.test.ts benchmark, which replays nine
+    connection stories on the test clock and took 3.3 to 4.9 of its 5 seconds
+    when it passed (2026-12-24).
     client-runtime threadRequests.test.ts's
     megabyte approval-text split carried one until upstream shrank it to 64 KB
     (2026-12-04 sync).
@@ -284,6 +287,7 @@
     - apps/web/src/lib/imageCompression.test.ts
     - apps/web/src/components/files/AttachmentFilePreview.browser.test.tsx
     - apps/web/src/components/ChatView.browser.test.tsx
+    - packages/client-runtime/benchmarks/routingAndFailover.test.ts
   verify:
     - apps/web/src/__fork_guards__/ciRunners.test.ts
 
