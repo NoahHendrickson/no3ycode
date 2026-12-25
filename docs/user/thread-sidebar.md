@@ -51,9 +51,9 @@ committing or pulling changes and opening a pull request for your branch. Pickin
 chooses its folder and adds the task to the composer, after anything you already wrote, for you
 to edit and send.
 
-The **Threads** row sorts and filters the list: the sort button picks the folder order, and
-the filter button picks how the list is grouped and checks off which folders it shows — tick
-as many as you like; **All folders** clears the filter. Choose **Manual**
+The gear on the **Threads** row, or on a group's header when you hover it, opens the view options.
+They set how the list is grouped, the folder order (**Sort folders**), and which folders it shows —
+tick as many as you like; **All folders** clears the filter. Choose **Manual**
 with grouping on to arrange folders yourself: drag a folder header above or below another. Hover a folder's
 section to reveal its header buttons: the three dots open a menu with **Settle all threads** (every
 active thread in that folder) and **Settings**, and the plus starts a thread in it directly.
@@ -167,7 +167,7 @@ On web and desktop, set **Settings → General → Project order** to **Manual**
 
 ### Group threads by status
 
-On web and desktop, open the filter menu on the **Threads** row and pick the status tab beside
+On web and desktop, open the view options on the **Threads** row and pick the status tab beside
 **Group by** to split active threads into **Needs input**, **Completed**, **Working**, and **Idle**. Needs
 input holds approvals, questions, and failed runs. A completed thread stays in **Completed**
 while you have it open and for five minutes after you leave it, then moves to **Idle**. Idle
@@ -175,6 +175,10 @@ threads settle on the usual schedule. New threads you have not sent yet sit in a
 group at the very top, and pinned threads get a **Pinned** group of their own below it. Settled
 threads sit under a **Settled** group in the same style whatever the grouping. This replaces
 **Group by project** and the Working section while it is on, and each device keeps its own choice.
+
+To see statuses inside each folder, pick the last tab, **Group by folder, then status**. Folders and
+their status groups fold separately, and a folder's unsent threads stay in it. The tab is available
+when the sidebar shows more than one folder.
 
 <!-- fork:end sidebar-v2-status-grouping -->
 
@@ -192,7 +196,7 @@ need your input keep their marks. To bring one back, choose **Mark unread** from
 
 ### Compact cards
 
-On web and desktop, turn on **Compact cards** in the filter menu on the **Threads** row to show
+On web and desktop, turn on **Compact cards** in the view options on the **Threads** row to show
 each thread on one line. The title keeps its status mark, and icons show a pull request, a
 running terminal, a remote machine, and whether the thread is on a branch or its own worktree.
 Hover a card to see its project, branch, and model.

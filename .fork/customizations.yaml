@@ -1430,11 +1430,11 @@
   intent: >
     Sidebar V2's active cards can be split by status instead of by project,
     from the Threads filter menu's Group by row: one icon tab strip
-    (custom/SegmentedTabs) of No grouping, Group by project and Group by status,
-    the last drawn as a still frame of the working mark. Grouping is one value (useSidebarV2Grouping: none, project or
-    status), so the two switches cannot both be on; it is still stored as the
-    two device-local booleans the original switches shipped with, and project wins if
-    both were ever stored on.
+    (custom/SegmentedTabs) of No grouping, Group by project, Group by status
+    (drawn as a still frame of the working mark) and both together
+    (sidebar-v2-project-status-grouping). Grouping is one value
+    (useSidebarV2Grouping), so two switches cannot both be on; it is still
+    stored as one device-local boolean per switch.
 
     Sections paint Needs input, Completed, Working, Idle, in that order.
     Unsent drafts (sidebar-v2-draft-rows) sit in a Drafts section, the
@@ -1471,7 +1471,7 @@
     (no count) with an always-visible filled chevron on the cards' inset and no
     hairline; clicking collapses (down when expanded, rotated right when
     collapsed). Hovering the header or any row in its section reveals the shared
-    trailing thread controls (add project, sort, view settings).
+    trailing view-options gear.
 
     buildSidebarV2StatusSections is the whole pipeline; the activeSections
     memo dispatches to it or to project grouping, and both return
@@ -1507,6 +1507,53 @@
     - docs/user/thread-sidebar.md
     - apps/web/src/components/Sidebar.tsx
   verify:
+    - apps/web/src/__fork_guards__/sidebarV2StatusGrouping.test.ts
+
+- id: sidebar-v2-project-status-grouping
+  intent: >
+    A fourth, optional Group by tab (owner, 2026-12-24), off until picked:
+    folders first, and inside each folder the status sections
+    sidebar-v2-status-grouping draws, in the same order, empty ones left out.
+    It is one more value of useSidebarV2Grouping ("project-status"), and
+    Sidebar.tsx reads it as both project and status grouping being on, so
+    Pinned and Snoozed take status headers and the Working shelf stands down.
+    A folder's unsent drafts stay in the folder, in a Drafts section on top.
+
+    The status pipeline runs once over the whole list and
+    nestStatusSectionsInProjects regroups its result by folder. Calling the
+    pipeline per folder would break the Completed holds, whose tracker reads
+    one call as the whole list. A folder section's threads are its status
+    sections flattened, so keyboard order still follows paint order.
+
+    With one folder on screen no folder header would draw, so the tab is
+    disabled like Group by folder, and a stored choice reads as plain status
+    grouping. Each folder folds its statuses separately, per device. A closed
+    folder keeps the open thread's card alone, with no status header.
+
+    Folder names take the title size and foreground ink here, to lead the
+    muted status labels. A nested status header is a 24px row whose cards sit
+    against it, 12px from label to title on a full card; the plain status
+    grouping keeps its 32px row. It carries data-fork-project-section, since it
+    sits between a folder header and that folder's cards, and only Mark all
+    as read of the trailing controls: the folder's header has the rest.
+
+    Web and desktop only: the iOS list is always grouped by status and has no
+    Group by control.
+  tier: 4
+  files:
+    # All shared with sidebar-v2-project-grouping and sidebar-v2-status-grouping.
+    - apps/web/src/custom/sidebarV2ProjectGrouping.ts
+    - apps/web/src/custom/sidebarV2StatusGrouping.ts
+    - apps/web/src/custom/SidebarV2ProjectGroupHeader.tsx
+    - apps/web/src/custom/SidebarV2StatusSectionHeader.tsx
+    - apps/web/src/custom/SidebarV2ChromeRows.tsx
+    - apps/web/src/custom/sidebarV2CardAlignment.ts
+  shadows: []
+  watch:
+    - docs/user/thread-sidebar.md
+    - apps/web/src/components/Sidebar.tsx
+  verify:
+    - apps/web/src/custom/sidebarV2StatusGrouping.test.ts
     - apps/web/src/__fork_guards__/sidebarV2StatusGrouping.test.ts
 
 - id: sidebar-v2-compact-cards
@@ -3042,12 +3089,14 @@
     shrink it.
 
     The Threads row (368:21211, drawn there as "Projects") takes the project
-    headers' shape on the same inset: a static muted label (13px semibold, matching the status-section labels), then 32px icon buttons on the
-    list edge — Add a project (FolderPlus, opening the palette's add-project
-    page; shown even before the first project, when sort and filter are not), a sort menu (ArrowsDownUp) over the same
+    headers' shape on the same inset: a static muted label (13px semibold, matching the status-section labels), then one 32px gear on the
+    list edge, shown from the first project on, that owns the grouping, sort,
+    density and scope menu. The menu and its submenu are solid, not glass
+    (data-fork-solid-popup), and it opens beside the sidebar rather than over the
+    list (below the gear on a phone and in Inlet, which joins it to the button). Adding a project lives in the command palette and
+    the empty state. Sort folders is a submenu over the same
     sidebarProjectSortOrder client setting the legacy sidebar's sort menu and
-    Settings edit, and the menu button (a gear) that owns the scope,
-    grouping and density menu. Switching that menu to Manual writes the on-screen
+    Settings edit. Switching it to Manual writes the on-screen
     project order into projectOrder first, so the headers stay put and
     drag starts from the list the user was looking at rather than a
     leftover or empty stored order.
@@ -3069,9 +3118,8 @@
     The header draws no brand: the pixel flower and the "no3y" wordmark were
     removed, so the Code / Chat tabs take ml-auto to hold the trailing edge and
     the width probe measures the controls alone. Search, New agent, New sprint, Automations and Pull requests remain
-    labeled action rows; Threads remains a static label whose trailing add,
-    sort and filter buttons own adding a project, the sort order and the
-    scope / group-by menu.
+    labeled action rows; Threads remains a static label whose trailing
+    gear owns the view menu.
     Foreground, hover, pill, and focus treatments resolve through sidebar
     tokens so the flat header remains legible in Light, Dark, and Westworld.
 

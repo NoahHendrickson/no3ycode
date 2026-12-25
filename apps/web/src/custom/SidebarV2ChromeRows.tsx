@@ -44,11 +44,13 @@ import {
   EllipsisVerticalIcon,
   FoldersIcon,
   GitPullRequestIcon,
+  ListTreeIcon,
   NavigationArrowIcon,
   SettingsIcon,
   ZapIcon,
 } from "./icons/lucide-hugeicons";
 import { openCommandPalette } from "~/commandPaletteBus";
+import { useIsInletActive } from "~/custom/forkActivePalette";
 import {
   Menu,
   MenuItemDetail,
@@ -185,7 +187,7 @@ function ChromeLabeledAction({
 }
 
 /**
- * Opens the palette through the bus, the path the Threads row's "Add a project" takes. A dialog
+ * Opens the palette through the bus. A dialog
  * trigger here never opened it on a phone, where the sidebar is a modal sheet:
  * the tap only closed the sheet.
  */
@@ -551,6 +553,13 @@ const GROUPING_TABS = [
     testId: "sidebar-v2-group-by-status-toggle",
     icon: <SidebarV2WorkingMark seed="group-by-status" still />,
   },
+  {
+    value: "project-status",
+    // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+    label: "Group by folder, then status",
+    testId: "sidebar-v2-group-by-project-status-toggle",
+    icon: <ListTreeIcon className="size-4" />,
+  },
 ] as const satisfies ReadonlyArray<{
   value: SidebarV2Grouping;
   label: string;
@@ -572,11 +581,10 @@ export interface SidebarV2ThreadControlsProps<TProject extends SidebarV2ChromePr
       grouping header pins its controls while it is open. */
   readonly onAnyMenuOpenChange?: ((open: boolean) => void) | undefined;
   readonly onProjectActions: (event: ReactMouseEvent<HTMLButtonElement>, project: TProject) => void;
-  /** How the active cards are sectioned. The two switches below each pick
-      their mode or clear back to flat, so they cannot both be on. */
+  /** How the active cards are sectioned. One value, so two modes cannot both be on. */
   readonly grouping: SidebarV2Grouping;
   readonly onGroupingChange: (grouping: SidebarV2Grouping) => void;
-  /** Non-null disables the project switch and says why — see the call site. */
+  /** Non-null disables both folder tabs and says why — see the call site. */
   readonly groupByProjectUnavailableReason: string | null;
   /** One-line cards — see `sidebar-v2-compact-cards`. */
   readonly compactCards: boolean;
@@ -642,6 +650,9 @@ export function SidebarV2ProjectScopeRow<TProject extends SidebarV2ChromeProject
 export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectGroup>(
   props: SidebarV2ThreadControlsProps<TProject>,
 ) {
+  const { isMobile } = useSidebarMobile();
+  // Inlet joins the menu to its button, and a phone's sheet leaves no room beside it.
+  const hangsFromGear = useIsInletActive() || isMobile;
   const [uncontrolledFilterMenuOpen, setUncontrolledFilterMenuOpen] = useState(false);
   const filterMenuOpen = props.menuOpen ?? uncontrolledFilterMenuOpen;
   const isScoped = props.projectScopeKeys.size > 0;
@@ -697,7 +708,16 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
         </TooltipTrigger>
         <TooltipPopup side="top">{filterTooltip}</TooltipPopup>
       </Tooltip>
-      <MenuPopup align="end" data-fork-tab-menu="sidebar" className="min-w-56">
+      {/* Beside the sidebar, so the list it regroups stays in view: 16 clears the gear's 11px
+          inset from the edge. */}
+      <MenuPopup
+        side={hangsFromGear ? "bottom" : "right"}
+        align={hangsFromGear ? "end" : "start"}
+        sideOffset={hangsFromGear ? 4 : 16}
+        data-fork-tab-menu="sidebar"
+        data-fork-solid-popup=""
+        className="min-w-56"
+      >
         <ThreadsViewMenuContent {...props} onProjectActions={handleProjectActions} />
       </MenuPopup>
     </Menu>
@@ -804,7 +824,9 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
             // draws no header; the tooltip and the accessible name
             // carry the reason.
             const unavailableReason =
-              tab.value === "project" ? props.groupByProjectUnavailableReason : null;
+              tab.value === "project" || tab.value === "project-status"
+                ? props.groupByProjectUnavailableReason
+                : null;
             const label =
               unavailableReason === null ? tab.label : `${tab.label}: ${unavailableReason}`;
             return (
@@ -831,13 +853,13 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
       </OptionRow>
       <FullWidthMenuSeparator />
       {/* Set apart from the grouping: folder order and card density are
-      independent of it and combine with any of the three. */}
+      independent of it and combine with any of them. */}
       <MenuSub>
         <SidebarChromeSubTrigger data-testid="sidebar-v2-project-sort">
           <span className="flex-1">Sort folders</span>
           <MenuItemDetail>{SORT_ORDER_LABELS[props.projectSortOrder]}</MenuItemDetail>
         </SidebarChromeSubTrigger>
-        <MenuSubPopup data-fork-tab-menu="sidebar" className="min-w-48">
+        <MenuSubPopup data-fork-tab-menu="sidebar" data-fork-solid-popup="" className="min-w-48">
           <MenuRadioGroup
             aria-label="Sort folders"
             value={props.projectSortOrder}

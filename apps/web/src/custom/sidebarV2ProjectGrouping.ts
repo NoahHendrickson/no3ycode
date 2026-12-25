@@ -31,6 +31,8 @@ import { useLocalStorage } from "~/hooks/useLocalStorage";
 
 const SIDEBAR_V2_GROUP_BY_PROJECT_STORAGE_KEY = "t3code:fork:sidebar-v2-group-by-project:v1";
 const SIDEBAR_V2_GROUP_BY_STATUS_STORAGE_KEY = "t3code:fork:sidebar-v2-group-by-status:v1";
+const SIDEBAR_V2_GROUP_BY_PROJECT_STATUS_STORAGE_KEY =
+  "t3code:fork:sidebar-v2-group-by-project-status:v1";
 const SIDEBAR_V2_COLLAPSED_PROJECTS_STORAGE_KEY = "t3code:fork:sidebar-v2-collapsed-projects:v1";
 
 /** Threads whose project no longer resolves to a group — a just-deleted
@@ -45,11 +47,12 @@ const CollapsedKeys = Schema.Array(Schema.String);
 const EMPTY_COLLAPSED_KEYS: readonly string[] = [];
 
 /** How the active cards are sectioned: one flat run, one section per project,
-    or one per status (`sidebar-v2-status-grouping`). One value, so the two
-    groupings cannot both be on. It is still stored as the two booleans each
-    switch shipped with, so preferences saved before the modes merged
-    survive; project wins if both were ever stored on. */
-export type SidebarV2Grouping = "none" | "project" | "status";
+    one per status (`sidebar-v2-status-grouping`), or per project with status
+    sections inside each (`sidebar-v2-project-status-grouping`). One value, so
+    two groupings cannot both be on. It is still stored as the boolean each
+    switch shipped with, so preferences saved before the modes merged survive;
+    project-status, then project, wins if several were ever stored on. */
+export type SidebarV2Grouping = "none" | "project" | "status" | "project-status";
 
 export function useSidebarV2Grouping(): readonly [
   SidebarV2Grouping,
@@ -65,13 +68,25 @@ export function useSidebarV2Grouping(): readonly [
     false,
     Schema.Boolean,
   );
-  const grouping: SidebarV2Grouping = byProject ? "project" : byStatus ? "status" : "none";
+  const [byProjectStatus, setByProjectStatus] = useLocalStorage(
+    SIDEBAR_V2_GROUP_BY_PROJECT_STATUS_STORAGE_KEY,
+    false,
+    Schema.Boolean,
+  );
+  const grouping: SidebarV2Grouping = byProjectStatus
+    ? "project-status"
+    : byProject
+      ? "project"
+      : byStatus
+        ? "status"
+        : "none";
   const setGrouping = useCallback(
     (next: SidebarV2Grouping) => {
       setByProject(next === "project");
       setByStatus(next === "status");
+      setByProjectStatus(next === "project-status");
     },
-    [setByProject, setByStatus],
+    [setByProject, setByProjectStatus, setByStatus],
   );
   return [grouping, setGrouping];
 }

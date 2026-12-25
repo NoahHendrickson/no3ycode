@@ -4,8 +4,8 @@
  *
  * A quiet 32px row carrying the section label (1px under the Sidebar font size, regular, on the muted
  * channel) with its filled fold caret right beside it, and the list's trailing
- * controls (add project, sort, view settings) revealed on hover/focus or while
- * one of their menus is open (`theme.custom.css` carries the reveal rules).
+ * controls (the view settings gear) revealed on hover/focus or while
+ * its menu is open (`theme.custom.css` carries the reveal rules).
  *
  * The pinned block takes the same header while status grouping is on, and the
  * settled tail takes it in every grouping, so every group in the list reads the
@@ -41,14 +41,18 @@ export type SidebarV2SectionMarkReadSlot = (engaged: boolean) => ReactNode;
 export function SidebarV2StatusSectionHeader(props: {
   readonly section: SidebarV2StatusHeaderKey | SidebarV2NamedSection;
   readonly isFirst: boolean;
+  /** Under a folder's header (`sidebar-v2-project-status-grouping`): a shorter row, closer to its
+      cards. It counts as part of the folder's section, so hovering it reveals the folder's buttons. */
+  readonly nested?: boolean;
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
-  /** Trailing list controls (add project, sort, view settings), revealed on
+  /** Trailing list controls (the view settings gear), revealed on
       hover/focus or while a menu is open. */
   readonly renderTrailing?: SidebarV2SectionTrailing | undefined;
   /** Mark all as read, ahead of them. `engaged` while the header is hovered or has keyboard focus. */
   readonly renderMarkRead?: SidebarV2SectionMarkReadSlot | undefined;
 }) {
+  const nested = props.nested === true;
   const [menuOpen, setMenuOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -70,17 +74,25 @@ export function SidebarV2StatusSectionHeader(props: {
     <li
       data-thread-selection-safe
       data-fork-status-section-header=""
+      data-fork-project-section={nested ? "" : undefined}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onFocus={(event) => setFocused(event.target.matches(":focus-visible"))}
       onBlur={() => setFocused(false)}
       className={cn(
-        "group/status-header flex min-h-8 w-full list-none items-center gap-1.5 rounded-(--radius-sidebar-row) hover:bg-sidebar-row-hover",
+        "group/status-header flex w-full list-none items-center gap-1.5 rounded-(--radius-sidebar-row) hover:bg-sidebar-row-hover",
+        nested ? "min-h-6" : "min-h-8",
         SIDEBAR_V2_CARD_ALIGNMENT.cardPad,
         // At the default size the row is 32px (8px above the 16px label), so this 8 on top
         // of the 2px list gap puts 18px from the previous card's bottom edge to the label.
-        props.isFirst ? "mt-0" : SIDEBAR_V2_CARD_ALIGNMENT.statusHeaderLead,
-        SIDEBAR_V2_CARD_ALIGNMENT.headerTrail,
+        props.isFirst
+          ? "mt-0"
+          : nested
+            ? SIDEBAR_V2_CARD_ALIGNMENT.nestedStatusHeaderLead
+            : SIDEBAR_V2_CARD_ALIGNMENT.statusHeaderLead,
+        nested && !props.collapsed
+          ? SIDEBAR_V2_CARD_ALIGNMENT.nestedStatusHeaderTrail
+          : SIDEBAR_V2_CARD_ALIGNMENT.headerTrail,
       )}
     >
       <button
@@ -105,7 +117,8 @@ export function SidebarV2StatusSectionHeader(props: {
           data-fork-menu-open={menuOpen ? "" : undefined}
           className={cn(
             // 28px squares, inset 2px inside the header's 32px hover fill, corners concentric with it.
-            "flex shrink-0 items-center [&_button]:size-7 [&_button]:rounded-lg [&_button:hover]:bg-foreground/10",
+            "flex shrink-0 items-center [&_button]:rounded-lg [&_button:hover]:bg-foreground/10",
+            nested ? "[&_button]:size-6" : "[&_button]:size-7",
             SIDEBAR_V2_TRAILING_OFFSET.headerPlus,
           )}
         >

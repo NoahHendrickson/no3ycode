@@ -67,7 +67,10 @@ describe("fork guard: sidebar-v2-list-animation", () => {
     // quiet re-render after it. The highlight stays on the live key. The key is
     // the row's (a subagent's parent card stays lit, upstream's subagent port).
     expect(sidebar).toContain("const keptRouteThreadKey = useDeferredValue(routeRowThreadKey);");
-    const keep = /threadsVisibleInProjectSection\(\{([\s\S]*?)\}\)/u.exec(sidebar)?.[1];
+    const keep = /const keepThread = ([\s\S]*?);/u.exec(sidebar)?.[1];
+    expect(sidebar).toContain(
+      "threadsVisibleInProjectSection({ threads: section.threads, collapsed, keepThread })",
+    );
     expect(keep).toBeDefined();
     expect(keep).toContain("keptRouteThreadKey");
     expect(keep).not.toMatch(/\brouteRowThreadKey\b|\brouteThreadKey\b/u);

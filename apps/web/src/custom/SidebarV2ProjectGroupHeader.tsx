@@ -106,6 +106,9 @@ export function SidebarV2ProjectGroupHeader(props: {
       section this header takes the compact lead instead. Ignored for the
       first header, which sits flush. */
   readonly afterOpenSection: boolean;
+  /** Status headers sit under this one, so the folder's name takes the titles' size and ink to
+      read as the level above them. */
+  readonly leadsStatusSections?: boolean;
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
   /** Starts a thread in this header's project. Omitted for the
@@ -235,7 +238,12 @@ export function SidebarV2ProjectGroupHeader(props: {
             }}
             // Regular, 1px under the Sidebar font size, --muted-foreground (368:21364), lifting to
             // foreground with the mark while the row is hovered.
-            className="pointer-events-none relative z-1 min-w-0 truncate text-sidebar-label font-normal text-muted-foreground group-hover/collapse:text-sidebar-foreground"
+            className={cn(
+              "pointer-events-none relative z-1 min-w-0 truncate font-normal group-hover/collapse:text-sidebar-foreground",
+              props.leadsStatusSections === true
+                ? "text-sidebar-row text-sidebar-foreground"
+                : "text-sidebar-label text-muted-foreground",
+            )}
           >
             {label}
           </span>
@@ -306,9 +314,6 @@ export function SidebarV2ProjectGroupHeader(props: {
               >
                 <PlusIcon aria-hidden className="size-4" />
               </SidebarV2IconButton>
-            ) : null}
-            {hasProjectActions && props.renderTrailingListControls ? (
-              <span aria-hidden className="mx-0.5 h-3.5 w-px shrink-0 bg-sidebar-border/60" />
             ) : null}
             {props.renderTrailingListControls?.(setListControlsMenuOpen)}
           </span>
