@@ -4044,8 +4044,8 @@
     Figma (GmzMWoee5bTlx0QcvB8m0w 9:442), lit from both ends, hover and press a white
     wash, wherever the composer variant is drawn (the ready-to-merge card and a
     project's PR list too), while other themes and the row variant keep the
-    flatter chip; on Glass every other chip in the row (linked issues too) takes the same finish
-    and corners in a dimmer neutral light (owner), except the new agent screen's stash, which keeps the
+    flatter chip; a linked issue draws as one of the row's chips in every theme; on Glass
+    every other chip in the row takes the same finish and corners in a dimmer neutral light (owner), except the new agent screen's stash, which keeps the
     picture's glass; an open PR's CI (its link snapshot's checksState) rides the chip's end as an inner pill, a still dot
     from SidebarV2StatusIndicator (amber running, green passing, red failing)
     and "CI"; an "Auto-merge" chip follows

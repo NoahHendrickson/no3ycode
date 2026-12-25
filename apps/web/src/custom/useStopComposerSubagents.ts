@@ -60,13 +60,19 @@ export function useStopComposerSubagents(
       ),
     );
     const failures = results.filter((result) => result._tag === "Failure");
-    // A failure frees the square at once, so the ones still running can be stopped again.
+    // Each subagent has one target, in order. Accepted stops hold the square until their tasks
+    // leave the list or the retry deadline passes; when none was accepted it frees at once.
+    const accepted = sent.taskIds.filter((_, index) => results[index]?._tag === "Success");
     setRequest((current) =>
       current !== sent
         ? current
-        : failures.length > 0
+        : accepted.length === 0
           ? null
-          : { ...sent, retryAt: Date.now() + BACKGROUND_WORK_STOP_RETRY_AFTER_MS },
+          : {
+              ...sent,
+              taskIds: accepted,
+              retryAt: Date.now() + BACKGROUND_WORK_STOP_RETRY_AFTER_MS,
+            },
     );
     if (failures.some((failure) => !isAtomCommandInterrupted(failure))) {
       toastManager.add({

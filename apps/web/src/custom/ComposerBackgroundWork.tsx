@@ -2,7 +2,7 @@ import type { CSSProperties } from "react";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ArrowUpRightIcon } from "./icons/lucide-hugeicons";
 
-import { BotIcon, ComputerActivityIcon, ComputerTerminalIcon } from "./icons/lucide-hugeicons";
+import { ComputerActivityIcon, ComputerTerminalIcon } from "./icons/lucide-hugeicons";
 
 import { AgentElapsed } from "~/components/chat/AgentElapsed";
 import { ComposerControl } from "~/components/chat/ComposerControl";
@@ -102,24 +102,20 @@ function SubagentProviderPills(props: {
           data-subagent-tint={brand === null ? undefined : ""}
           style={subagentBrandStyle(brand)}
         >
-          {member === undefined ? (
-            <BotIcon className="size-3" />
-          ) : (
-            <ForkProviderMarkOr
-              driver={forkSubagentMarkDriver(member)}
-              size="0.75rem"
-              fallback={
-                <EnvironmentSubagentAvatar
-                  environmentId={props.environmentId}
-                  providerInstanceId={member.providerInstanceId}
-                  driver={member.driver}
-                  remote={member.remote}
-                  className="size-3 rounded-none border-0 bg-transparent ring-0"
-                  iconClassName="size-3"
-                />
-              }
-            />
-          )}
+          <ForkProviderMarkOr
+            driver={forkSubagentMarkDriver(member)}
+            size="0.75rem"
+            fallback={
+              <EnvironmentSubagentAvatar
+                environmentId={props.environmentId}
+                providerInstanceId={member.providerInstanceId}
+                driver={member.driver}
+                remote={member.remote}
+                className="size-3 rounded-none border-0 bg-transparent ring-0"
+                iconClassName="size-3"
+              />
+            }
+          />
           {count}
         </span>
       ))}
@@ -127,7 +123,7 @@ function SubagentProviderPills(props: {
   );
 }
 
-/** One kind of background work: the label/** One kind of background work: the label opens the task list, a subagent's row opens its thread,
+/** One kind of background work: the label opens the task list, a subagent's row opens its thread,
  * and the square stops it. @public — Storybook draws it. */
 export function ComposerBackgroundWorkChip(props: ComposerBackgroundWorkViewProps) {
   const subagents = props.kind === "subagents";

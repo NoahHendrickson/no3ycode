@@ -129,8 +129,10 @@ describe("composerBackgroundWorkItems", () => {
     const on = (id: string, driver: string) =>
       subagent(id, { driver: ProviderDriverKind.make(driver) });
     const mix = split([on("a", "grok"), on("b", "codex"), subagent("c"), on("d", "codex")]);
+    // One listed before its record loads is no provider yet.
+    const unrecorded = { ...mix.subagents[0]!, taskId: "new", subagent: undefined };
     expect(
-      composerSubagentProviders(mix.subagents).map(({ key, brand, count }) => [
+      composerSubagentProviders([...mix.subagents, unrecorded]).map(({ key, brand, count }) => [
         key,
         brand !== null,
         count,

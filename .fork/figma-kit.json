@@ -232,7 +232,7 @@
     "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/BackgroundWork.stories.tsx": {
-    "hash": "c3a5724e0ea6f9aa",
+    "hash": "fd11d7f46d69dc89",
     "node": "323:1154"
   },
   "apps/fork-storybook/stories/fork/BotThreadsPanelToggle.stories.tsx": {
@@ -401,7 +401,7 @@
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
-    "hash": "80de79d2d8a7ddac",
+    "hash": "2d72dcb5efdf3737",
     "node": null,
     "reason": "Checked 99:1032, which covers the old expandable transcript cards. It has no one-line start row."
   },

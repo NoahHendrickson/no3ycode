@@ -158,18 +158,21 @@ export interface ComposerSubagentProvider {
   /** Its brand colour as CSS, or null for one with none. */
   readonly brand: string | null;
   readonly count: number;
-  /** One of its subagents, whose mark stands for the provider; absent while none has a record. */
-  readonly member: ForkSubagentTreeRow | undefined;
+  /** One of its subagents, whose mark stands for the provider. */
+  readonly member: ForkSubagentTreeRow;
 }
 
 /** The providers these subagents run on, in a fixed order so the chip holds still as they come and
- * go. A linked environment names its provider only as a label, so those count together. */
+ * go. A subagent whose record has not loaded yet is left out, so the chip keeps its colour until
+ * the provider is known. A linked environment names its provider only as a label, so those count
+ * together. */
 export function composerSubagentProviders(
   subagents: ReadonlyArray<ComposerBackgroundWorkItem>,
 ): ReadonlyArray<ComposerSubagentProvider> {
   const providers = new Map<string, ComposerSubagentProvider>();
   for (const { subagent } of subagents) {
-    const key = subagent === undefined || subagent.remote !== undefined ? "" : subagent.driver;
+    if (subagent === undefined) continue;
+    const key = subagent.remote === undefined ? subagent.driver : "";
     const known = providers.get(key);
     providers.set(key, {
       key,
