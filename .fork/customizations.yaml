@@ -1514,6 +1514,47 @@
   verify:
     - apps/web/src/__fork_guards__/sidebarV2StatusGrouping.test.ts
 
+- id: fork-review-status
+  intent: >
+    A thread whose agent ended its turn to wait on a delegated review (delegate_task with role
+    review: an Astra or Sol loop, a Neon review) reads Reviewing instead of Waiting, on the Mac
+    sidebar and iOS. The mark is a lens, a ring around a pupil, in the reviewing provider's
+    colour: the Codex cloud mark's purple, Antigravity teal, Claude orange, and the text ink for
+    any other. The pupil fades on the monitoring breath's stepped clock on the Mac and holds
+    still on iOS, as the waiting dot does there. A turn at work still reads Working, and the
+    thread stays in the Working section. A project keeps its own review over a working child.
+
+    delegate_task records the role as forkReview on the task and its turn item, and a follow-up
+    to the same child carries it on, so every round of a loop reads Reviewing. The server marks
+    the newest pending review with forkReviewDriver. Payloads are JSON, so there is no migration.
+    A provider's own subagent (Claude's /code-review) has no role and reads Waiting. A review on
+    a linked environment is recorded under the driver "remote", so it takes the ink.
+  tier: 4
+  files:
+    - packages/client-runtime/src/forkReviewStatus.ts
+    - packages/shared/src/forkNewestReview.ts
+    # Shared with sidebar-v2-status-grouping and sidebar-v2-card-rows; this entry owns the
+    # review kind and SidebarV2ReviewMark.
+    - apps/web/src/custom/sidebarV2CardStatus.ts
+    - apps/web/src/custom/SidebarV2StatusIndicator.tsx
+    # Shared with most fork entries; this entry owns the review tokens and the pupil's pulse.
+    - apps/web/src/theme.custom.css
+    # Shared with no3y-mobile-redesign; this entry owns the review kind and ReviewLens.
+    - apps/mobile/fork/forkStatusGrouping.ts
+    - apps/mobile/fork/No3yStatusMark.tsx
+    - apps/mobile/fork/flatGlassTheme.ts
+  shadows: []
+  watch:
+    - apps/server/src/mcp/OrchestratorMcpService.ts
+    - apps/server/src/mcp/OrchestratorMcpToolkit.integration.test.ts
+    - apps/server/src/orchestration-v2/Orchestrator.ts
+    - apps/server/src/peer/RemoteDelegation.ts
+    - packages/client-runtime/package.json
+    - packages/contracts/src/orchestrationV2.ts
+    - packages/shared/src/orchestrationV2PendingBackgroundWork.ts
+  verify:
+    - apps/web/src/__fork_guards__/forkReviewStatus.test.ts
+
 - id: sidebar-v2-project-status-grouping
   intent: >
     A fourth, optional Group by tab (owner, 2026-12-24), off until picked:

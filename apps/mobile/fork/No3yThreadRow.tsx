@@ -740,7 +740,7 @@ export function No3yThreadRowButton(
           <No3yStatusMark kind="woke" palette={palette} idleMode="dot" />
         </Pressable>
       ) : (
-        <No3yStatusMark kind={statusKind} palette={palette} idleMode="dot" />
+        <No3yStatusMark kind={statusKind} thread={thread} palette={palette} idleMode="dot" />
       )}
     </>
   );

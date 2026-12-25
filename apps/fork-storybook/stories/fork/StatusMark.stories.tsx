@@ -22,6 +22,7 @@ import { Row, Stack } from "../Specimen.tsx";
 const KINDS: Record<SidebarV2CardStatusKind, true> = {
   working: true,
   waiting: true,
+  review: true,
   approval: true,
   action: true,
   input: true,
@@ -56,13 +57,22 @@ export const Statuses: Story = {
   render: () => (
     <Stack gap={3}>
       {(Object.keys(KINDS) as SidebarV2CardStatusKind[]).map((kind) => {
-        const status = sidebarV2CardTopStatus(kind, { goalActive: false });
+        const status = sidebarV2CardTopStatus(kind, { goalActive: false, reviewDriver: null });
         return (
           <Row key={kind} label={status?.label ?? kind}>
             <SidebarV2StatusMark status={status} seed={kind} idle="dot" />
           </Row>
         );
       })}
+      {["codex", "antigravity", "claudeAgent"].map((reviewDriver) => (
+        <Row key={reviewDriver} label={`Reviewing · ${reviewDriver}`}>
+          <SidebarV2StatusMark
+            status={sidebarV2CardTopStatus("review", { goalActive: false, reviewDriver })}
+            seed={reviewDriver}
+            idle="dot"
+          />
+        </Row>
+      ))}
       <Row label="Goal">
         <SidebarV2StatusMark
           status={sidebarV2CardTopStatus("working", { goalActive: true })}
@@ -144,7 +154,7 @@ export const Badges: Story = {
   render: () => (
     <Stack gap={3}>
       {BADGED.map((kind) => {
-        const status = sidebarV2CardTopStatus(kind, { goalActive: false });
+        const status = sidebarV2CardTopStatus(kind, { goalActive: false, reviewDriver: null });
         return (
           <Row key={kind ?? "idle"} label={status?.label ?? "Idle"}>
             <SidebarV2StatusBadge status={{ mark: status, seed: kind ?? "idle", celebrate: false }}>

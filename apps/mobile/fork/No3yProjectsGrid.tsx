@@ -106,6 +106,7 @@ function Pill(props: { readonly pill: SprintGridPill; readonly palette: FlatGlas
     the Mac; the hole and the indicator come from the same numbers. */
 function BadgedTile(props: {
   readonly badge: Badge | null;
+  readonly thread: EnvironmentThreadShell;
   readonly palette: FlatGlassPalette;
   readonly width: number;
   readonly height: number;
@@ -155,7 +156,12 @@ function BadgedTile(props: {
         {badge.kind === "pill" ? (
           <Pill pill={badge} palette={props.palette} />
         ) : (
-          <No3yStatusMark kind={badge.mark} palette={props.palette} size={box.width} />
+          <No3yStatusMark
+            kind={badge.mark}
+            thread={props.thread}
+            palette={props.palette}
+            size={box.width}
+          />
         )}
       </View>
     </>
@@ -210,7 +216,14 @@ function ProjectTile(props: {
                     : "transparent",
               }}
             />
-            <BadgedTile badge={badge} palette={palette} width={width} height={size} radius={radius}>
+            <BadgedTile
+              badge={badge}
+              thread={thread}
+              palette={palette}
+              width={width}
+              height={size}
+              radius={radius}
+            >
               <No3ySprintTile sprint={thread} size={size} />
             </BadgedTile>
           </>

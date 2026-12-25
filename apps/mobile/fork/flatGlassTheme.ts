@@ -4,6 +4,8 @@
  * `apps/web/src/theme.custom.css` (`sidebar-v2-status-*`).
  * See `.fork/customizations.yaml#no3y-mobile-redesign`.
  */
+import { reviewTone, type ReviewTone } from "@t3tools/client-runtime/fork-review-status";
+
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { NO3Y_PAGE_COLOR } from "./no3yPageColor";
 
@@ -143,6 +145,7 @@ export interface FlatGlassPalette {
   readonly usageRingTrack: string;
   readonly usageRingRemaining: string;
   readonly statusWorking: string;
+  readonly statusReview: Readonly<Record<ReviewTone, string>>;
   readonly statusDone: string;
   readonly statusAttention: string;
   readonly statusFailed: string;
@@ -243,6 +246,7 @@ const DARK_FLAT_GLASS: FlatGlassPalette = {
   usageRingTrack: "rgba(255, 255, 255, 0.145)",
   usageRingRemaining: "#29F086",
   statusWorking: "#24FE8A",
+  statusReview: { codex: "#8680FF", claude: "#D97757", neon: "#14B8A6" },
   statusDone: "#2498FE",
   statusAttention: "#FFCD59",
   statusFailed: "#FF6B60",
@@ -337,6 +341,7 @@ const LIGHT_FLAT_GLASS: FlatGlassPalette = {
   usageRingTrack: "rgba(20, 22, 24, 0.12)",
   usageRingRemaining: "#059669",
   statusWorking: "#059669",
+  statusReview: { codex: "#8680FF", claude: "#D97757", neon: "#0F766E" },
   statusDone: "#2498FE",
   statusAttention: "#D97706",
   statusFailed: "#DC2626",
@@ -352,8 +357,14 @@ export function flatGlassPalette(appearance: "dark" | "light"): FlatGlassPalette
   return appearance === "dark" ? DARK_FLAT_GLASS : LIGHT_FLAT_GLASS;
 }
 
+/** Reviewing takes its reviewer's colour, or the text ink for a driver without one. */
+export function flatGlassReviewColor(driver: string | null, palette: FlatGlassPalette): string {
+  const tone = reviewTone(driver);
+  return tone === null ? palette.foreground : palette.statusReview[tone];
+}
+
 export function flatGlassStatusColor(
-  kind: SidebarV2CardStatusKind | null,
+  kind: Exclude<SidebarV2CardStatusKind, "review"> | null,
   palette: FlatGlassPalette,
 ): string {
   switch (kind) {

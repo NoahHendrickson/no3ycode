@@ -260,7 +260,13 @@ function No3yPeekCard(props: {
                   }}
                   leading={props.renderProviderMark(entry.thread)}
                   title={entry.thread.title}
-                  trailing={<No3yStatusMark kind={entry.statusKind} palette={palette} />}
+                  trailing={
+                    <No3yStatusMark
+                      kind={entry.statusKind}
+                      thread={entry.thread}
+                      palette={palette}
+                    />
+                  }
                 />
               ))
             )}
@@ -404,7 +410,7 @@ function No3yBottomNavContent(props: {
         return palette.statusAttention;
       }
       if (kind === "failed") return palette.statusFailed;
-      if (kind === "working" || kind === "waiting") hasWorking = true;
+      if (kind === "working" || kind === "waiting" || kind === "review") hasWorking = true;
     }
     return hasWorking ? palette.statusWorking : null;
   }, [threads, nowIso, palette.statusAttention, palette.statusFailed, palette.statusWorking]);

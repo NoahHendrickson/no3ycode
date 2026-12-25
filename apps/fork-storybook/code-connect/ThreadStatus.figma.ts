@@ -20,6 +20,9 @@ const status = figma.selectedInstance.getEnum("Status", {
   "Working · Still": "still",
   Failed: "failed",
   Monitoring: "monitoring",
+  "Reviewing · Codex": "review-codex",
+  "Reviewing · Claude": "review-claudeAgent",
+  "Reviewing · Neon": "review-antigravity",
   "Needs approval": "approval",
   Woke: "woke",
   Idle: "idle",
@@ -32,10 +35,13 @@ const status = figma.selectedInstance.getEnum("Status", {
 // Working · Still is the working mark drawn without motion, as status chips inside a message use it.
 const still = status === "still";
 const checks = status?.startsWith("ci-") ? status.slice(3) : undefined;
+const reviewDriver = status?.startsWith("review-") ? status.slice(7) : undefined;
 const kinded =
   status !== undefined && !checks && !still && !["idle", "dot", "draft"].includes(status);
 const statusProp = kinded
-  ? `{sidebarV2CardTopStatus("${status}", { goalActive: false })}`
+  ? reviewDriver
+    ? `{sidebarV2CardTopStatus("review", { goalActive: false, reviewDriver: "${reviewDriver}" })}`
+    : `{sidebarV2CardTopStatus("${status}", { goalActive: false })}`
   : "{null}";
 const idle = status === "dot" || status === "draft" ? ` idle="${status}"` : "";
 
