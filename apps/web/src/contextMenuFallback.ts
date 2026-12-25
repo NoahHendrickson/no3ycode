@@ -4,18 +4,7 @@ import { type M, mSource, msg } from "gt-react";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
 import { focusedThreadPopout } from "./threadPopoutStore";
 /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
-import {
-  type ContextMenuIconSlot,
-  hasContextMenuIcon,
-  renderContextMenuIcons,
-} from "./custom/contextMenuIcons";
-import {
-  forcedColorsHighlightClassName,
-  menuPopupClassName,
-  menuRowClassName,
-  menuRowStateClassName,
-} from "./custom/menuClassNames";
-import { cn } from "./lib/utils";
+import { createMenuIcons, styleMenuRow, styleMenuSurface } from "./custom/contextMenuDom";
 /* fork:end fork-popup-surface */
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -490,24 +479,9 @@ export function showContextMenuFallback<T extends string>(
       closeMenusFromLevel(level);
 
       const menu = document.createElement("div");
-      /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface
-         The dropdown menu's own classes and slots, so every theme's menu rules reach this one. */
-      const iconSlots: ContextMenuIconSlot[] = [];
-      const appendIcon = (parent: HTMLElement, name: string, className: string) => {
-        if (!hasContextMenuIcon(name)) return false;
-        const host = document.createElement("span");
-        host.className = "contents";
-        parent.appendChild(host);
-        iconSlots.push({ host, name, className });
-        return true;
-      };
-      menu.className = cn(
-        menuPopupClassName,
-        "pointer-events-auto fixed z-[10000] min-w-40 max-w-[min(24rem,calc(100vw-0.5rem))] text-popover-foreground",
-      );
-      menu.dataset.slot = level === 0 ? "menu-popup" : "menu-sub-content";
-      // Solid wherever it opens, like the Sidebar view menu (theme.custom.css).
-      menu.dataset.forkSolidPopup = "";
+      /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
+      const icons = createMenuIcons();
+      styleMenuSurface(menu, level, "fixed z-[10000] max-w-[min(24rem,calc(100vw-0.5rem))]");
       /* fork:end fork-popup-surface */
       if (level === 0 && minWidth !== undefined) {
         menu.style.minWidth = `min(${minWidth}px, calc(100vw - 0.5rem))`;
@@ -567,33 +541,21 @@ export function showContextMenuFallback<T extends string>(
         button.setAttribute("role", "menuitem");
         button.setAttribute("aria-disabled", String(isDisabled));
         /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
-        button.className = cn(
-          menuRowClassName,
-          menuRowStateClassName,
-          "w-full text-left data-popup-open:bg-accent data-popup-open:text-accent-foreground",
-          // Only the active row lights: the pointer crosses others on its way into a submenu.
-          "not-data-highlighted:not-data-popup-open:hover:bg-transparent!",
-          "not-data-highlighted:data-[variant=destructive]:hover:text-destructive-foreground!",
-          forcedColorsHighlightClassName,
-        );
-        button.dataset.slot = hasChildren
-          ? "menu-sub-trigger"
-          : typeof item.checked === "boolean"
-            ? "menu-checkbox-item"
-            : "menu-item";
-        button.dataset.variant = isLeafDestructive ? "destructive" : "default";
-        if (item.checked) button.dataset.checked = "";
-        if (isDisabled) button.dataset.disabled = "";
-        const iconClassName = `-mx-0.5 size-4.5 shrink-0 opacity-80 sm:size-4 ${
-          isLeafDestructive ? "text-current" : "text-muted-foreground"
-        }`;
+        styleMenuRow(button, {
+          checked: item.checked,
+          destructive: isLeafDestructive,
+          hasChildren,
+        });
         /* fork:end fork-popup-surface */
 
         if (typeof item.checked === "boolean") {
           button.setAttribute("role", "menuitemradio");
           button.setAttribute("aria-checked", item.checked ? "true" : "false");
           /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
-          if (!item.checked || !appendIcon(button, "check", "size-4.5 shrink-0 sm:size-4")) {
+          const check = item.checked ? icons.create("check", "check") : null;
+          if (check) {
+            button.appendChild(check);
+          } else {
             const spacer = document.createElement("span");
             spacer.className = "size-4.5 shrink-0 sm:size-4";
             spacer.setAttribute("aria-hidden", "true");
@@ -606,11 +568,13 @@ export function showContextMenuFallback<T extends string>(
           image.alt = "";
           /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
           image.className = "-mx-0.5 size-4.5 shrink-0 sm:size-4";
-          button.appendChild(image);
-        } else if (typeof item.icon === "string" && !appendIcon(button, item.icon, iconClassName)) {
-          // An icon upstream added that the app's set does not map yet.
           /* fork:end fork-popup-surface */
-          const icon = createIconElement(item.icon, isLeafDestructive ? "destructive" : "neutral");
+          button.appendChild(image);
+        } else if (typeof item.icon === "string") {
+          /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
+          const tone = isLeafDestructive ? "destructive" : "neutral";
+          const icon = icons.create(item.icon, tone) ?? createIconElement(item.icon, tone);
+          /* fork:end fork-popup-surface */
           if (icon) {
             button.appendChild(icon);
           }
@@ -627,6 +591,7 @@ export function showContextMenuFallback<T extends string>(
           const detail = document.createElement("span");
           /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
           detail.className = "ms-auto shrink-0 ps-4 text-secondary-label tabular-nums";
+          detail.dataset.slot = "menu-item-detail";
           /* fork:end fork-popup-surface */
           detail.textContent = item.detail;
           button.appendChild(detail);
@@ -636,11 +601,8 @@ export function showContextMenuFallback<T extends string>(
           button.setAttribute("aria-haspopup", "menu");
           button.setAttribute("aria-expanded", "false");
           /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
-          appendIcon(
-            button,
-            "chevron-right",
-            "-me-0.5 ms-auto size-4.5 shrink-0 text-muted-foreground opacity-80 sm:size-4",
-          );
+          const chevron = icons.create("chevron-right", "chevron");
+          if (chevron) button.appendChild(chevron);
           /* fork:end fork-popup-surface */
         }
 
@@ -790,7 +752,7 @@ export function showContextMenuFallback<T extends string>(
 
       menu.appendChild(inner);
       /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
-      releaseIconsByLevel[level] = renderContextMenuIcons(iconSlots);
+      releaseIconsByLevel[level] = icons.render();
       /* fork:end fork-popup-surface */
 
       menu.addEventListener("mouseenter", () => {

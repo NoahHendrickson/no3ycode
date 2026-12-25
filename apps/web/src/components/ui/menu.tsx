@@ -6,12 +6,12 @@ import { cn } from "~/lib/utils";
 /* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives */
 import {
   forcedColorsHighlightClassName,
+  forcedColorsOpenSubmenuClassName,
   menuPopupClassName,
   menuRowClassName,
   menuRowStateClassName,
   menuRowToneClassName,
 } from "~/custom/menuClassNames";
-export { menuRowClassName, menuRowToneClassName };
 /* fork:end fork-design-primitives */
 import { buttonVariants } from "./button";
 import { renderClosingPositioner } from "./closing-positioner";
@@ -77,9 +77,11 @@ function MenuPopup({
         <MenuPrimitive.Popup
           className={cn(
             /* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives */
-            // It opts out of Electron's window drag, whose hit-testing ignores z-index.
             menuPopupClassName,
             /* fork:end fork-design-primitives */
+            // Electron drag hit-testing ignores z-index; opt portaled menus out to keep overlapping rows
+            // hoverable.
+            "[-webkit-app-region:no-drag]",
             "max-w-[calc(100vw-2rem)]",
             width === "content" ? "w-max min-w-0" : "min-w-[min(10rem,calc(100vw-2rem))]",
             className,
@@ -94,8 +96,9 @@ function MenuPopup({
   );
 }
 
-const forcedColorsOpenSubmenuClassName =
-  "forced-colors:data-popup-open:bg-[Highlight]! forced-colors:data-popup-open:text-[HighlightText]! forced-colors:data-popup-open:forced-color-adjust-none forced-colors:data-popup-open:[&_*]:text-[HighlightText]! forced-colors:data-popup-open:[&_[data-slot=kbd]]:bg-transparent!";
+/* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives */
+// The forced-colors class strings are in custom/menuClassNames, which the in-page context menu shares.
+/* fork:end fork-design-primitives */
 
 /** A menu's filter field, drawn like `ComboboxSearchInput` so every searchable popup matches. */
 function MenuSearchInput({

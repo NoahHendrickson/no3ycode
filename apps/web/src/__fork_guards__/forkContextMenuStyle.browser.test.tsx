@@ -19,9 +19,11 @@ import { render } from "../../test/render";
 import {
   Menu,
   MenuItem,
+  MenuItemDetail,
   MenuPopup,
   MenuSeparator,
   MenuSub,
+  MenuSubPopup,
   MenuSubTrigger,
   MenuTrigger,
 } from "../components/ui/menu";
@@ -29,7 +31,13 @@ import { dismissContextMenu, showContextMenuFallback } from "../contextMenuFallb
 import { setActiveForkPalette } from "../custom/forkActivePalette";
 import type { ForkPalette } from "../custom/forkTheme";
 
-const SLOTS = ["menu-popup", "menu-item", "menu-sub-trigger", "menu-separator"] as const;
+const SLOTS = [
+  "menu-popup",
+  "menu-item",
+  "menu-item-detail",
+  "menu-sub-trigger",
+  "menu-separator",
+] as const;
 const PROPERTIES = [
   "background-color",
   "background-image",
@@ -72,6 +80,13 @@ function menuLook(popup: Element) {
   };
 }
 
+/** Where the open submenu sits against the row that opened it. */
+function submenuOffset(popup: Element, submenu: Element) {
+  const trigger = popup.querySelector('[data-slot="menu-sub-trigger"]')!.getBoundingClientRect();
+  const { left, top } = submenu.getBoundingClientRect();
+  return [Math.round(left - trigger.right), Math.round(top - trigger.top)];
+}
+
 function applyTheme(theme: ForkPalette, dark: boolean) {
   root.setAttribute("data-fork", "noahhendrickson-t3code");
   root.setAttribute("data-fork-theme", theme);
@@ -108,12 +123,16 @@ it.each([
           <MenuItem>
             <PencilIcon />
             rename
+            <MenuItemDetail>F2</MenuItemDetail>
           </MenuItem>
-          <MenuSub>
+          <MenuSub defaultOpen>
             <MenuSubTrigger>
               <PencilIcon />
               copy
             </MenuSubTrigger>
+            <MenuSubPopup>
+              <MenuItem>path</MenuItem>
+            </MenuSubPopup>
           </MenuSub>
           <MenuSeparator className="-mx-1" />
           <MenuItem variant="destructive">
@@ -123,17 +142,20 @@ it.each([
         </MenuPopup>
       </Menu>,
     );
-    await expect.element(screen.getByRole("menuitem", { name: "rename" })).toBeVisible();
+    await expect.element(screen.getByRole("menuitem", { name: "path" })).toBeVisible();
     const dropdown = document.querySelector('[data-slot="menu-popup"]')!;
     await Promise.all(dropdown.getAnimations({ subtree: true }).map((a) => a.finished));
     // Measured first: opening the context menu takes the focus, which closes the dropdown.
     const expected = menuLook(dropdown);
+    const dropdownSubmenu = document.querySelector('[data-slot="menu-sub-content"]')!;
+    // Polled: Base UI places a submenu that opens with its menu only after the menu settles.
+    await expect.poll(() => submenuOffset(dropdown, dropdownSubmenu)).toEqual([0, -5]);
 
     // A keyboard-focused opener would light the first row.
     (document.activeElement as HTMLElement).blur();
     void showContextMenuFallback(
       [
-        { id: "rename", label: "rename", icon: "pencil" },
+        { id: "rename", label: "rename", icon: "pencil", detail: "F2" },
         { id: "copy", label: "copy", icon: "pencil", children: [{ id: "path", label: "path" }] },
         { id: "delete", label: "delete", icon: "trash", destructive: true, separatorBefore: true },
       ],
@@ -141,7 +163,10 @@ it.each([
       "mouse",
     );
     const contextMenu = document.querySelector('[data-context-menu="true"]')!;
+    contextMenu.querySelector<HTMLElement>('[data-slot="menu-sub-trigger"]')!.click();
     expect(menuLook(contextMenu)).toEqual(expected);
+    const submenu = document.querySelector('[data-context-menu][data-slot="menu-sub-content"]')!;
+    expect(submenuOffset(contextMenu, submenu)).toEqual([0, -5]);
   },
 );
 

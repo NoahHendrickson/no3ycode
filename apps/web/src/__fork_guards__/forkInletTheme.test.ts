@@ -513,8 +513,8 @@ describe("fork guard: fork-inlet-theme", () => {
   it("keeps dialogs solid and every pressed, lit and muted ink readable", () => {
     const bodyOf = (...parts: string[]) =>
       inletRules.find((rule) => parts.every((part) => rule.selector.includes(part)))?.body ?? "";
-    // The palette, confirm dialogs and the web context menu are solid popups, never frosted.
-    const dialogs = bodyOf(".dialog-glass", "[data-context-menu].dropdown-glass");
+    // The palette and confirm dialogs are solid popups, never frosted.
+    const dialogs = bodyOf("[data-fork-inlet-color]", ".dialog-glass");
     expect(dialogs).toMatch(/background:\s*var\(--popover\)/u);
     expect(dialogs).toMatch(/(^|[^-])backdrop-filter:\s*none/u);
     // A press keeps the hover fill: the panel's fill under the frame's ink vanished.
