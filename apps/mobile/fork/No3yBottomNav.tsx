@@ -1,14 +1,15 @@
 /**
- * The dock: four filled icon items (Threads, New agent, Chat, Automations) with a soft pill behind
- * the selected one, and a long-press peek card anchored above Threads, Automations and Chat — see
- * `.fork/customizations.yaml#no3y-mobile-redesign`. Settings lives in the Threads header.
+ * The dock: four filled icon items (Threads, Projects, New agent, Chat) with a soft pill behind the
+ * selected one, and a long-press peek card anchored above Threads, Projects and Chat — see
+ * `.fork/customizations.yaml#no3y-mobile-redesign`. Settings lives in the Threads header, and
+ * Automations in Settings.
  */
 import { useAtomValue } from "@effect/atom-react";
+import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import MessageSquareTextIcon from "@hugeicons/core-free-icons/MessageSquareTextIcon";
 import Navigation03Icon from "@hugeicons/core-free-icons/Navigation03Icon";
 import PlusIcon from "@hugeicons/core-free-icons/PlusIcon";
 import SourceCodeIcon from "@hugeicons/core-free-icons/SourceCodeIcon";
-import ZapIcon from "@hugeicons/core-free-icons/ZapIcon";
 import { useNavigation, useNavigationState, type NavigationState } from "@react-navigation/native";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import * as Haptics from "expo-haptics";
@@ -24,7 +25,6 @@ import { OverlayPortal } from "../src/components/ui/OverlayPortal";
 import { useAtomValueWhileVisible } from "../src/features/home/home-route-visibility";
 import { useSoftKeyboardShowing } from "../src/features/keyboard/useSoftKeyboardShowing";
 import { useAdaptiveWorkspaceLayout } from "../src/features/layout/adaptive-workspace-context";
-import { openSettings } from "../src/features/settings/settings-navigation";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { useThreadListNow } from "../src/features/threads/use-thread-list-now";
 import { useServerConfigs } from "../src/state/entities";
@@ -39,6 +39,7 @@ import { isNo3yChatThread } from "./no3yChatRule";
 import { useNo3ySentChats } from "./no3yChatTagging";
 import {
   no3yHomeTabsAtom,
+  setNo3yHomeTab,
   setNo3yHomeTabsEnabled,
   showNo3yHomeTab,
   type No3yHomeTab,
@@ -51,7 +52,7 @@ import { HugeIcon, type HugeIconData } from "./HugeIcon";
 import { No3yDockContext, useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
 import {
   hasNo3yNavPeek,
-  listNo3yAutomationRunThreads,
+  listNo3yProjects,
   resolveActiveNo3yNavItem,
   resolveNo3yThreadCardStatusKind,
   selectNo3yNavPeekItems,
@@ -62,7 +63,8 @@ import { No3yBottomFade } from "./No3yBottomFade";
 import { No3yGlassLayer } from "./No3yGlass";
 import { No3yProviderMark } from "./No3yProviderMark";
 import { No3yStatusMark } from "./No3yStatusMark";
-import { takeScheduledTaskNewLink } from "../src/features/settings/scheduled-task-editor-state";
+import { No3ySprintTile } from "./No3ySprintTile";
+import { liftedHostStatus } from "./no3yHostThreads";
 
 const DOCK_ITEM_WIDTH = 48;
 const DOCK_ITEM_HEIGHT = 36;
@@ -76,16 +78,16 @@ const DOCK_ITEMS: ReadonlyArray<{
   readonly icon: HugeIconData;
 }> = [
   { id: "threads", label: "Threads", icon: SourceCodeIcon },
+  { id: "projects", label: "Projects", icon: Folder01Icon },
   { id: "newAgent", label: "New agent", icon: Navigation03Icon },
   { id: "chat", label: "Chat", icon: MessageSquareTextIcon },
-  { id: "automations", label: "Automations", icon: ZapIcon },
 ];
 
 const PEEK_COPY: Partial<
-  Record<No3yNavItemId, { readonly empty: string; readonly create: string }>
+  Record<No3yNavItemId, { readonly empty: string; readonly create?: string }>
 > = {
   threads: { empty: "No threads yet", create: "New thread" },
-  automations: { empty: "No automation runs yet", create: "New automation" },
+  projects: { empty: "No projects yet" },
   chat: { empty: "No chats yet", create: "New chat" },
 };
 
@@ -194,7 +196,7 @@ function No3yPeekCard(props: {
   readonly onClose: () => void;
   readonly onOpenThread: (thread: EnvironmentThreadShell) => void;
   readonly onCreate: () => void;
-  readonly renderProviderMark: (thread: EnvironmentThreadShell) => ReactNode;
+  readonly renderMark: (thread: EnvironmentThreadShell) => ReactNode;
 }) {
   const { palette } = props;
   const window = useWindowDimensions();
@@ -258,13 +260,13 @@ function No3yPeekCard(props: {
                     props.onClose();
                     props.onOpenThread(entry.thread);
                   }}
-                  leading={props.renderProviderMark(entry.thread)}
+                  leading={props.renderMark(entry.thread)}
                   title={entry.thread.title}
                   trailing={<No3yStatusMark kind={entry.statusKind} palette={palette} />}
                 />
               ))
             )}
-            {copy ? (
+            {copy?.create ? (
               <PeekRow
                 palette={palette}
                 accessibilityLabel={copy.create}
@@ -378,7 +380,8 @@ function No3yBottomNavContent(props: {
   const nowIso = useThreadListNow(threads, !covered);
   const threadsBadgeColor = useMemo(() => {
     let hasWorking = false;
-    for (const thread of filterForkRosterVisibleThreads(threads)) {
+    const listed = filterForkRosterVisibleThreads(threads, { pinnedProjectWorkLists: false });
+    for (const thread of listed) {
       if (thread.settledOverride === "settled") continue;
       if (isNo3yChatThread(thread, sentChatKeys)) continue;
       const kind = resolveNo3yThreadCardStatusKind(thread, { now: nowIso });
@@ -389,25 +392,16 @@ function No3yBottomNavContent(props: {
     return hasWorking ? palette.statusWorking : null;
   }, [threads, sentChatKeys, nowIso, palette.statusAttention, palette.statusWorking]);
 
-  const automationsBadgeColor = useMemo(() => {
+  const projectsBadgeColor = useMemo(() => {
     let hasWorking = false;
-    for (const thread of listNo3yAutomationRunThreads({ threads })) {
-      if (thread.pinnedAt != null || thread.settledOverride === "settled") continue;
-      const kind = resolveNo3yThreadCardStatusKind(thread, { now: nowIso });
-      if (
-        kind === "approval" ||
-        kind === "input" ||
-        kind === "action" ||
-        kind === "request" ||
-        kind === "limited"
-      ) {
-        return palette.statusAttention;
-      }
-      if (kind === "failed") return palette.statusFailed;
-      if (kind === "working" || kind === "waiting") hasWorking = true;
+    for (const project of listNo3yProjects({ threads, now: nowIso })) {
+      if (project.thread.settledOverride === "settled") continue;
+      const bucket = sidebarV2StatusBucketForKind(liftedHostStatus(project).kind);
+      if (bucket === "input") return palette.statusAttention;
+      if (bucket === "working") hasWorking = true;
     }
     return hasWorking ? palette.statusWorking : null;
-  }, [threads, nowIso, palette.statusAttention, palette.statusFailed, palette.statusWorking]);
+  }, [threads, nowIso, palette.statusAttention, palette.statusWorking]);
 
   const peekEntries = useMemo(
     () =>
@@ -438,7 +432,7 @@ function No3yBottomNavContent(props: {
 
   const press: Record<No3yNavItemId, () => void> = {
     threads: show("threads"),
-    automations: show("automations"),
+    projects: show("projects"),
     newAgent: show("newAgent"),
     chat: show("chat"),
     settings: () => openWorkspaceTab("settings"),
@@ -446,15 +440,12 @@ function No3yBottomNavContent(props: {
 
   const create: Partial<Record<No3yNavItemId, () => void>> = {
     threads: show("newAgent"),
-    automations: () => {
-      // A fresh form, as a new-task link gets: unsaved edits wait for the editor's discard prompt.
-      takeScheduledTaskNewLink({ routes: [{ name: "SettingsScheduledTaskNew" }] });
-      openSettings(navigation, "SettingsScheduledTaskNew");
-    },
     chat: show("chat"),
   };
 
   const handleOpenThread = (thread: EnvironmentThreadShell) => {
+    // Back from the thread lands on the item it was opened from.
+    if (peekItem !== null && peekItem !== "settings") setNo3yHomeTab(peekItem);
     selectDetail?.({
       name: "Thread",
       params: { environmentId: String(thread.environmentId), threadId: String(thread.id) },
@@ -477,7 +468,8 @@ function No3yBottomNavContent(props: {
           onClose={() => setPeekItem(null)}
           onOpenThread={handleOpenThread}
           onCreate={create[peekItem] ?? (() => {})}
-          renderProviderMark={(thread) => {
+          renderMark={(thread) => {
+            if (peekItem === "projects") return <No3ySprintTile sprint={thread} size={16} />;
             const instanceId =
               thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId;
             const provider = serverConfigs
@@ -520,8 +512,8 @@ function No3yBottomNavContent(props: {
               badgeColor={
                 item.id === "threads"
                   ? threadsBadgeColor
-                  : item.id === "automations"
-                    ? automationsBadgeColor
+                  : item.id === "projects"
+                    ? projectsBadgeColor
                     : null
               }
               palette={palette}

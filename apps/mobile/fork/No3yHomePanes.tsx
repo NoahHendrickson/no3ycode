@@ -1,5 +1,5 @@
 /**
- * Home on the no3y iPhone layout: Threads, New agent, Chat and Automations as tabs the dock
+ * Home on the no3y iPhone layout: Threads, Projects, New agent and Chat as tabs the dock
  * switches (fork/no3yHomeTabs.ts) — see `.fork/customizations.yaml#no3y-mobile-redesign`. A tab
  * mounts on its first visit and stays mounted while hidden, so switching back finds its scroll
  * position, search, filters and draft as they were, and nothing is pushed or popped.
@@ -13,7 +13,6 @@ import { SafeAreaInsetsContext, type EdgeInsets } from "react-native-safe-area-c
 import { runWhenHomeCovered } from "../src/features/home/home-route-visibility";
 import { WorkspaceTabPanes } from "../src/features/layout/workspace/WorkspaceTabPanes";
 import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWorkspaceDetail";
-import { SettingsScheduledTasksRouteScreen } from "../src/features/settings/SettingsScheduledTasksRouteScreen";
 import { NewTaskDraftRouteScreen } from "../src/features/threads/NewTaskDraftRouteScreen";
 import { ThreadScreenHost } from "../src/features/threads/ThreadScreenHost";
 import { draftRouteIdentity } from "../src/features/threads/thread-route-state";
@@ -30,6 +29,7 @@ import {
   type No3yHomeTab,
 } from "./no3yHomeTabs";
 import { NO3Y_NEW_AGENT_TAB_SURFACE } from "./No3yNewAgent";
+import { No3yProjectsTab } from "./No3yProjectsTab";
 
 function No3yNewAgentTab() {
   const navigation = useNavigation();
@@ -79,7 +79,7 @@ export function No3yHomePanes(props: {
         ) : pane === "chat" ? (
           <No3yChatTab />
         ) : (
-          <SettingsScheduledTasksRouteScreen />
+          <No3yProjectsTab />
         )}
       </SafeAreaInsetsContext>
     );

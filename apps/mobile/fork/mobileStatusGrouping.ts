@@ -33,6 +33,7 @@ import {
   NO3Y_EMPTY_HOST_TREE,
   NO3Y_HOST_COUNT_BUCKETS,
   NO3Y_NO_HOST_CHILDREN,
+  liftedHostStatus,
   no3yHostChildren,
   type No3yHostChildCounts,
   type No3yHostTree,
@@ -66,7 +67,7 @@ export type No3yStatusFilter = "all" | SidebarV2StatusBucket;
 export type No3yThreadSortOrder = "status" | "updated_at" | "created_at";
 /** What the active threads are sectioned by, as the Mac's Group by. */
 export type No3yThreadGrouping = "status" | "folder" | "none";
-export type No3yNavItemId = "threads" | "automations" | "newAgent" | "chat" | "settings";
+export type No3yNavItemId = "threads" | "projects" | "newAgent" | "chat" | "settings";
 
 export const NO3Y_STATUS_FILTER_OPTIONS: ReadonlyArray<{
   readonly id: No3yStatusFilter;
@@ -180,15 +181,7 @@ export interface No3yThreadListItem {
   readonly canMoveDown: boolean;
 }
 
-/** The Projects header (no3yHostThreads), above the status sections. */
-export interface No3yHostSectionHeaderItem {
-  readonly type: "no3y-host-header";
-  readonly key: string;
-  readonly count: number;
-  readonly collapsed: boolean;
-  readonly isFirst: boolean;
-}
-
+/** A project on the Projects tab (no3yHostThreads). */
 export interface No3yHostListItem {
   readonly type: "no3y-host";
   readonly key: string;
@@ -199,7 +192,7 @@ export interface No3yHostListItem {
 }
 
 /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
-/** Up to four projects drawn as tiles, when Home shows its Projects as a grid. */
+/** Up to four projects drawn as tiles, when the Projects tab shows a grid. */
 export interface No3yProjectsGridRowItem {
   readonly type: "no3y-projects-grid-row";
   readonly key: string;
@@ -212,15 +205,14 @@ export const NO3Y_PROJECTS_GRID_COLUMNS = 4;
 /** `threads` holds the ungrouped threads; a folder's key follows its prefix. */
 export type No3yThreadGroupKey = "threads" | `folder:${string}`;
 
-/** The sections the home folds: the status sections, Pinned, Projects, and the thread groups. */
-export type No3yListSectionKey = SidebarV2StatusSectionKey | "sprints" | No3yThreadGroupKey;
+/** The sections Threads folds: the status sections, Pinned, and the thread groups. */
+export type No3yListSectionKey = SidebarV2StatusSectionKey | No3yThreadGroupKey;
+
+export type No3yProjectsListItem = No3yHostListItem | No3yProjectsGridRowItem;
 
 export type No3yStatusGroupedListItem =
   | No3yStatusSectionHeaderItem
   | No3yThreadGroupHeaderItem
-  | No3yHostSectionHeaderItem
-  | No3yHostListItem
-  | No3yProjectsGridRowItem
   | No3yPendingListItem
   | No3yThreadListItem;
 
@@ -288,38 +280,6 @@ export function no3yStatusGroupedItemsAreEqual(
         previous.collapsed === next.collapsed &&
         previous.isFirst === next.isFirst
       );
-    case "no3y-host-header":
-      return (
-        previous.type === "no3y-host-header" &&
-        previous.count === next.count &&
-        previous.collapsed === next.collapsed &&
-        previous.isFirst === next.isFirst
-      );
-    case "no3y-host":
-      return (
-        previous.type === "no3y-host" &&
-        previous.thread === next.thread &&
-        previous.statusKind === next.statusKind &&
-        NO3Y_HOST_COUNT_BUCKETS.every(
-          (bucket) => previous.counts[bucket] === next.counts[bucket],
-        ) &&
-        previous.tree.more === next.tree.more &&
-        previous.tree.branches.length === next.tree.branches.length &&
-        previous.tree.branches.every(
-          (branch, index) =>
-            branch.thread === next.tree.branches[index]?.thread &&
-            branch.statusKind === next.tree.branches[index]?.statusKind,
-        )
-      );
-    case "no3y-projects-grid-row":
-      return (
-        previous.type === "no3y-projects-grid-row" &&
-        previous.hosts.length === next.hosts.length &&
-        previous.hosts.every((host, index) => {
-          const nextHost = next.hosts[index];
-          return nextHost !== undefined && no3yStatusGroupedItemsAreEqual(host, nextHost);
-        })
-      );
     case "no3y-pending":
       return previous.type === "no3y-pending" && previous.pendingTask === next.pendingTask;
     case "no3y-thread":
@@ -381,6 +341,85 @@ function groupThreadsByFolder(
   });
 }
 
+function hostItemsAreEqual(previous: No3yHostListItem, next: No3yHostListItem): boolean {
+  return (
+    previous.key === next.key &&
+    previous.thread === next.thread &&
+    previous.statusKind === next.statusKind &&
+    NO3Y_HOST_COUNT_BUCKETS.every((bucket) => previous.counts[bucket] === next.counts[bucket]) &&
+    previous.tree.more === next.tree.more &&
+    previous.tree.branches.length === next.tree.branches.length &&
+    previous.tree.branches.every(
+      (branch, index) =>
+        branch.thread === next.tree.branches[index]?.thread &&
+        branch.statusKind === next.tree.branches[index]?.statusKind,
+    )
+  );
+}
+
+export function no3yProjectsItemsAreEqual(
+  previous: No3yProjectsListItem,
+  next: No3yProjectsListItem,
+): boolean {
+  if (previous.type === "no3y-host") {
+    return next.type === "no3y-host" && hostItemsAreEqual(previous, next);
+  }
+  return (
+    next.type === "no3y-projects-grid-row" &&
+    previous.key === next.key &&
+    previous.hosts.length === next.hosts.length &&
+    previous.hosts.every((host, index) => {
+      const nextHost = next.hosts[index];
+      return nextHost !== undefined && hostItemsAreEqual(host, nextHost);
+    })
+  );
+}
+
+/** Every project (a sprint in code), oldest first, with its children's counts and previews. */
+export function listNo3yProjects(input: {
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly now: string;
+}): No3yHostListItem[] {
+  const kindOf = (thread: EnvironmentThreadShell) =>
+    resolveNo3yThreadCardStatusKind(thread, { now: input.now });
+  const projects = listSidebarSprints(input.threads).filter(
+    (thread) => !isScheduledRunOffSidebar(thread),
+  );
+  const children = no3yHostChildren(
+    input.threads,
+    new Set(projects.map((thread) => scopedThreadKey(thread.environmentId, thread.id))),
+    { now: input.now, kindOf },
+  );
+  return projects.map((thread) => {
+    const key = scopedThreadKey(thread.environmentId, thread.id);
+    return {
+      type: "no3y-host",
+      key: `no3y-host:${key}`,
+      thread,
+      statusKind: kindOf(thread),
+      counts: children.get(key)?.counts ?? NO3Y_NO_HOST_CHILDREN,
+      tree: children.get(key)?.tree ?? NO3Y_EMPTY_HOST_TREE,
+    };
+  });
+}
+
+/** The Projects tab's rows: a project each, or four tiles each as a grid (no3y-projects-grid). */
+export function no3yProjectsListItems(
+  projects: ReadonlyArray<No3yHostListItem>,
+  grid: boolean,
+): ReadonlyArray<No3yProjectsListItem> {
+  if (!grid) return projects;
+  const rows: No3yProjectsGridRowItem[] = [];
+  for (let start = 0; start < projects.length; start += NO3Y_PROJECTS_GRID_COLUMNS) {
+    rows.push({
+      type: "no3y-projects-grid-row",
+      key: `no3y-projects-grid:${start}`,
+      hosts: projects.slice(start, start + NO3Y_PROJECTS_GRID_COLUMNS),
+    });
+  }
+  return rows;
+}
+
 export function buildNo3yStatusGroupedList(input: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
   readonly pendingTasks: ReadonlyArray<PendingNewTask>;
@@ -421,9 +460,6 @@ export function buildNo3yStatusGroupedList(input: {
   /** Exclude chat-tagged threads from the Threads (code) list when true. */
   readonly excludeChatThreads?: boolean;
   readonly sentChatKeys?: ReadonlySet<string>;
-  /** Draw the Projects section as rows of four tiles (no3y-projects-grid). A search keeps rows,
-      so a message match keeps its excerpt. */
-  readonly projectsGrid?: boolean;
 }): No3yStatusGroupedListResult {
   const now = input.now;
   const nowMs = input.nowMs ?? Date.parse(now);
@@ -443,60 +479,10 @@ export function buildNo3yStatusGroupedList(input: {
     }
     return true;
   };
-  const listedThreads = filterForkRosterVisibleThreads(input.threads).filter(inScope);
-  // Sprints are bots, which the roster leaves out; they list in their own section.
-  const sprintThreads = listSidebarSprints(input.threads).filter(
-    (thread) => !isScheduledRunOffSidebar(thread) && inScope(thread),
-  );
-
-  // Sprints list in their own section (no3yHostThreads), never among the threads.
-  const hostBucketMatches = (thread: EnvironmentThreadShell) =>
-    input.statusFilter === "all" ||
-    sidebarV2StatusBucketForKind(resolveNo3yThreadCardStatusKind(thread, { now })) ===
-      input.statusFilter;
-  const pushProjects = (
-    items: No3yStatusGroupedListItem[],
-    projects: ReadonlyArray<EnvironmentThreadShell>,
-  ) => {
-    const listed = projects.filter(hostBucketMatches);
-    if (listed.length === 0) return;
-    const collapsed = input.collapsedSections.has("sprints");
-    items.push({
-      type: "no3y-host-header",
-      key: "no3y-host-section:sprints",
-      count: listed.length,
-      collapsed,
-      isFirst: items.length === 0,
-    });
-    if (collapsed) return;
-    const children = no3yHostChildren(
-      input.threads,
-      new Set(listed.map((thread) => scopedThreadKey(thread.environmentId, thread.id))),
-      { now, kindOf: (thread) => resolveNo3yThreadCardStatusKind(thread, { now }) },
-    );
-    const hostItems = listed.map((thread): No3yHostListItem => {
-      const key = scopedThreadKey(thread.environmentId, thread.id);
-      return {
-        type: "no3y-host",
-        key: `no3y-host:${key}`,
-        thread,
-        statusKind: resolveNo3yThreadCardStatusKind(thread, { now }),
-        counts: children.get(key)?.counts ?? NO3Y_NO_HOST_CHILDREN,
-        tree: children.get(key)?.tree ?? NO3Y_EMPTY_HOST_TREE,
-      };
-    });
-    if (input.projectsGrid !== true || query.length > 0) {
-      items.push(...hostItems);
-      return;
-    }
-    for (let start = 0; start < hostItems.length; start += NO3Y_PROJECTS_GRID_COLUMNS) {
-      items.push({
-        type: "no3y-projects-grid-row",
-        key: `no3y-projects-grid:${start}`,
-        hosts: hostItems.slice(start, start + NO3Y_PROJECTS_GRID_COLUMNS),
-      });
-    }
-  };
+  // Projects and all their work live on the Projects tab, never here.
+  const listedThreads = filterForkRosterVisibleThreads(input.threads, {
+    pinnedProjectWorkLists: false,
+  }).filter(inScope);
 
   const scopedPendingTasks = input.pendingTasks.filter((pendingTask) => {
     if (input.environmentId !== null && pendingTask.environmentId !== input.environmentId) {
@@ -566,7 +552,7 @@ export function buildNo3yStatusGroupedList(input: {
   // Search mode: ranked flat matches across shelves, matching Mac & upstream mobile.
   const contentOnlyThreadKeys = new Set<string>();
   if (query.length > 0) {
-    const searchable = filterSearchableThreads([...listedThreads, ...sprintThreads]);
+    const searchable = filterSearchableThreads(listedThreads);
     const rankedMatches = rankSearchItems(searchable, (thread, options) =>
       scoreThreadSearch(
         query,
@@ -598,7 +584,6 @@ export function buildNo3yStatusGroupedList(input: {
       }
     }
     const results: No3yStatusGroupedListItem[] = [];
-    const hostSprints: EnvironmentThreadShell[] = [];
     if (input.statusFilter === "all" || input.statusFilter === "drafts") {
       for (const pendingTask of scopedPendingTasks) {
         results.push({ type: "no3y-pending", key: `no3y-${pendingTask.key}`, pendingTask });
@@ -610,10 +595,6 @@ export function buildNo3yStatusGroupedList(input: {
       const snoozed = supportsSnooze && effectiveSnoozed(thread, { now });
       const hasQueued = queuedThreadKeys?.has(`${thread.environmentId}:${thread.id}`) === true;
       const settled = supportsSettlement && thread.settledOverride === "settled" && !hasQueued;
-      if (isSprintThread(thread.source)) {
-        hostSprints.push(thread);
-        continue;
-      }
       const statusKind = resolveNo3yThreadCardStatusKind(thread, { now });
       const bucket = sidebarV2StatusBucketForKind(statusKind);
       if (input.statusFilter !== "all" && input.statusFilter !== bucket) continue;
@@ -627,10 +608,8 @@ export function buildNo3yStatusGroupedList(input: {
         }),
       );
     }
-    const hostItems: No3yStatusGroupedListItem[] = [];
-    pushProjects(hostItems, hostSprints);
     return {
-      items: [...hostItems, ...results],
+      items: results,
       listedSettledThreads: [],
       hiddenSettledCount: 0,
       settledCount: 0,
@@ -684,9 +663,6 @@ export function buildNo3yStatusGroupedList(input: {
       disabled,
     });
   };
-
-  // 0. Projects, above the status groups as in the iOS kit.
-  pushProjects(items, sprintThreads);
 
   // 1. Drafts (painted above Pinned, matching Mac sidebar).
   if (
@@ -881,7 +857,7 @@ export interface No3yNavPeekEntry {
 
 /**
  * Unarchived threads launched by an automation (stamped with `scheduledTaskId`),
- * ordered newest activity first, for the Automations screen and its peek list.
+ * ordered newest activity first, for the Automations screen.
  */
 export function listNo3yAutomationRunThreads(input: {
   readonly threads: ReadonlyArray<EnvironmentThreadShell>;
@@ -911,10 +887,10 @@ export function listNo3yAutomationRunThreads(input: {
 
 /** Dock items with a long-press peek; New agent and Settings have none. */
 export function hasNo3yNavPeek(item: No3yNavItemId): boolean {
-  return item === "threads" || item === "automations" || item === "chat";
+  return item === "threads" || item === "projects" || item === "chat";
 }
 
-/** Threads peek order: needs you, then running, then unseen completions, then the rest. */
+/** Threads and Projects peek order: needs you, then running, then unseen completions, then the rest. */
 function threadsPeekRank(statusKind: SidebarV2CardStatusKind | null): number {
   switch (sidebarV2StatusBucketForKind(statusKind)) {
     case "input":
@@ -950,7 +926,7 @@ export function selectNo3yNavPeekItems(input: {
   const limit = input.limit ?? 5;
 
   if (input.item === "threads") {
-    return filterForkRosterVisibleThreads(input.threads)
+    return filterForkRosterVisibleThreads(input.threads, { pinnedProjectWorkLists: false })
       .filter(
         (thread) =>
           !isNo3yChatThread(thread, input.sentChatKeys) &&
@@ -966,10 +942,15 @@ export function selectNo3yNavPeekItems(input: {
       .slice(0, limit);
   }
 
-  if (input.item === "automations") {
-    return listNo3yAutomationRunThreads({ threads: input.threads })
-      .slice(0, limit)
-      .map((thread) => peekEntry(thread, input.now));
+  if (input.item === "projects") {
+    return listNo3yProjects(input)
+      .map((project) => ({
+        key: project.key,
+        thread: project.thread,
+        statusKind: liftedHostStatus(project).kind,
+      }))
+      .sort((left, right) => threadsPeekRank(left.statusKind) - threadsPeekRank(right.statusKind))
+      .slice(0, limit);
   }
 
   if (input.item === "chat") {
@@ -1002,15 +983,6 @@ interface RouteLike {
   readonly params?: object | undefined;
 }
 
-const AUTOMATIONS_ROUTES = new Set([
-  "SettingsScheduledTasks",
-  "SettingsScheduledTaskNew",
-  "SettingsScheduledTaskEdit",
-  "SettingsScheduledTaskBranch",
-  "SettingsScheduledTaskThread",
-  "SettingsScheduledTaskModel",
-]);
-
 /** Settings routes presented as modals, which belong to no dock item. */
 const SETTINGS_MODAL_ROUTES = new Set(["SettingsAuth", "SettingsWaitlist", "SettingsLegal"]);
 
@@ -1024,12 +996,15 @@ export function resolveActiveNo3yNavItem(
 ): No3yNavItemId | null {
   const top = routes.at(-1);
   if (!top || top.name === "Home") return homeTab;
-  if (AUTOMATIONS_ROUTES.has(top.name)) return "automations";
   if (top.name === "NewTaskProject" || top.name.startsWith("NewTask") || isDraftThreadRoute(top)) {
     return "newAgent";
   }
-  if (top.name === "No3yProjectThreads") return "threads";
-  if (top.name === "Thread") return routes.at(-2)?.name === "Home" ? homeTab : "threads";
+  if (top.name === "No3yProjectThreads") return "projects";
+  if (top.name === "Thread") {
+    const below = routes.at(-2)?.name;
+    if (below === "No3yProjectThreads") return "projects";
+    return below === "Home" ? homeTab : "threads";
+  }
   if (top.name.startsWith("Settings") && !SETTINGS_MODAL_ROUTES.has(top.name)) return "settings";
   return null;
 }

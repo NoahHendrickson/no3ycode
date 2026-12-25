@@ -34,7 +34,7 @@ describe("no3y-home-sprint-tree", () => {
     const row = read("fork/No3yHostSections.tsx");
     expect(row).toContain("<TreeChevron");
     expect(row).toContain('"Collapse threads"');
-    const list = read("fork/No3yThreadsListView.tsx");
+    const list = read("fork/No3yProjectsTab.tsx");
     expect(list).toContain("useNo3yCollapsedHostTrees()");
     expect(list).toContain('StackActions.push("No3yProjectThreads"');
   });

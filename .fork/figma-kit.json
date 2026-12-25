@@ -296,11 +296,6 @@
     "node": null,
     "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
-  "apps/fork-storybook/stories/fork/FolderTile.stories.tsx": {
-    "hash": "ae629c2bbaa676e8",
-    "node": null,
-    "reason": "Fork-only folder tile and Sidebar view menu for the sidebar's Threads profile; like the project grid tile, not in the Figma kit yet"
-  },
   "apps/fork-storybook/stories/fork/Glyphs.stories.tsx": {
     "hash": "61384ceadc8e2282",
     "node": null,
@@ -359,8 +354,8 @@
     "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "784f444edd6cf2db",
-    "node": "410:86"
+    "hash": "1d14389294f0a439",
+    "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
     "hash": "4ef52cb7be3ef519",
@@ -368,8 +363,13 @@
     "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "369a79af16bbc11e",
+    "hash": "d4dcd4344b080858",
     "node": "599:13283"
+  },
+  "apps/fork-storybook/stories/fork/SidebarViewMenu.stories.tsx": {
+    "hash": "bd243e17ce4d2b27",
+    "node": null,
+    "reason": "Fork-only Sidebar view menu, not in the Figma kit yet"
   },
   "apps/fork-storybook/stories/fork/SplitDraftStarters.stories.tsx": {
     "hash": "ee366ec7a55c46b2",

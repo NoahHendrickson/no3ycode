@@ -68,6 +68,11 @@
  * - section after section: `sectionLead` 10, with no list gap under it
  * - first section:         `firstSectionLead` 24, under the action rows
  *
+ * Inside a folder a status header is a 24px row, and its own cards sit against it:
+ *
+ * - above: `listGap` 2 + `nestedStatusHeaderLead` 12 = 14
+ * - below: `listGap` 2 + `nestedStatusHeaderTrail` -2 = 0
+ *
  * `statusHeaderLead` sits on the list gap too, so it follows a `listGap` change;
  * `sectionLead` is the total and does not.
  *
@@ -121,6 +126,10 @@ export const SIDEBAR_V2_CARD_ALIGNMENT = {
   headerTrail: "mb-0",
   /** What a status section header adds above itself, on top of `listGap`, to reach 10. */
   statusHeaderLead: "mt-2",
+  /** A status header inside a folder, below another section, on top of `listGap`, to reach 14. */
+  nestedStatusHeaderLead: "mt-3",
+  /** The same header open, on top of `listGap`, to reach 0. */
+  nestedStatusHeaderTrail: "-mb-0.5",
   /** A section header outside the list ul (Sprints, the Threads row), or the
       list itself, after another section: the same 10 as a status header, with no gap to add to. */
   sectionLead: "mt-2.5",
@@ -160,6 +169,8 @@ export const SIDEBAR_V2_CARD_ALIGNMENT_PX = {
   headerLeadCollapsed: 6,
   headerTrail: 0,
   statusHeaderLead: 8,
+  nestedStatusHeaderLead: 12,
+  nestedStatusHeaderTrail: -2,
   sectionLead: 10,
   firstSectionLead: 24,
   pinnedDividerMargin: 8,

@@ -52,6 +52,7 @@ interface MobileRosterModule {
     threads: readonly T[],
     options?: {
       readonly delegatedUnderParent?: ReadonlySet<string>;
+      readonly pinnedProjectWorkLists?: boolean;
     },
   ) => T[];
   readonly isScheduledRunOffSidebar: typeof webIsScheduledRunOffSidebar;
@@ -207,6 +208,20 @@ describe("fork guard: no3y-mobile-redesign", () => {
     const mobileVisible = roster
       .filterForkRosterVisibleThreads(fixtures, { delegatedUnderParent })
       .map((thread) => thread.id);
+
+    // The Threads tab is the Mac's Threads profile: a listed project's work is off it even pinned.
+    expect(
+      roster
+        .filterForkRosterVisibleThreads(fixtures, {
+          delegatedUnderParent,
+          pinnedProjectWorkLists: false,
+        })
+        .map((thread) => thread.id),
+    ).toEqual(
+      filterSidebarV2VisibleThreads(fixtures, null, delegatedUnderParent, undefined, false).map(
+        (thread) => thread.id,
+      ),
+    );
 
     expect(mobileVisible).toEqual(webVisible);
     expect(mobileVisible).toEqual([
@@ -523,8 +538,10 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(toolbar).toContain(
       '!(no3yBottomNav && !workspace.settingsOpen && selectedTab === "threads")',
     );
-    // Four filled dock items; Settings moved to the Threads header.
-    expect(dock).toContain('{ id: "automations", label: "Automations", icon: ZapIcon }');
+    // Four filled dock items: Projects has its own (owner, 2026-12-24). Settings is in the
+    // headers, and Automations in Settings.
+    expect(dock).toContain('{ id: "projects", label: "Projects", icon: Folder01Icon }');
+    expect(dock).not.toContain('{ id: "automations"');
     expect(dock).not.toContain('{ id: "settings"');
     expect(dock).toContain("filled />");
     expect(screenHeader).toContain('accessibilityLabel="Settings"');
@@ -642,15 +659,12 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(dock).not.toContain("CommonActions.reset");
     expect(homeTabs).toContain("if (!needsHome) return true;");
     expect(homePanes).toContain("<WorkspaceTabPanes tabs={NO3Y_HOME_TABS}");
-    expect(homePanes).toContain("<SettingsScheduledTasksRouteScreen />");
+    expect(homePanes).toContain("<No3yProjectsTab />");
     expect(homePanes).toContain("<No3yChatTab />");
     expect(
       readRepoFile("apps/mobile/src/features/layout/workspace/WorkspaceRootScreen.tsx"),
     ).toContain("<No3yHomePanes threads={<HomeRouteScreen />} insets={insets} />");
-    // Settings' Automations link, every New agent entry and the picker over New agent use the tab.
-    expect(readRepoFile("apps/mobile/src/features/settings/settings-navigation.ts")).toContain(
-      'if (page === "SettingsScheduledTasks" && showNo3yHomeTab(navigation, "automations")) return;',
-    );
+    // Every New agent entry and the picker over New agent use the tab.
     expect(readRepoFile("apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx")).toContain(
       'if (showNo3yHomeTab(navigation, "newAgent")) return;',
     );
@@ -698,7 +712,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(threadDetail).toContain(
       "!no3yComposerFollowsKeyboard({ no3yLayout: no3yBottomNav, owner: no3yKeyboardOwner })",
     );
-    expect(screenHeader).toContain('onFocus={() => claimNo3yKeyboard("other")}');
+    expect(screenHeader).toContain('else claimNo3yKeyboard("other");');
     // The Mac's "Resume with less context": a header-style glass pill with Compact (sends
     // /compact now) and Keep full history; a send in the no3y layout never compacts first.
     expect(threadDetail).toContain("tokens={props.compactBeforeSend?.tokens ?? null}");
@@ -753,9 +767,7 @@ describe("fork guard: no3y-mobile-redesign", () => {
     );
     const automations = readRepoFile("apps/mobile/fork/No3yAutomationsScreen.tsx");
     expect(scheduled).toContain("<No3yAutomationsScreen");
-    expect(scheduled).toContain(
-      'if (!no3yInHome) return <No3yHomeTabRedirect tab="automations" />;',
-    );
+    expect(scheduled).toContain("onBack={() => navigation.goBack()}");
     expect(automations).toContain(
       'navigation.dispatch(StackActions.push("Thread", detail.params));',
     );

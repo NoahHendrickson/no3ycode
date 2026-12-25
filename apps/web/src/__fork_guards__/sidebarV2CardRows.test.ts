@@ -549,9 +549,9 @@ describe("fork guard: sidebar-v2-card-rows", () => {
     expect(header).toMatch(
       /props\.isFirst\s*\?\s*"mt-0"\s*:\s*props\.afterOpenSection\s*\?\s*SIDEBAR_V2_CARD_ALIGNMENT\.headerLead\s*:\s*SIDEBAR_V2_CARD_ALIGNMENT\.headerLeadCollapsed/u,
     );
-    expect(sidebarV2).toContain(
-      "previousSection !== undefined && previousSection.threads.length > 0;",
-    );
+    expect(sidebarV2).toContain("previousSection.threads.length > 0 ||");
+    // Status headers paint in an open folder even with every one of them folded.
+    expect(sidebarV2).toContain("previousSection.statusSections !== undefined;");
     expect(sidebarV2).toContain("afterOpenSection={afterOpenSection}");
     // Every margin here is only correct relative to the list gap it sits on,
     // so all five are pinned as totals rather than as their own values.
@@ -583,8 +583,16 @@ describe("fork guard: sidebar-v2-card-rows", () => {
     expect(SIDEBAR_V2_CARD_ALIGNMENT.firstSectionLead).toBe(`mt-${px.firstSectionLead / 4}`);
     expect(sidebarV2SectionLead(true)).toBe(SIDEBAR_V2_CARD_ALIGNMENT.sectionLead);
     expect(sidebarV2SectionLead(false)).toBe(SIDEBAR_V2_CARD_ALIGNMENT.firstSectionLead);
-    expect(readSibling("../custom/SidebarV2StatusSectionHeader.tsx")).toContain(
-      'props.isFirst ? "mt-0" : SIDEBAR_V2_CARD_ALIGNMENT.statusHeaderLead',
+    expect(readSibling("../custom/SidebarV2StatusSectionHeader.tsx")).toMatch(
+      /props\.isFirst\s*\? "mt-0"\s*: nested\s*\? SIDEBAR_V2_CARD_ALIGNMENT\.nestedStatusHeaderLead\s*: SIDEBAR_V2_CARD_ALIGNMENT\.statusHeaderLead/u,
+    );
+    // Inside a folder the open header's trail cancels the list gap, so its cards sit against it.
+    expect(px.listGap + px.nestedStatusHeaderTrail).toBe(0);
+    expect(SIDEBAR_V2_CARD_ALIGNMENT.nestedStatusHeaderLead).toBe(
+      `mt-${px.nestedStatusHeaderLead / 4}`,
+    );
+    expect(SIDEBAR_V2_CARD_ALIGNMENT.nestedStatusHeaderTrail).toBe(
+      `-mb-${-px.nestedStatusHeaderTrail / 4}`,
     );
     const listSection = readSibling("../custom/SidebarV2ListSection.tsx");
     expect(listSection).toContain("sidebarV2SectionLead(followsSection)");
@@ -597,9 +605,11 @@ describe("fork guard: sidebar-v2-card-rows", () => {
       "sidebarV2SectionLead(props.followsSection)",
     );
     // Read off the rendered sections, so spacing cannot drift from what paints.
-    expect(sidebarV2).toContain("const listFollowsSection = leadSection !== null;");
+    expect(sidebarV2).toContain("const listFollowsSection = projectsSection !== null;");
     expect(sidebarV2).toContain("followsSection={listFollowsSection}");
     // Status grouping only: project headers keep their own lead.
-    expect(sidebarV2).toContain("sidebarV2SectionLead(listFollowsSection && statusGrouped)");
+    expect(sidebarV2).toMatch(
+      /sidebarV2SectionLead\(\s*listFollowsSection &&\s*statusGrouped &&[\s\S]{0,140}?\(pinnedSectionShown \|\| !showsProjectHeaders\)/u,
+    );
   });
 });

@@ -2,8 +2,8 @@
 /**
  * Fork guard — see `.fork/customizations.yaml#no3y-projects-grid`.
  *
- * The iPhone Home can show its Projects as rows of four tiles, toggled from the Projects header's
- * long-press menu and kept in device preferences.
+ * The iPhone Projects tab can show its projects as rows of four tiles, toggled from its header and
+ * kept in device preferences.
  */
 
 import * as NodeFS from "node:fs";
@@ -17,9 +17,11 @@ const read = (path: string) =>
   );
 
 describe("no3y-projects-grid", () => {
-  it("builds Home's project rows as grid rows when the preference is on", () => {
-    const list = read("fork/No3yThreadsListView.tsx");
-    expect(list).toContain("projectsGrid: projectsGrid.on,");
+  it("builds the Projects tab's rows as grid rows when the preference is on", () => {
+    const list = read("fork/No3yProjectsTab.tsx");
+    expect(list).toContain(
+      "no3yProjectsListItems(listNo3yProjects({ threads, now: nowIso }), grid.on)",
+    );
     expect(list).toContain("<No3yProjectsGridRow");
     expect(read("fork/mobileStatusGrouping.ts")).toContain('type: "no3y-projects-grid-row"');
     expect(read("fork/useNo3yProjectsGrid.ts")).toContain(
@@ -27,10 +29,11 @@ describe("no3y-projects-grid", () => {
     );
   });
 
-  it("offers Show as grid on the Projects header's long press", () => {
-    const header = read("fork/No3yHostSections.tsx");
-    expect(header).toContain('title: "Show as grid"');
-    expect(header).toContain("useNo3yProjectsGrid()");
+  it("offers Show as grid, and back, in the Projects header", () => {
+    expect(read("fork/No3yProjectsTab.tsx")).toContain("onToggleGrid={grid.toggle}");
+    expect(read("fork/No3yScreenHeader.tsx")).toContain(
+      'accessibilityLabel={props.grid ? "Show as list" : "Show as grid"}',
+    );
   });
 
   it("keeps the choice in device preferences", () => {

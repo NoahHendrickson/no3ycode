@@ -8,7 +8,7 @@ import ListFilterIcon from "@hugeicons/core-free-icons/ListFilterIcon";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
 import XIcon from "@hugeicons/core-free-icons/XIcon";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
-import { Pressable, TextInput, View } from "react-native";
+import { Keyboard, Pressable, TextInput, View } from "react-native";
 
 import type { MenuProps } from "../src/components/ui/Menu.types";
 import type {
@@ -28,6 +28,7 @@ import {
 import { NO3Y_TRAY_BAR_HEIGHT } from "./No3yBottomTray";
 import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import { No3yGlassLayer } from "./No3yGlass";
+import { readNo3yHomeTabs } from "./no3yHomeTabs";
 
 const checked = (on: boolean) => (on ? ("on" as const) : ("off" as const));
 
@@ -180,6 +181,11 @@ export function No3yThreadsFilterBar(props: {
           accessibilityLabel="Search threads"
           value={props.searchQuery}
           onChangeText={props.onSearchQueryChange}
+          // iOS gives a field left focused under a pushed page its keyboard back when Home
+          // returns, even if the dock brought Home back on another tab, whose dock it would cover.
+          onFocus={() => {
+            if (readNo3yHomeTabs().tab !== "threads") Keyboard.dismiss();
+          }}
           placeholder="Search threads"
           placeholderTextColor={palette.faintInk}
           autoCapitalize="none"

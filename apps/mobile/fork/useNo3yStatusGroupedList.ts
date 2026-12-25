@@ -98,8 +98,6 @@ export function useNo3yStatusGroupedList(input: {
   readonly toggleSnoozedShelf: () => void;
   readonly toggleSettledShelf: () => void;
   readonly selectedThreadKey: string | null;
-  /** Projects as rows of four tiles (no3y-projects-grid). */
-  readonly projectsGrid: boolean;
 }) {
   const [collapsedSections, setCollapsedSections] = useState<ReadonlySet<No3yListSectionKey>>(
     () => new Set(),
@@ -228,7 +226,6 @@ export function useNo3yStatusGroupedList(input: {
         ),
         excludeChatThreads: true,
         sentChatKeys,
-        projectsGrid: input.projectsGrid,
       }),
     [
       input.threads,
@@ -260,7 +257,6 @@ export function useNo3yStatusGroupedList(input: {
       unloadedCount,
       scopes,
       sentChatKeys,
-      input.projectsGrid,
     ],
   );
 

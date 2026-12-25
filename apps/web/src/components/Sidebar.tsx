@@ -393,8 +393,7 @@ import {
 /* fork:end fork-chat-mode */
 /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
 import { folderProjects } from "@t3tools/client-runtime/fork-folder-tile";
-import { folderHeaderTile, FolderTiles } from "~/custom/sidebarProfile/FolderTiles";
-import { hasFolderTiles } from "~/custom/sidebarProfile/folderTiles.logic";
+import { folderHeaderTile } from "~/custom/sidebarProfile/folderHeaderTile";
 /* fork:end fork-sidebar-profiles */
 /* fork:begin sidebar-v2-threads-fold — see .fork/customizations.yaml#sidebar-v2-threads-fold */
 import { useSidebarV2CollapsedListSections } from "~/custom/SidebarV2ListSection";
@@ -471,10 +470,14 @@ import {
 import { resolveSidebarV2CardStatus } from "~/custom/sidebarV2CardStatus";
 import {
   buildSidebarV2StatusSections,
+  nestStatusSectionsInProjects,
+  projectStatusSectionKey,
   splitSidebarV2DraftsSection,
   createSidebarV2CompletedHoldTracker,
+  useSidebarV2CollapsedProjectStatusSections,
   useSidebarV2CollapsedStatusSections,
   useSidebarV2HoldMinute,
+  visibleProjectStatusSections,
   type SidebarV2ListSection,
   type SidebarV2StatusBucket,
 } from "~/custom/sidebarV2StatusGrouping";
@@ -2520,18 +2523,21 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:end fork-chat-mode */
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
-  // One grouping value: flat, by project, or by status (sidebar-v2-status-grouping).
+  // One grouping value: flat, by project, by status (sidebar-v2-status-grouping), or by project
+  // with status sections inside each (sidebar-v2-project-status-grouping), which is both below.
   const [storedGrouping, setGrouping] = useSidebarV2Grouping();
   /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
   const grouping = modePolicy.grouping(storedGrouping);
   /* fork:end fork-chat-mode */
-  const groupByProject = grouping === "project";
+  const groupByProject = grouping === "project" || grouping === "project-status";
   const [collapsedProjectKeys, toggleProjectGroupCollapsed] = useSidebarV2CollapsedProjects();
   /* fork:end sidebar-v2-project-grouping */
   /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
-  const statusGrouped = grouping === "status";
+  const statusGrouped = grouping === "status" || grouping === "project-status";
   const [collapsedStatusSections, toggleStatusSectionCollapsed] =
     useSidebarV2CollapsedStatusSections();
+  const [collapsedProjectStatusKeys, toggleProjectStatusCollapsed] =
+    useSidebarV2CollapsedProjectStatusSections();
   // Old servers without visited tracking keep the watermark here; the section
   // has to read it the way each row does, or a row's dot and its section
   // disagree.
@@ -3222,6 +3228,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   // re-section on every navigation, the busiest frame the list has.
   const statusOpenThreadKey = statusGrouped ? routeRowThreadKey : null;
   /* fork:end sidebar-v2-status-grouping */
+  const showsProjectHeaders = groupByProject && visibleProjectCount > 1;
   const activeSections = useMemo((): ReadonlyArray<
     SidebarV2ListSection<EnvironmentThreadShell, SidebarProjectSnapshot>
   > => {
@@ -3230,7 +3237,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
        keyboard order below need no second path. The pipeline lives in
        custom/sidebarV2StatusGrouping. */
     if (statusGrouped) {
-      return buildSidebarV2StatusSections({
+      const sections = buildSidebarV2StatusSections({
         threads: activeThreads,
         localLastVisitedAtById: threadLastVisitedAtById,
         now: snoozeNow,
@@ -3239,6 +3246,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         returnedAt: inboxReturns.returnedAt,
         isDraft: (threadKey) => draftIdByThreadKey.has(threadKey),
       });
+      return showsProjectHeaders
+        ? nestStatusSectionsInProjects({ sections, projectGroups, projectRefIndex })
+        : sections;
     }
     completedHolds.reset();
     /* fork:end sidebar-v2-status-grouping */
@@ -3246,14 +3256,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       threads: activeThreads,
       projectGroups,
       projectRefIndex,
-      grouped: groupByProject && visibleProjectCount > 1,
+      grouped: showsProjectHeaders,
     });
   }, [
     activeThreads,
-    groupByProject,
     projectGroups,
     projectRefIndex,
-    visibleProjectCount,
+    showsProjectHeaders,
     /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
     draftIdByThreadKey,
     snoozeNow,
@@ -3287,15 +3296,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   const snoozedSectionShown = statusGrouped && snoozedThreads.length > 0;
   const settledSectionShown = settledCount > 0;
   const pinnedCollapsed = pinnedSectionShown && collapsedStatusSections.has("pinned");
-  const keepCollapsedPinnedRow = useCallback(
+  const keepOpenRow = useCallback(
     (thread: EnvironmentThreadShell) =>
       keptRouteThreadKey !== null &&
       scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)) === keptRouteThreadKey,
     [keptRouteThreadKey],
   );
   const visiblePinnedThreads = useMemo(
-    () => (pinnedCollapsed ? pinnedThreads.filter(keepCollapsedPinnedRow) : pinnedThreads),
-    [keepCollapsedPinnedRow, pinnedCollapsed, pinnedThreads],
+    () => (pinnedCollapsed ? pinnedThreads.filter(keepOpenRow) : pinnedThreads),
+    [keepOpenRow, pinnedCollapsed, pinnedThreads],
   );
   /* fork:end sidebar-v2-status-grouping */
   const visibleActiveSections = useMemo(
@@ -3307,27 +3316,38 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             ? collapsedStatusSections.has(section.status)
             : /* fork:end sidebar-v2-status-grouping */
               section.header !== null && collapsedProjectKeys.has(section.header.projectKey);
+        // A closed folder keeps the open thread's card alone, without its status header.
+        const statusSections =
+          section.kind === "project" && section.header && section.statusSections && !collapsed
+            ? visibleProjectStatusSections({
+                projectKey: section.header.projectKey,
+                statusSections: section.statusSections,
+                collapsedKeys: collapsedProjectStatusKeys,
+                keepThread: keepOpenRow,
+              })
+            : undefined;
         return {
           ...section,
+          statusSections,
           collapsed,
           /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
           allThreads: section.threads,
           /* fork:end sidebar-section-mark-read */
-          threads: threadsVisibleInProjectSection({
-            threads: section.threads,
-            collapsed,
-            keepThread: (thread) =>
-              keptRouteThreadKey !== null &&
-              scopedThreadKey(scopeThreadRef(thread.environmentId, thread.id)) ===
-                keptRouteThreadKey,
-          }),
+          threads: statusSections
+            ? statusSections.flatMap((status) => status.threads)
+            : threadsVisibleInProjectSection({
+                threads: section.threads,
+                collapsed,
+                keepThread: keepOpenRow,
+              }),
         };
       }),
     [
       activeSections,
       collapsedProjectKeys,
-      keptRouteThreadKey,
+      keepOpenRow,
       /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
+      collapsedProjectStatusKeys,
       collapsedStatusSections,
       /* fork:end sidebar-v2-status-grouping */
     ],
@@ -3341,14 +3361,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     [visibleActiveSections],
   );
   // Hide the standalone Threads row whenever grouping headers are on screen
-  // (they carry the add-project, sort, and view controls directly on hover);
+  // (they carry the view menu's gear on hover);
   // keep Threads as the fallback for ungrouped or empty lists.
   const hasGroupingHeaders =
     !modePolicy.chat &&
     (statusGrouped
       ? draftsSection !== null ||
         pinnedSectionShown ||
-        listSections.some((section) => section.kind === "status") ||
+        listSections.some((section) => section.kind === "status" || section.header !== null) ||
         snoozedSectionShown ||
         settledSectionShown
       : groupByProject && listSections.some((section) => section.header !== null));
@@ -5674,7 +5694,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       onCompactCardsChange={setCompactCards}
       projectSortOrder={sidebarProjectSortOrder}
       onProjectSortOrderChange={handleProjectSortOrderChange}
-      onAddProject={openAddProjectCommandPalette}
       groupByProjectUnavailableReason={groupByProjectUnavailableReason}
     />
   );
@@ -5723,15 +5742,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   );
   /* fork:end fork-sprints-grid */
   /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
-  const leadSectionShown =
-    modePolicy.leadSection === "folders"
-      ? hasFolderTiles(scopeGroups)
-      : modePolicy.leadSection === "projects" && sprintThreads.length > 0;
-  // A folder outside the scope would start a draft the list leaves out.
-  const startInFolder = (projectKey: string) => {
-    if (!projectScopeKeys.has(projectKey)) setProjectScopeKeys(EMPTY_PROJECT_SCOPE);
-    handleNewThreadInProject(projectKey);
-  };
+  const projectsSectionShown = modePolicy.projectsSection && sprintThreads.length > 0;
   /* fork:end fork-sidebar-profiles */
   /* fork:end fork-sprints */
   /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints
@@ -5753,11 +5764,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         botWorkByKey.get(scopedThreadKey(scopeThreadRef(sprint.environmentId, sprint.id))) ?? null,
     });
   /* fork:end fork-sprint-thread-list */
-  const leadSection = !leadSectionShown ? null : modePolicy.leadSection === "folders" ? (
-    /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
-    <FolderTiles groups={scopeGroups} threads={threads} onStart={startInFolder} />
-  ) : (
-    /* fork:end fork-sidebar-profiles */
+  const projectsSection = !projectsSectionShown ? null : (
     <SidebarV2SprintsSection
       view={sprintView}
       grid={sprintsGrid}
@@ -5851,7 +5858,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
       {/* fork:end fork-sprints-grid */}
     </SidebarV2SprintsSection>
   );
-  const listFollowsSection = leadSection !== null;
+  const listFollowsSection = projectsSection !== null;
   /* fork:end fork-sprints */
   return (
     <SidebarFolderDrop>
@@ -5886,12 +5893,12 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
               /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
               newSprintDefaultProject={sprintDefaultProject(threads, routeThreadRef)}
               /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
-              newSprintShown={modePolicy.leadSection === "projects"}
+              newSprintShown={modePolicy.projectsSection}
               /* fork:end fork-sidebar-profiles */
               /* fork:end fork-sprints */
             />
             {/* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */}
-            {leadSection}
+            {projectsSection}
             {/* fork:end fork-sprints */}
             {!hasGroupingHeaders ? (
               <SidebarV2ProjectScopeRow
@@ -5923,7 +5930,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                 // The same client setting the legacy sidebar's sort menu edits.
                 projectSortOrder={sidebarProjectSortOrder}
                 onProjectSortOrderChange={handleProjectSortOrderChange}
-                onAddProject={openAddProjectCommandPalette}
                 // An option that visibly does nothing teaches nothing. Where headers
                 // are suppressed — one project on screen, by scope or by having only
                 // one — it says so instead of quietly ignoring the click.
@@ -6055,7 +6061,13 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     SIDEBAR_V2_CARD_ALIGNMENT.listGap,
                     // Status headers only: project headers keep their own 24/8 lead, and the
                     // headerless pinned cards there would read as the section above's.
-                    hasGroupingHeaders && sidebarV2SectionLead(listFollowsSection && statusGrouped),
+                    hasGroupingHeaders &&
+                      sidebarV2SectionLead(
+                        listFollowsSection &&
+                          statusGrouped &&
+                          // A folder's header, when it is the first, keeps the project grouping's lead.
+                          (pinnedSectionShown || !showsProjectHeaders),
+                      ),
                     // An action sweep owns the pointer: rows it passes over
                     // neither show hover actions nor open tooltips, even
                     // controls that opt back in, like the Woke pill.
@@ -6117,21 +6129,31 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     // prominence across projects.
                     /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
                     const renderedPinnedThreads = pinnedCollapsed
-                      ? orderedPinnedThreads.filter(keepCollapsedPinnedRow)
+                      ? orderedPinnedThreads.filter(keepOpenRow)
                       : orderedPinnedThreads;
                     const renderStatusSection = (
-                      section: NonNullable<typeof draftsSection>,
+                      section: Omit<NonNullable<typeof draftsSection>, "statusSections">,
                       isFirst: boolean,
+                      // The folder whose header this section sits under.
+                      projectKey?: string,
                     ) => {
                       const status = section.status;
+                      const nested = projectKey !== undefined;
+                      const nestedKey = nested ? projectStatusSectionKey(projectKey, status) : null;
                       return [
                         <SidebarV2StatusSectionHeader
-                          key={`status-section-header:${status}`}
+                          key={`status-section-header:${nestedKey ?? status}`}
+                          nested={nested}
                           section={status}
                           isFirst={isFirst}
                           collapsed={section.collapsed}
-                          onToggleCollapsed={() => toggleStatusSectionCollapsed(status)}
-                          renderTrailing={renderGroupingControls}
+                          onToggleCollapsed={() =>
+                            nestedKey === null
+                              ? toggleStatusSectionCollapsed(status)
+                              : toggleProjectStatusCollapsed(nestedKey)
+                          }
+                          // The folder's header above carries the list controls.
+                          renderTrailing={nested ? undefined : renderGroupingControls}
                           /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
                           renderMarkRead={() => (
                             <SidebarV2SectionMarkRead
@@ -6143,7 +6165,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           /* fork:end sidebar-section-mark-read */
                         />,
                         ...section.threads.map((thread) =>
-                          renderThreadRow(thread, "active", { statusSection: status }),
+                          renderThreadRow(thread, "active", {
+                            statusSection: status,
+                            underProjectHeader: nested,
+                          }),
                         ),
                       ];
                     };
@@ -6270,7 +6295,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                         // open — it painted a card.
                         const previousSection = listSections[sectionIndex - 1];
                         const afterOpenSection =
-                          previousSection !== undefined && previousSection.threads.length > 0;
+                          previousSection === undefined
+                            ? pinnedSectionShown && renderedPinnedThreads.length > 0
+                            : previousSection.threads.length > 0 ||
+                              // An open folder with every status folded still paints their headers.
+                              previousSection.statusSections !== undefined;
                         /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping */
                         if (section.kind === "status") {
                           // Below a Drafts or Pinned header, the first status
@@ -6293,8 +6322,9 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     projectReorderEnabled &&
                                     header.projectKey !== UNGROUPED_PROJECT_KEY
                                   }
-                                  isFirst={sectionIndex === 0}
+                                  isFirst={sectionIndex === 0 && !pinnedSectionShown}
                                   afterOpenSection={afterOpenSection}
+                                  leadsStatusSections={statusGrouped}
                                   collapsed={section.collapsed}
                                   onToggleCollapsed={() =>
                                     toggleProjectGroupCollapsed(header.projectKey)
@@ -6339,6 +6369,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                     <SidebarV2MarkReadMenuItem
                                       threads={section.allThreads}
                                       now={snoozeNow}
+                                      holds={statusGrouped ? completedHolds : undefined}
                                     />
                                   }
                                   /* fork:end sidebar-section-mark-read */
@@ -6346,11 +6377,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                                 />,
                               ]
                             : []),
-                          ...section.threads.map((thread) =>
-                            renderThreadRow(thread, "active", {
-                              underProjectHeader: header !== null,
-                            }),
-                          ),
+                          ...(header && section.statusSections
+                            ? section.statusSections.flatMap((statusSection, statusIndex) =>
+                                renderStatusSection(
+                                  statusSection,
+                                  statusIndex === 0,
+                                  header.projectKey,
+                                ),
+                              )
+                            : section.threads.map((thread) =>
+                                renderThreadRow(thread, "active", {
+                                  underProjectHeader: header !== null,
+                                }),
+                              )),
                         ];
                       }),
                     );

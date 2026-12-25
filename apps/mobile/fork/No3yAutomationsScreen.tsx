@@ -1,12 +1,13 @@
 /**
- * The no3y Automations screen (`.fork/customizations.yaml#no3y-mobile-redesign`): an
- * "Automations | Runs" switch in the header beside filter and +, automations as two-column tiles
- * with an on/off switch, and runs as the Mac's compact runs table, needs-you first.
+ * The no3y Automations screen (`.fork/customizations.yaml#no3y-mobile-redesign`), a page in
+ * Settings: back, an "Automations | Runs" switch, filter and + in the header, automations as
+ * two-column tiles with an on/off switch, and runs as the Mac's compact runs table, needs-you first.
  */
+import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
 import ListFilterIcon from "@hugeicons/core-free-icons/ListFilterIcon";
 import PlusIcon from "@hugeicons/core-free-icons/PlusIcon";
 import { useAtomValue } from "@effect/atom-react";
-import { StackActions, useNavigation } from "@react-navigation/native";
+import { StackActions, useIsFocused, useNavigation } from "@react-navigation/native";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -31,10 +32,7 @@ import { AppText as Text } from "../src/components/ui/AppText";
 import type { AppBarMenu } from "../src/components/ui/AppBar.types";
 import * as Dialog from "../src/components/ui/Dialog";
 import { Menu } from "../src/components/ui/Menu";
-import {
-  useAtomValueWhileVisible,
-  useHomeRouteVisible,
-} from "../src/features/home/home-route-visibility";
+import { useAtomValueWhileVisible } from "../src/features/home/home-route-visibility";
 import { useThreadListActions } from "../src/features/home/useThreadListActions";
 import { startOpeningDetail } from "../src/features/layout/workspace/useSelectWorkspaceDetail";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -48,6 +46,7 @@ import { readEnvironmentScope } from "../src/state/session";
 import { steadyNavigationThreadShellsAtom } from "../src/state/threads";
 import { useAtomCommand } from "../src/state/use-atom-command";
 import { useThreadPr } from "../src/state/use-thread-pr";
+import { NativeStackScreenOptions } from "../src/native/StackHeader";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import { No3yPullRequestMark } from "./No3yPullRequestMark";
 import {
@@ -79,6 +78,7 @@ export interface No3yAutomationsScreenProps {
   readonly describeSchedule: (task: ScheduledTask, timeZone?: string) => string;
   readonly onEdit: (environment: SettingsTarget, task: ScheduledTask) => void;
   readonly onNew: () => void;
+  readonly onBack: () => void;
   readonly environmentMenu: AppBarMenu;
   readonly emptyMessage: string;
 }
@@ -101,7 +101,8 @@ function TabSegment(props: {
       onPress={props.onPress}
       style={{
         height: SEGMENT_HEIGHT - 6,
-        paddingHorizontal: 14,
+        // The header's five controls fit a 375pt iPhone.
+        paddingHorizontal: 11,
         justifyContent: "center",
       }}
     >
@@ -168,6 +169,7 @@ export function No3yAutomationsScreen(props: No3yAutomationsScreenProps) {
   };
   return (
     <View style={{ flex: 1, backgroundColor: palette.stageBackground }}>
+      <NativeStackScreenOptions options={{ headerShown: false }} />
       <View
         style={{
           paddingTop: insets.top,
@@ -178,6 +180,12 @@ export function No3yAutomationsScreen(props: No3yAutomationsScreenProps) {
           gap: 8,
         }}
       >
+        <No3yCircleButton
+          palette={palette}
+          accessibilityLabel="Back"
+          icon={ArrowLeft01Icon}
+          onPress={props.onBack}
+        />
         <TabSwitch tab={tab} palette={palette} onChange={changeTab} />
         <View style={{ flex: 1 }} />
         <No3yGlassMenuButton
@@ -599,7 +607,7 @@ function AutomationRuns(props: {
 }) {
   const { palette } = props;
   const [limit, setLimit] = useState(NO3Y_RUNS_PAGE);
-  const visible = useHomeRouteVisible();
+  const visible = useIsFocused();
   const threads = useAtomValueWhileVisible(steadyNavigationThreadShellsAtom, visible);
   const projects = useProjects();
   const actions = useThreadListActions();

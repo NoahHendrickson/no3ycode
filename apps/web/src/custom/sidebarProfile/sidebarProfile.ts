@@ -1,7 +1,6 @@
 /**
  * The sidebar's two profiles — see `.fork/customizations.yaml#fork-sidebar-profiles`. Projects is
- * the sidebar with its Projects section; Threads hides projects and their threads, and puts a tile
- * per folder above the list instead. Only what is listed changes: no thread is touched.
+ * the sidebar with its Projects section; Threads hides projects and their threads. Only what is listed changes: no thread is touched.
  */
 import * as Schema from "effect/Schema";
 

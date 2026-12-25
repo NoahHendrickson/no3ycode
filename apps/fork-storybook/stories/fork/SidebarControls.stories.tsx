@@ -95,7 +95,6 @@ function ThreadControls(props: { menuOpen?: boolean; scoped?: boolean; empty?: b
       onCompactCardsChange={setCompactCards}
       projectSortOrder={sortOrder}
       onProjectSortOrderChange={setSortOrder}
-      onAddProject={noop}
     />
   );
 }
@@ -194,8 +193,8 @@ export const SectionLabels: Story = {
   },
 };
 
-/** The Threads row: its label folds the list, then Add a project, Sort and the view menu. Sort
-    and the menu wait for the first project. */
+/** The Threads row: its label folds the list, then the view menu, which waits for the first
+    project. */
 export const ThreadsRow: Story = {
   name: "Threads row",
   parameters: { surface: "app-sidebar", controls: { disable: true } },
@@ -208,7 +207,7 @@ export const ThreadsRow: Story = {
   ),
 };
 
-/** The view menu open: Group by, Compact cards, then the project scope. */
+/** The view menu open: Group by, Sort folders and Compact cards, then the project scope. */
 export const ViewMenu: Story = {
   name: "View menu",
   parameters: { surface: "app-sidebar", controls: { disable: true } },
@@ -229,7 +228,6 @@ export const ViewMenu: Story = {
         onCompactCardsChange={noop}
         projectSortOrder="updated_at"
         onProjectSortOrderChange={noop}
-        onAddProject={noop}
       />
     </div>
   ),
@@ -354,7 +352,6 @@ export const ProjectHeaders: Story = {
               onCompactCardsChange={noop}
               projectSortOrder="manual"
               onProjectSortOrderChange={noop}
-              onAddProject={noop}
             />
           )}
         />

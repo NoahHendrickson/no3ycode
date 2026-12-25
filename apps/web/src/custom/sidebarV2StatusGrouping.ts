@@ -45,10 +45,20 @@ import {
 } from "@t3tools/client-runtime/state/thread-inbox";
 
 import { sidebarV2CardStatusFor, type SidebarV2CardStatusKind } from "./sidebarV2CardStatus";
-import { useSidebarV2CollapsedKeys, type SidebarV2ActiveSection } from "./sidebarV2ProjectGrouping";
+import {
+  buildActiveThreadSections,
+  isAnyKey,
+  threadsVisibleInProjectSection,
+  useSidebarV2CollapsedKeys,
+  type SidebarV2ActiveSection,
+  type SidebarV2GroupableProject,
+  type SidebarV2GroupableThread,
+} from "./sidebarV2ProjectGrouping";
 
 const SIDEBAR_V2_COLLAPSED_STATUS_SECTIONS_STORAGE_KEY =
   "t3code:fork:sidebar-v2-collapsed-status-sections:v1";
+const SIDEBAR_V2_COLLAPSED_PROJECT_STATUS_SECTIONS_STORAGE_KEY =
+  "t3code:fork:sidebar-v2-collapsed-project-status-sections:v1";
 
 export type SidebarV2StatusBucket = "drafts" | "input" | "done" | "working" | "idle";
 
@@ -103,9 +113,12 @@ export interface SidebarV2StatusSection<TThread> {
   readonly threadCount: number;
 }
 
-/** Every section the active list can paint. */
+/** Every section the active list can paint. A project section carries `statusSections` when its
+    cards split by status under the folder's header; `threads` is then those sections, flattened. */
 export type SidebarV2ListSection<TThread, TProject> =
-  | SidebarV2ActiveSection<TThread, TProject>
+  | (SidebarV2ActiveSection<TThread, TProject> & {
+      readonly statusSections?: readonly SidebarV2StatusSection<TThread>[];
+    })
   | SidebarV2StatusSection<TThread>;
 
 const isStatusSectionKey = (key: string): key is SidebarV2StatusSectionKey =>
@@ -116,6 +129,75 @@ export function useSidebarV2CollapsedStatusSections() {
     SIDEBAR_V2_COLLAPSED_STATUS_SECTIONS_STORAGE_KEY,
     isStatusSectionKey,
   );
+}
+
+/** Status first: no status holds a colon, so any project key stays unambiguous after it. */
+export const projectStatusSectionKey = (projectKey: string, status: SidebarV2StatusBucket) =>
+  `${status}:${projectKey}`;
+
+/** Folded status sections inside folders, by `projectStatusSectionKey`: each folder folds its own. */
+export function useSidebarV2CollapsedProjectStatusSections() {
+  return useSidebarV2CollapsedKeys(
+    SIDEBAR_V2_COLLAPSED_PROJECT_STATUS_SECTIONS_STORAGE_KEY,
+    isAnyKey,
+  );
+}
+
+/**
+ * Regroups finished status sections by project. It runs after the status pipeline rather than
+ * calling it per project, because the Completed hold tracker reads one call as the whole list.
+ */
+export function nestStatusSectionsInProjects<
+  TThread extends SidebarV2GroupableThread,
+  TProject extends SidebarV2GroupableProject,
+>(input: {
+  readonly sections: readonly SidebarV2StatusSection<TThread>[];
+  readonly projectGroups: readonly TProject[];
+  readonly projectRefIndex: ReadonlyMap<string, string>;
+}) {
+  const statusByThread = new Map(
+    input.sections.flatMap(({ status, threads }) =>
+      threads.map((thread) => [thread, status] as const),
+    ),
+  );
+  return buildActiveThreadSections({
+    threads: input.sections.flatMap((section) => section.threads),
+    projectGroups: input.projectGroups,
+    projectRefIndex: input.projectRefIndex,
+    grouped: true,
+  }).map((project) => ({
+    ...project,
+    statusSections: input.sections.flatMap((section) => {
+      const threads = project.threads.filter(
+        (thread) => statusByThread.get(thread) === section.status,
+      );
+      return threads.length === 0 ? [] : [{ ...section, threads, threadCount: threads.length }];
+    }),
+  }));
+}
+
+/** An open folder's status sections as painted, each folded on its own. */
+export function visibleProjectStatusSections<TThread>(input: {
+  readonly projectKey: string;
+  readonly statusSections: readonly SidebarV2StatusSection<TThread>[];
+  readonly collapsedKeys: ReadonlySet<string>;
+  readonly keepThread: (thread: TThread) => boolean;
+}) {
+  return input.statusSections.map((section) => {
+    const collapsed = input.collapsedKeys.has(
+      projectStatusSectionKey(input.projectKey, section.status),
+    );
+    return {
+      ...section,
+      collapsed,
+      allThreads: section.threads,
+      threads: threadsVisibleInProjectSection({
+        threads: section.threads,
+        collapsed,
+        keepThread: input.keepThread,
+      }),
+    };
+  });
 }
 
 /**

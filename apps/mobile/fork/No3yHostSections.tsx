@@ -1,10 +1,8 @@
 /**
- * Home's Projects rows and header — see `.fork/customizations.yaml#fork-sprints`,
+ * The Projects tab's rows — see `.fork/customizations.yaml#fork-sprints`,
  * `#no3y-home-sprint-tree` and `#fork-sprint-tiles`. No swipe: Archive is long-press only.
  */
-import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
-import type { EnvironmentThreadSearchMatch } from "@t3tools/client-runtime/state/thread-search";
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 import Animated, { useAnimatedStyle } from "react-native-reanimated";
@@ -20,15 +18,12 @@ import { No3yThreadRowButton } from "./No3yThreadRow";
 import { AppText as Text } from "../src/components/ui/AppText";
 import { Menu } from "../src/components/ui/Menu";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
-import { ThreadSearchMatchExcerpt } from "../src/features/threads/thread-search-match";
 import { flatGlassPalette, NO3Y_FONT, type FlatGlassPalette } from "./flatGlassTheme";
 import type { No3yHostListItem } from "./mobileStatusGrouping";
 import { liftedHostStatus, type LiftedStatus } from "./no3yHostThreads";
 import { useNo3yToggleProgress } from "./no3yMotion";
-import { No3ySectionLabel } from "./No3yStatusSectionHeader";
 import { No3ySprintTile } from "./No3ySprintTile";
 import { No3yStatusMark, statusAccessibilityLabel } from "./No3yStatusMark";
-import { useNo3yProjectsGrid } from "./useNo3yProjectsGrid";
 
 function TreeChevron(props: {
   readonly open: boolean;
@@ -69,43 +64,6 @@ function TreeChevron(props: {
 }
 
 /* fork:begin no3y-projects-grid — see .fork/customizations.yaml#no3y-projects-grid */
-/** The Projects header: a long press offers Show as grid; the menu guards the tap, so opening it
-    never also folds the section. */
-export const No3yProjectsSectionHeader = memo(function No3yProjectsSectionHeader(props: {
-  readonly count: number;
-  readonly isFirst: boolean;
-  readonly collapsed: boolean;
-  readonly onToggle: () => void;
-}) {
-  const grid = useNo3yProjectsGrid();
-  return (
-    <Menu
-      shouldOpenOnLongPress
-      actions={[
-        {
-          id: "grid",
-          title: "Show as grid",
-          image: "square.grid.2x2",
-          state: grid.on ? "on" : "off",
-        },
-      ]}
-      onPressAction={({ nativeEvent }) => {
-        if (nativeEvent.event === "grid") grid.toggle();
-      }}
-    >
-      <No3ySectionLabel
-        label="Projects"
-        icon={Folder01Icon}
-        count={props.count}
-        unit="project"
-        isFirst={props.isFirst}
-        collapsed={props.collapsed}
-        onPress={props.onToggle}
-      />
-    </Menu>
-  );
-});
-
 /** A project's long-press actions, on its row and its grid tile. */
 export const NO3Y_HOST_MENU_ACTIONS = [
   { id: "rename", title: "Rename", image: "square.and.pencil" },
@@ -125,7 +83,7 @@ export function projectAccessibilityLabel(host: No3yHostListItem, status: Lifted
 
 export const No3yHostRow = memo(function No3yHostRow(props: {
   readonly item: No3yHostListItem;
-  readonly selectedThreadKey: string | null;
+  /** The thread last open, whose row reads as selected. */
   readonly lastThreadKey: string | null;
   readonly resolveProviderInstance: (
     thread: EnvironmentThreadShell,
@@ -133,8 +91,6 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
   readonly providersByEnvironmentId: ReadonlyMap<EnvironmentId, ReadonlyArray<ThreadListProvider>>;
   /** Null until the device's preferences load, so a turned-down tree never flashes open. */
   readonly treeCollapsed: boolean | null;
-  readonly searchMatch?: EnvironmentThreadSearchMatch | undefined;
-  readonly searchQuery?: string | undefined;
   /** Opens the project, or one of its children. */
   readonly onOpen: (thread: EnvironmentThreadShell) => void;
   readonly onOpenThreads: (thread: EnvironmentThreadShell) => void;
@@ -146,11 +102,9 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
   const palette = flatGlassPalette(themeAppearance);
   const { thread, tree } = props.item;
   const hasTree = tree.branches.length > 0;
-  const selectedThreadKey = props.selectedThreadKey ?? props.lastThreadKey;
-  const selected = scopedThreadKey(thread.environmentId, thread.id) === selectedThreadKey;
+  const selected = scopedThreadKey(thread.environmentId, thread.id) === props.lastThreadKey;
   const status = liftedHostStatus(props.item);
-  // A row showing a message match keeps to it; the tree waits for the search to clear.
-  const treeShown = hasTree && props.treeCollapsed === false && !props.searchMatch;
+  const treeShown = hasTree && props.treeCollapsed === false;
   const moreLabel = `${tree.more} more ${tree.more === 1 ? "thread" : "threads"}`;
   return (
     <View style={{ paddingHorizontal: 10 }}>
@@ -177,7 +131,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
           accessibilityLabel={projectAccessibilityLabel(props.item, status)}
           accessibilityState={{ selected }}
           accessibilityActions={
-            hasTree && props.treeCollapsed !== null && !props.searchMatch
+            hasTree && props.treeCollapsed !== null
               ? [{ name: "tree", label: props.treeCollapsed ? "Show threads" : "Collapse threads" }]
               : []
           }
@@ -200,35 +154,27 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                 : "transparent",
           })}
         >
-          <View style={{ flex: 1, minWidth: 0, gap: 8 }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <No3ySprintTile sprint={thread} size={SPRINT_TILE_HEIGHT} />
-              <Text
-                numberOfLines={1}
-                style={{
-                  ...NO3Y_FONT.regular,
-                  flexShrink: 1,
-                  fontSize: 16,
-                  lineHeight: 18,
-                  color: palette.titleInk,
-                }}
-              >
-                {thread.title}
-              </Text>
-              {hasTree && props.treeCollapsed !== null && !props.searchMatch ? (
-                <TreeChevron
-                  open={!props.treeCollapsed}
-                  palette={palette}
-                  onToggle={() => props.onToggleTree(thread)}
-                />
-              ) : null}
-            </View>
-            {props.searchMatch ? (
-              <ThreadSearchMatchExcerpt
-                sidebar={false}
-                match={props.searchMatch}
-                query={props.searchQuery ?? ""}
-                selected={selected}
+          <View
+            style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 8 }}
+          >
+            <No3ySprintTile sprint={thread} size={SPRINT_TILE_HEIGHT} />
+            <Text
+              numberOfLines={1}
+              style={{
+                ...NO3Y_FONT.regular,
+                flexShrink: 1,
+                fontSize: 16,
+                lineHeight: 18,
+                color: palette.titleInk,
+              }}
+            >
+              {thread.title}
+            </Text>
+            {hasTree && props.treeCollapsed !== null ? (
+              <TreeChevron
+                open={!props.treeCollapsed}
+                palette={palette}
+                onToggle={() => props.onToggleTree(thread)}
               />
             ) : null}
           </View>
@@ -247,7 +193,7 @@ export const No3yHostRow = memo(function No3yHostRow(props: {
                 statusKind={branch.statusKind}
                 providerInstance={props.resolveProviderInstance(branch.thread)}
                 providers={props.providersByEnvironmentId.get(branch.thread.environmentId)}
-                selected={key === selectedThreadKey}
+                selected={key === props.lastThreadKey}
                 palette={palette}
                 onPress={() => props.onOpen(branch.thread)}
               />

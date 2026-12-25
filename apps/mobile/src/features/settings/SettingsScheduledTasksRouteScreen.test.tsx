@@ -45,7 +45,6 @@ vi.mock("../../../fork/No3yAutomationsScreen", () => ({ No3yAutomationsScreen: (
 vi.mock("../../../fork/No3yAutomationRunsSection", () => ({
   No3yAutomationRunsSection: () => null,
 }));
-vi.mock("../../../fork/No3yHomeTabRedirect", () => ({ No3yHomeTabRedirect: () => null }));
 /* fork:end no3y-mobile-redesign */
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock("@expo/ui/community/datetime-picker", () => ({

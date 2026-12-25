@@ -1,4 +1,5 @@
-/** Each folder's tile, live — see `.fork/customizations.yaml#fork-sidebar-profiles`. */
+/** The tile heading each folder's group, live — see
+    `.fork/customizations.yaml#fork-sidebar-profiles`. */
 import { createFolderTileAtom } from "@t3tools/client-runtime/fork-folder-tile";
 
 import { environmentSession } from "~/state/session";

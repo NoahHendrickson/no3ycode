@@ -160,8 +160,8 @@ export function useSidebarModePolicy() {
     /** Off in Chat: the strip, the scope row and its filter, grouping, the rows' project marks. */
     projectControls: !chat,
     workingShelf: !chat,
-    /** What leads the list: the Projects section, or the Threads profile's folder tiles. */
-    leadSection: chat ? null : profile === "threads" ? "folders" : "projects",
+    /** The Projects section and its New project row: off in Chat and in the Threads profile. */
+    projectsSection: !chat && profile === "projects",
     /** The Threads profile leaves out a project's threads even when pinned. */
     pinnedProjectWorkLists: chat || profile === "projects",
     grouping: <G extends string>(stored: G): G | "none" => (chat ? "none" : stored),

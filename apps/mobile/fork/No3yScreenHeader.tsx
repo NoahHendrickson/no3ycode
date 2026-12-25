@@ -1,5 +1,5 @@
 /**
- * The Threads, Chat and New agent headers (title; 44pt glass buttons) and the thread bar's usage button
+ * The Threads, Projects, Chat and New agent headers (title; 44pt glass buttons) and the thread bar's usage button
  * and ⋯ menu — see `.fork/customizations.yaml#no3y-mobile-redesign`. The usage buttons open the
  * half-height usage sheet; the ring shows what is left of the limit that interrupts first.
  */
@@ -7,6 +7,8 @@ import ArrowLeft01Icon from "@hugeicons/core-free-icons/ArrowLeft01Icon";
 import Folder01Icon from "@hugeicons/core-free-icons/Folder01Icon";
 import GaugeIcon from "@hugeicons/core-free-icons/GaugeIcon";
 import GitPullRequestIcon from "@hugeicons/core-free-icons/GitPullRequestIcon";
+import LayoutGridIcon from "@hugeicons/core-free-icons/LayoutGridIcon";
+import LeftToRightListBulletIcon from "@hugeicons/core-free-icons/LeftToRightListBulletIcon";
 import MessagesSquareIcon from "@hugeicons/core-free-icons/MessagesSquareIcon";
 import MoreHorizontalIcon from "@hugeicons/core-free-icons/MoreHorizontalIcon";
 import Search01Icon from "@hugeicons/core-free-icons/Search01Icon";
@@ -21,8 +23,8 @@ import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { environmentIdsKey } from "@t3tools/client-runtime/state/usage";
 import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import * as Atom from "effect/reactivity/Atom";
-import { useId, type ReactNode } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { useContext, useId, type ReactNode } from "react";
+import { Keyboard, Pressable, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
@@ -33,6 +35,7 @@ import { useAdaptiveWorkspaceLayout } from "../src/features/layout/adaptive-work
 import { limitsAutoRefreshSetAtom } from "../src/features/usage/usageLimitsRefresh";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import { NativeStackScreenOptions } from "../src/native/StackHeader";
+import { NativeWorkspaceTabActivityContext } from "../src/native/v5-workspace-context";
 import { useServerConfigs } from "../src/state/entities";
 import {
   flatGlassPalette,
@@ -130,6 +133,39 @@ export function No3yThreadsHeader() {
   );
 }
 
+/** Projects' header, Threads' shape: rows or a grid of tiles, Settings and Usage. */
+export function No3yProjectsHeader(props: {
+  readonly grid: boolean;
+  readonly onToggleGrid: () => void;
+}) {
+  const { themeAppearance } = useAppearancePreferences();
+  const palette = flatGlassPalette(themeAppearance);
+  const { openWorkspaceTab } = useAdaptiveWorkspaceLayout();
+  const openUsage = useOpenUsage();
+  return (
+    <No3yPageHeader title="Projects">
+      <No3yCircleButton
+        palette={palette}
+        accessibilityLabel={props.grid ? "Show as list" : "Show as grid"}
+        icon={props.grid ? LeftToRightListBulletIcon : LayoutGridIcon}
+        onPress={props.onToggleGrid}
+      />
+      <No3yCircleButton
+        palette={palette}
+        accessibilityLabel="Settings"
+        icon={Settings01Icon}
+        onPress={() => openWorkspaceTab("settings")}
+      />
+      <No3yCircleButton
+        palette={palette}
+        accessibilityLabel="Usage"
+        icon={GaugeIcon}
+        onPress={() => openUsage()}
+      />
+    </No3yPageHeader>
+  );
+}
+
 export interface No3yHeaderSearch {
   readonly searching: boolean;
   readonly searchQuery: string;
@@ -150,6 +186,7 @@ function No3ySearchHeader(
 ) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
+  const pane = useContext(NativeWorkspaceTabActivityContext);
   const search = props.searching ? (
     <View
       style={{
@@ -170,8 +207,12 @@ function No3ySearchHeader(
         placeholder={`Search ${props.subject}`}
         placeholderTextColor={palette.faintInk}
         autoFocus
-        // The search owns this keyboard: the composer stays at rest under it.
-        onFocus={() => claimNo3yKeyboard("other")}
+        // The search owns this keyboard: the composer stays at rest under it. iOS also gives focus
+        // back to a search left open on a Home tab that no longer shows, which must not raise it.
+        onFocus={() => {
+          if (pane && !pane.isActive()) Keyboard.dismiss();
+          else claimNo3yKeyboard("other");
+        }}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
