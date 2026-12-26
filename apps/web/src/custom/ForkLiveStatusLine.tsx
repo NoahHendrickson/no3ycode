@@ -10,6 +10,7 @@ import { TimelineRowActivityCtx, TimelineRowCtx } from "~/components/chat/timeli
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { SidebarV2WorkingMark } from "./SidebarV2StatusIndicator";
 import { ForkLiveTaskList } from "./ForkLiveTaskList";
+import { FORK_TRANSCRIPT_ROW, FORK_TRANSCRIPT_ROW_ICON } from "./forkTranscriptRow";
 import { ForkLiveTasksCtx } from "./forkLiveTasks";
 import {
   forkStatusLineAdvance,
@@ -111,7 +112,9 @@ export function ForkLiveStatusLine({
   );
   const content = (
     <>
-      <SidebarV2WorkingMark seed={row.id} />
+      <span className={FORK_TRANSCRIPT_ROW_ICON}>
+        <SidebarV2WorkingMark seed={row.id} />
+      </span>
       <span
         ref={shimmerLineRef}
         data-fork-status-line
@@ -128,8 +131,7 @@ export function ForkLiveStatusLine({
       )}
     </>
   );
-  const lineClassName =
-    "flex h-6 min-w-0 items-center gap-2 px-1 text-left text-sm leading-relaxed text-muted-foreground tabular-nums";
+  const lineClassName = `${FORK_TRANSCRIPT_ROW} text-left text-sm leading-relaxed text-muted-foreground tabular-nums`;
   const tasks = use(ForkLiveTasksCtx);
   const line = (
     <div className="flex min-w-0 items-center gap-2 pb-2 pt-1">

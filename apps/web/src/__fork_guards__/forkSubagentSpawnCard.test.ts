@@ -48,13 +48,13 @@ describe("fork guard: fork-subagent-spawn-card", () => {
 
   it("draws each subagent as one start line: mark, status, title, model and effort, elapsed", () => {
     expect(group).toContain("aria-labelledby={leadId}");
-    expect(group).toContain('<ListTreeIcon weight="stroke"');
+    expect(group).toContain("<CellsIcon aria-hidden");
     expect(model).toContain("subagentGroupSummary(rows)");
     expect(model).toContain("summarizeSubagentStatuses(rows.map((row) => row.status))");
     expect(model).toContain("formatModelSlugName(slug)");
     expect(group).toMatch(/<ForkSubagentStartLineView\b/u);
     expect(group).toContain('root={{ "data-fork-subagent-start": member.id }}');
-    expect(group).toContain('<span className="shrink-0">{"Started"}</span>');
+    expect(group).toContain('<span className="shrink-0">{LINE_VERB[member.mark]}</span>');
     expect(group).toContain(
       "formatSubagentEffort({ modelSlug, modelSelection: member.modelSelection, provider })",
     );

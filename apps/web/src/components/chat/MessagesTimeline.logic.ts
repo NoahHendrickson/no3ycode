@@ -137,6 +137,9 @@ import {
   noeyLessZenHeldReplies,
 } from "~/custom/noeyLessZen.logic";
 /* fork:end fork-quiet-live-turn */
+/* fork:begin fork-subagent-spawn-card — see .fork/customizations.yaml#fork-subagent-spawn-card */
+import { finishNoticesOnLines, subagentsAfterSteps } from "~/custom/forkSubagentsAfterSteps";
+/* fork:end fork-subagent-spawn-card */
 
 export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
   if (entry.kind === "message") {
@@ -1632,7 +1635,16 @@ function deriveTurnFolds(input: {
     const lastTurnEntry =
       group.entries.findLast((entry) => !lateSubagentIds.has(entry.id)) ?? lastEntry;
     const stoppedAt = stoppedAtByRunId.get(runId) ?? null;
-    const lastWorkEnd = timelineEntryEnd(lastTurnEntry);
+    /* fork:begin fork-subagent-spawn-card — see .fork/customizations.yaml#fork-subagent-spawn-card
+       Upstream: the last entry's end. Subagents sit after later steps, so the latest end counts. */
+    const lastWorkEnd = group.entries.reduce(
+      (end, entry) =>
+        lateSubagentIds.has(entry.id)
+          ? end
+          : (maxIsoTimestamp(end, timelineEntryEnd(entry)) ?? end),
+      timelineEntryEnd(lastTurnEntry),
+    );
+    /* fork:end fork-subagent-spawn-card */
     const lastEntryEnd = maxIsoTimestamp(lastWorkEnd, stoppedAt) ?? lastWorkEnd;
     const turnEnd =
       maxIsoTimestamp(terminalEntry?.message.updatedAt ?? null, lastEntryEnd) ?? lastEntryEnd;
@@ -2263,6 +2275,13 @@ export function deriveMessagesTimelineRows(
   const forkHeldReplyId = input.forkShowLatestHeldReply === true ? undefined : forkHeld.newest;
   if (forkHeldReplyId !== undefined) forkUnshownEntryIds.add(forkHeldReplyId);
   /* fork:end fork-quiet-live-turn */
+  /* fork:begin fork-subagent-spawn-card — see .fork/customizations.yaml#fork-subagent-spawn-card */
+  for (const id of finishNoticesOnLines(forkRowEntries)) forkUnshownEntryIds.add(id);
+  const forkOrderedEntries = subagentsAfterSteps(forkRowEntries, {
+    working: input.isWorking,
+    unshownIds: forkUnshownEntryIds,
+  });
+  /* fork:end fork-subagent-spawn-card */
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
      A running turn's launches leave its steps for one row under the working line, until its reply
      can carry them; a turn that ended without one keeps them there until it settles. */
@@ -2270,7 +2289,7 @@ export function deriveMessagesTimelineRows(
   // From every entry: steps the user hides still count as work.
   const forkStoppedAtWork = runsStoppedAtWork(withoutSupersededBlankReplies(input.timelineEntries));
   const { entries: timelineEntries, liveRow: forkLiveLaunches } = splitLiveLaunches(
-    launchesAfterSteps(forkRowEntries),
+    launchesAfterSteps(forkOrderedEntries),
     liveLaunchRunId(
       input.isWorking
         ? deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null)
@@ -2444,6 +2463,11 @@ export function deriveMessagesTimelineRows(
       if (
         item.status === "failed" ||
         item.status === "waiting" ||
+        /* fork:begin fork-subagent-spawn-card — see .fork/customizations.yaml#fork-subagent-spawn-card */
+        // A stopped subagent's line is the only one that says so.
+        item.status === "cancelled" ||
+        item.status === "interrupted" ||
+        /* fork:end fork-subagent-spawn-card */
         (item.childThreadId && input.subagentRequests?.has(item.childThreadId))
       ) {
         collapsedEntryIds.delete(entry.id);

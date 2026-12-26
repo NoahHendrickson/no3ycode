@@ -2926,17 +2926,13 @@ describe("linked timeline resources", () => {
         expandedRunIds: new Set([runId]),
         expandedWorkGroupIds: new Set([`agents:${runId}`]),
       });
-      if (status === "completed") {
-        expect(rows.find((row) => row.id === "a")).toMatchObject({
-          subagents: [{ item: { id: "a" } }, { item: { id: "b" } }],
-        });
-        expect(rows.some((row) => row.id === "b")).toBe(false);
-      } else {
-        expect(rows.find((row) => row.id === "a")).toBeDefined();
-        expect(rows.find((row) => row.id === "b")).toBeUndefined();
-      }
-      expect(rows.find((row) => row.id === "c")).toBeDefined();
-      expect(rows.find((row) => row.id === "d")).toBeDefined();
+      /* fork:begin fork-subagent-spawn-card — see .fork/customizations.yaml#fork-subagent-spawn-card
+         Upstream splits the batch at each delegation row that stays; the fork keeps one batch. */
+      const batches = rows.flatMap((row) =>
+        row.kind === "event" ? [row.subagents?.map(({ item }) => String(item.id))] : [],
+      );
+      expect(batches).toEqual([status === "completed" ? ["a", "b", "c", "d"] : ["a", "c", "d"]]);
+      /* fork:end fork-subagent-spawn-card */
       const visibleTools = rows.flatMap((row) =>
         row.kind === "work" || row.kind === "work-live"
           ? row.groupedEntries.map((entry) => entry.id)

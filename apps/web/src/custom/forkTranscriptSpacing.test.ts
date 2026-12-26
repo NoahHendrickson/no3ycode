@@ -11,6 +11,7 @@ const sent = row({ kind: "sent-message", id: "sent" });
 const tool = (continuesWorkLog = false) => row({ kind: "work-live", id: "tool", continuesWorkLog });
 const images = row({ kind: "viewed-images", id: "images" });
 const live = row({ kind: "working", id: "working" });
+const compaction = row({ kind: "context-compaction", id: "compaction" });
 const subagent = row({
   kind: "event",
   id: "subagent",
@@ -35,6 +36,10 @@ describe("forkSpaceTranscript gaps", () => {
     ["the live line under viewed images", [images, live], [0, 12]],
     ["the live line under a user message", [user, live], [0, 4]],
     ["a reply under a user message", [user, reply()], [0, 0]],
+    ["a tool row under a compaction", [compaction, tool()], [0, 8]],
+    ["a compaction under a tool row", [tool(), compaction], [0, 8]],
+    ["a compaction under reply text", [reply(), compaction], [0, 8]],
+    ["a thread's report under the live line", [live, tool()], [0, 0]],
   ])("tops up %s to 24px", (_, rows, expected) => {
     expect(gaps(rows)).toEqual(expected);
   });

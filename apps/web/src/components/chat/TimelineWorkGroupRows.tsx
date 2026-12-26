@@ -74,6 +74,7 @@ import { useMcpServerIcon } from "./McpServerIconsContext";
 /* fork:end fork-trail-summary */
 /* fork:begin fork-chat-working-rain — see .fork/customizations.yaml#fork-chat-working-rain */
 import { SidebarV2WorkingMark } from "~/custom/SidebarV2StatusIndicator";
+import { FORK_TRANSCRIPT_ROW, FORK_TRANSCRIPT_ROW_ICON } from "~/custom/forkTranscriptRow";
 /* fork:end fork-chat-working-rain */
 /* fork:begin fork-working-row-last — see .fork/customizations.yaml#fork-working-row-last */
 import { ForkLiveStatusLine } from "~/custom/ForkLiveStatusLine";
@@ -484,21 +485,31 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
         /* fork:begin fork-chat-working-rain — see .fork/customizations.yaml#fork-chat-working-rain
            Upstream's row has no leading mark and baseline-aligns its text; the
            working mark needs centring and a gap or it sits high, flush against
-           "Working for". */
-        className="flex h-6 min-w-0 items-center gap-2 px-1 text-sm leading-relaxed text-muted-foreground tabular-nums"
+           "Working for". The row takes the tool rows' columns. */
+        className={cn(
+          FORK_TRANSCRIPT_ROW,
+          "text-sm leading-relaxed text-muted-foreground tabular-nums",
+        )}
         /* fork:end fork-chat-working-rain */
       >
         {/* fork:begin fork-chat-working-rain — see .fork/customizations.yaml#fork-chat-working-rain */}
-        <SidebarV2WorkingMark seed={row.id} />
+        <span className={FORK_TRANSCRIPT_ROW_ICON}>
+          <SidebarV2WorkingMark seed={row.id} />
+        </span>
         {/* fork:end fork-chat-working-rain */}
         {agents ? (
-          <WorkDisclosure
-            label={label}
-            expanded={agents.expanded}
-            agents={agents}
-            onToggle={() => onToggleWorkGroup(agents.groupId, row.id)}
-          />
+          /* fork:begin fork-transcript-spacing — see .fork/customizations.yaml#fork-transcript-spacing
+             Cancels the disclosure's own px-1, so its label keeps the rows' column. */
+          <span className="-ms-1 flex min-w-0">
+            <WorkDisclosure
+              label={label}
+              expanded={agents.expanded}
+              agents={agents}
+              onToggle={() => onToggleWorkGroup(agents.groupId, row.id)}
+            />
+          </span>
         ) : (
+          /* fork:end fork-transcript-spacing */
           <span
             ref={shimmer ? observeVisibleAnimation : undefined}
             className="relative shrink-0 overflow-hidden whitespace-nowrap"
