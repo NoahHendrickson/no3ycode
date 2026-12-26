@@ -3391,7 +3391,7 @@
   ):is([data-selected], [data-checked]):is(
     [data-highlighted],
     :hover:not(:where([data-context-menu] *))
-  ) {
+  ):not(:where([data-disabled]:hover)) {
   background: color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 

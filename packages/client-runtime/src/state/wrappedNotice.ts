@@ -22,6 +22,9 @@ export function createHasWrappedYearAtom(input: {
   ) => Atom.Atom<{ readonly counts: ReadonlyMap<unknown, number> } | null>;
 }) {
   return Atom.make((get) => {
+    /* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+    if (!FORK_SHOWS_WRAPPED) return false;
+    /* fork:end fork-hidden-wrapped */
     if (get(input.threadShellsAtom).some((thread) => thread.createdAt < WRAPPED_UNTIL)) return true;
     // Threads settled a while ago are only counted, not listed.
     for (const environmentId of enabledEnvironmentIds(get(input.catalogValueAtom))) {
