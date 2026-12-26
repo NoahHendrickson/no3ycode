@@ -96,6 +96,11 @@ function lockSwipeAxis(
   }
   // Preview contents can scroll in another document or on the server, outside this DOM.
   if (
+    /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+    !path.some(
+      (node) => node instanceof Element && node.matches('[data-thread-details-panel="inline"]'),
+    ) &&
+    /* fork:end fork-details-side-panel */
     path.some(
       (node) =>
         node instanceof Element &&

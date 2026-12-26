@@ -19,13 +19,24 @@ import {
 } from "./threadDetailsCardLayout";
 import { observeResize } from "../../lib/observeResize";
 import { requestWorkspaceFocus } from "../../lib/workspaceFocus";
-/* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
-import { useInletMorphPresence } from "../../custom/inletMenuMorph";
-/* fork:end fork-inlet-theme */
-/* fork:begin fork-stage-stamps — see .fork/customizations.yaml#fork-stage-stamps */
-import { forkDockedDetailsRef } from "../../custom/forkStageStamps";
-/* fork:end fork-stage-stamps */
+/* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+import { createPortal } from "react-dom";
+import type { DragEvent } from "react";
+import { makeStrayFileDropGuardHandlers } from "../../custom/chatFileDrop";
+/* fork:end fork-details-side-panel */
 import { useOwnerWindow } from "../../lib/ownerWindow";
+
+/* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+// The docked rows are the chat's React children, so its file drop target would hear their drags.
+// Refused as well as stopped: a stopped drop never reaches the window's own guard, and the
+// browser would open the file over the app.
+const strayFileDrop = makeStrayFileDropGuardHandlers();
+const refuseFileDrag = (event: DragEvent) => {
+  if (event.type === "drop") strayFileDrop.onDrop(event);
+  else if (event.type === "dragover") strayFileDrop.onDragOver(event);
+  event.stopPropagation();
+};
+/* fork:end fork-details-side-panel */
 
 // Environment and workspace stay visible at compact density so they remain reachable by scrolling
 // without pushing previously compact cards into essential density.
@@ -65,6 +76,10 @@ export function ThreadDetailsCard({
   /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
   forkGlassPopup = false,
   /* fork:end fork-popup-surface */
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+  forkDocked,
+  forkDockBody,
+  /* fork:end fork-details-side-panel */
 }: {
   threadRef: ScopedThreadRef;
   anchor: RefObject<Element | null>;
@@ -78,45 +93,44 @@ export function ThreadDetailsCard({
    * reach the card without a document-wide :has(). Off on a new agent's draft. */
   forkGlassPopup?: boolean;
   /* fork:end fork-popup-surface */
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+  /** The stage has room for the details' own column, so they are not a popover. */
+  forkDocked: boolean;
+  /** That column's body while it is mounted, its closing slide included. */
+  forkDockBody: HTMLElement | null;
+  /* fork:end fork-details-side-panel */
 }) {
   const gt = useGT();
   const ownerDocument = useOwnerWindow().document;
   const detailsArea = workspaceAreaProps("details", 3, gt`Thread details`);
   const canvas = useChatCanvas();
-  const preferredPlacement = canvas?.preferredDetailsCard ?? null;
-  const placement = canvas?.detailsCardPlacement ?? null;
-  const mode = placement ? "inline" : "popover";
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel
+     Upstream places an inline card on the canvas here. The fork's inline details are the stage
+     column ChatView opens (ThreadDetailsDock), so this draws the popover alone. */
+  const mode = forkDocked ? "inline" : "popover";
+  /* fork:end fork-details-side-panel */
   const topInset = canvas?.detailsCardTopInset ?? 0;
-  const inlineOpen = useRightPanelStore((state) =>
-    selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, threadRef, "inline"),
-  );
   const popoverOpen = useRightPanelStore((state) =>
     selectThreadPanelOpen(state.threadPanelVisibilityByThreadKey, threadRef, "popover"),
   );
-  /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
-     Inlet keeps the docked card mounted while its morph folds it closed, never across threads. */
-  const inlinePresence = useInletMorphPresence(
-    Boolean(placement && inlineOpen),
-    undefined,
-    `${threadRef.environmentId}:${threadRef.threadId}`,
-  );
-  /* fork:end fork-inlet-theme */
-  const measurementKey = `${threadRef.environmentId}:${threadRef.threadId}:${preferredPlacement?.width ?? "popup"}:${contentKey}`;
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+  const measurementKey = `${threadRef.environmentId}:${threadRef.threadId}:${contentKey}`;
+  /* fork:end fork-details-side-panel */
   const [measurements, setMeasurements] = useState({
     key: measurementKey,
     heights: { full: 0, compact: 0 },
   });
   const contentHeights =
     measurements.key === measurementKey ? measurements.heights : { full: 0, compact: 0 };
-  const height = placement?.height ?? Math.max(0, (canvas?.container.height ?? 0) - 52);
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+  const height = Math.max(0, (canvas?.container.height ?? 0) - 52);
+  /* fork:end fork-details-side-panel */
   const density = resolveThreadDetailsCardDensity(height, contentHeights);
-  const measureDetailsCard = canvas?.measureDetailsCard;
-  const cardWidth = preferredPlacement?.width;
-  // The mode derives from canvas measurements, the preview frame and the
-  // inline flag, which live in three stores, so no single write site sees the
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+  // The mode follows the stage's width, so no write site sees the
   // card leave popover mode. A flag left set would reopen the popover unasked
-  // when the card returns to popover mode, so an open popover moves to inline; a card
-  // opened as a popover before it measured can turn out to fit beside a preview.
+  // when the card returns to popover mode, so an open popover moves to inline.
+  /* fork:end fork-details-side-panel */
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves the open flag in the right panel store from popover to inline when the derived mode turns inline
   useLayoutEffect(() => {
     if (mode !== "inline" || !popoverOpen) return;
@@ -125,10 +139,10 @@ export function ThreadDetailsCard({
     panels.setThreadPanelOpen(threadRef, "inline", true);
   }, [mode, popoverOpen, threadRef]);
   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null);
-  const { environmentId, threadId } = threadRef;
   // Re-measures when the density or measurement key changes, so each density's
   // height is measured once it renders.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the card's DOM height via ResizeObserver and reports it to the canvas
+  /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the card's DOM height via ResizeObserver
   useLayoutEffect(() => {
     const element = contentElement;
     if (!element || density === "essential") return;
@@ -152,35 +166,19 @@ export function ThreadDetailsCard({
           ? current
           : { key: measurementKey, heights: { ...heights, [density]: fittingHeight } };
       });
-      // Only the laid-out DOM knows the full card height, and the canvas keeps preview
-      // frames clear of it, so it is reported from this measure effect.
-      if (density === "full" && cardWidth !== undefined) {
-        measureDetailsCard?.({
-          threadRef: { environmentId, threadId },
-          width: cardWidth,
-          fullContentHeight: next,
-        });
-      }
     };
     measure();
     return observeResize(element, measure);
-  }, [
-    contentElement,
-    density,
-    measurementKey,
-    cardWidth,
-    measureDetailsCard,
-    environmentId,
-    threadId,
-  ]);
+  }, [contentElement, density, measurementKey]);
+  /* fork:end fork-details-side-panel */
   const card = (
     <div
+      /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
       className={cn(
-        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
-        mode === "popover" &&
-          "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
+        "dropdown-glass isolate contain-paint grid grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
+        "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
       )}
-      style={placement ? { maxHeight: height } : undefined}
+      /* fork:end fork-details-side-panel */
       onContextMenu={onContextMenu}
       data-thread-details-card
     >
@@ -218,38 +216,26 @@ export function ThreadDetailsCard({
         useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", open);
       }}
     >
-      {/* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme
-          Mounted while open, and while Inlet's morph folds it closed (inlinePresence). */}
-      {placement && inlinePresence.mounted ? (
-        <aside
-          {...detailsArea}
-          /* fork:begin fork-stage-stamps — see .fork/customizations.yaml#fork-stage-stamps */
-          ref={forkDockedDetailsRef}
-          /* fork:end fork-stage-stamps */
-          data-workspace-focus-key={`details:${threadRef.environmentId}:${threadRef.threadId}`}
-          // Skip the return transition to avoid overlapping the rising preview.
-          className={cn(
-            "absolute z-20",
-            topInset > 0 && "transition-[top] duration-150 ease-out motion-reduce:transition-none",
-          )}
-          style={{
-            right: placement.right,
-            top: placement.y,
-            width: placement.width,
-            maxHeight: height,
-          }}
-          data-density={density}
-          data-thread-details-panel="inline"
-          data-open={inlinePresence.ending ? undefined : ""}
-          data-ending-style={inlinePresence.ending ? "" : undefined}
-        >
-          {card}
-        </aside>
-      ) : null}
-      {/* fork:end fork-inlet-theme */}
+      {/* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */}
+      {forkDockBody
+        ? createPortal(
+            <div
+              className="flex-1"
+              onContextMenu={onContextMenu}
+              onDragEnter={refuseFileDrag}
+              onDragOver={refuseFileDrag}
+              onDragLeave={refuseFileDrag}
+              onDrop={refuseFileDrag}
+            >
+              {children("full")}
+            </div>,
+            forkDockBody,
+          )
+        : null}
+      {/* fork:end fork-details-side-panel */}
       {/* Rendered in both modes: base-ui keeps a popup that unmounts mid-open
           mounted, because its exit animation never finishes. Staying in the tree
-          lets it close cleanly when the card switches inline. */}
+          lets it close cleanly when the details move into their column. */}
       <PopoverPopup
         {...(mode === "popover" ? detailsArea : {})}
         role="dialog"

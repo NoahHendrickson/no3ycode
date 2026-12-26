@@ -1,11 +1,8 @@
 /** Inlet's one-shape menus: a hung menu, its button and the tab between them drawn as one
     morphing path, so the button's fill and the menu cannot fall out of step. Installed once; a 1ms
     detect animation (theme.custom.inlet-menus.css, Inlet and motion-allowed only) announces each popup. */
-import { useEffect, useState } from "react";
 
 import { observeResize } from "~/lib/observeResize";
-
-import { isInletActive } from "./forkActivePalette";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DETECT_ANIMATION = "fork-inlet-morph-detect";
@@ -13,8 +10,6 @@ const DETECT_ANIMATION = "fork-inlet-morph-detect";
 const FILLET = 9;
 const OPEN_MS = 300;
 const CLOSE_MS = 280;
-// A closing card stays mounted until its shape is home, plus two frames.
-const CLOSED_MS = CLOSE_MS + 32;
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 // A custom property computes to its token text (a token can hold rem), so convert it here.
@@ -37,8 +32,7 @@ interface Rect {
   readonly bottom: number;
 }
 
-// Running morphs, dropped to their stylesheet look when the palette or colour changes under one
-// (the docked details card stays mounted across a switch made in Settings).
+// Running morphs, dropped to their stylesheet look when the palette or colour changes under one.
 const activeMorphs = new Set<() => void>();
 
 export function installInletMenuMorph() {
@@ -73,17 +67,8 @@ export function installInletMenuMorph() {
 }
 
 /** The open button whose `aria-controls` names the popup or something in it (a menu's or
-    select's list, a combobox's listbox), as Base UI and the anchored tab menu link them. The
-    docked details card is no popup: its button is the pressed details toggle (stamped in
-    PanelLayoutControls), nearest its own column first. */
+    select's list, a combobox's listbox), as Base UI and the anchored tab menu link them. */
 function findTrigger(popup: HTMLElement) {
-  if (popup.dataset.threadDetailsPanel === "inline") {
-    const toggle = '[data-fork-details-toggle][aria-pressed="true"]';
-    return (
-      popup.closest("[data-chat-column-maximized-away]")?.querySelector<HTMLElement>(toggle) ??
-      document.querySelector<HTMLElement>(toggle)
-    );
-  }
   for (const candidate of document.querySelectorAll<HTMLElement>(
     '[aria-expanded="true"][aria-controls]',
   )) {
@@ -322,12 +307,9 @@ function startMorph(popup: HTMLElement, trigger: HTMLElement | null) {
   glass.style.opacity = "0";
 
   // One step under the popup's own positioner, above everything it floats over: menus sit at
-  // z-130, the thread details popover on the sheet layer (--z-sheet, 46). The docked details card
-  // is no portal but a z-20 element in the page, so its layer goes beside it, in its stacking.
-  const docked = popup.dataset.threadDetailsPanel === "inline";
-  const positioner = docked
-    ? popup
-    : (popup.closest<HTMLElement>('[data-slot$="-positioner"]') ?? popup.parentElement);
+  // z-130, the thread details popover on the sheet layer (--z-sheet, 46).
+  const positioner =
+    popup.closest<HTMLElement>('[data-slot$="-positioner"]') ?? popup.parentElement;
   const popupZ = Number.parseInt(positioner ? getComputedStyle(positioner).zIndex : "", 10);
   const layer = document.createElement("div");
   layer.dataset.forkMorphLayer = "";
@@ -342,8 +324,7 @@ function startMorph(popup: HTMLElement, trigger: HTMLElement | null) {
   svg.append(path);
   let face = cloneWithStyles(trigger);
   layer.append(svg, face);
-  if (docked) popup.before(layer);
-  else document.body.append(layer);
+  document.body.append(layer);
 
   let progress = 0;
   let from = 0;
@@ -458,12 +439,11 @@ function startMorph(popup: HTMLElement, trigger: HTMLElement | null) {
     });
   };
   // Base UI keeps a popup on its button itself (its anchor tracking); the shape follows wherever it
-  // is placed: the positioner's style for a popup, the docked card's own (its top) for the card.
-  const placed = docked ? popup : positioner;
+  // is placed.
   const placement = new MutationObserver(redraw);
-  if (placed) placement.observe(placed, { attributes: true, attributeFilter: ["style"] });
-  // A placement can also move by transition (the docked card rising for the find bar): follow it
-  // frame by frame while any position transition runs on the placed box, the glass or the card.
+  if (positioner) placement.observe(positioner, { attributes: true, attributeFilter: ["style"] });
+  // A placement can also move by transition: follow it frame by frame while any position
+  // transition runs on the positioner, the glass or the card.
   const moving = new Set<string>();
   let followFrame = 0;
   const followMove = () => {
@@ -472,7 +452,7 @@ function startMorph(popup: HTMLElement, trigger: HTMLElement | null) {
   };
   const isPlacement = (event: TransitionEvent) =>
     ["top", "left", "translate", "transform"].includes(event.propertyName) &&
-    (event.target === placed ||
+    (event.target === positioner ||
       event.target === glass ||
       (event.target instanceof Element && event.target.parentElement === popup));
   const onMoveStart = (event: TransitionEvent) => {
@@ -483,18 +463,16 @@ function startMorph(popup: HTMLElement, trigger: HTMLElement | null) {
   const onMoveEnd = (event: TransitionEvent) => {
     if (isPlacement(event)) moving.delete(event.propertyName);
   };
-  const moveTarget = placed ?? popup;
+  const moveTarget = positioner ?? popup;
   moveTarget.addEventListener("transitionrun", onMoveStart);
   moveTarget.addEventListener("transitionend", onMoveEnd);
   moveTarget.addEventListener("transitioncancel", onMoveEnd);
   // A popup can also leave without closing (its page changes); the shape goes with it. Its portal
-  // is one of the body's children; the docked card is one of its column's, and its layer, the
-  // card's sibling, leaves with them. The column's size is what moves the card's toggle.
+  // is one of the body's children.
   const removal = new MutationObserver(() => {
     if (!popup.isConnected) teardown();
   });
-  const column = docked ? popup.parentElement : null;
-  removal.observe(column ?? document.body, { childList: true });
+  removal.observe(document.body, { childList: true });
   // The face copies the button, so a pick that relabels it (a new model in the composer's menu)
   // copies it again.
   const relabel = new MutationObserver(() => {
@@ -507,7 +485,6 @@ function startMorph(popup: HTMLElement, trigger: HTMLElement | null) {
   });
   relabel.observe(trigger, { childList: true, characterData: true, subtree: true });
   const stopResize = observeResize(glass, redraw);
-  const stopColumnResize = column ? observeResize(column, redraw) : () => {};
   window.addEventListener("scroll", redraw, true);
   window.addEventListener("resize", redraw);
 
@@ -532,7 +509,6 @@ function startMorph(popup: HTMLElement, trigger: HTMLElement | null) {
     moveTarget.removeEventListener("transitionend", onMoveEnd);
     moveTarget.removeEventListener("transitioncancel", onMoveEnd);
     stopResize();
-    stopColumnResize();
     window.removeEventListener("scroll", redraw, true);
     window.removeEventListener("resize", redraw);
     layer.remove();
@@ -544,31 +520,4 @@ function startMorph(popup: HTMLElement, trigger: HTMLElement | null) {
 
   draw();
   run(1);
-}
-
-const morphRuns = () => isInletActive() && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Keeps something Inlet animates closed (the docked details card's shape, the dictation
-    timeline) mounted for `ms` after it closes, as Base UI keeps a closing popup: `ending` while
-    it folds, then gone. Off Inlet or under reduced motion it unmounts at once, as before. A new
-    `key` (the details card's thread) is a different thing, not a close: it never lingers. */
-export function useInletMorphPresence(open: boolean, ms = CLOSED_MS, key?: string) {
-  const [lingering, setLingering] = useState(false);
-  const [wasOpen, setWasOpen] = useState(open);
-  const [wasKey, setWasKey] = useState(key);
-  if (key !== wasKey) {
-    setWasKey(key);
-    setWasOpen(open);
-    setLingering(false);
-  } else if (open !== wasOpen) {
-    setWasOpen(open);
-    setLingering(!open && morphRuns());
-  }
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a timer: it unmounts once its closing animation has run
-  useEffect(() => {
-    if (!lingering) return;
-    const timer = window.setTimeout(() => setLingering(false), ms);
-    return () => window.clearTimeout(timer);
-  }, [lingering, ms]);
-  return { mounted: open || lingering, ending: !open && lingering };
 }

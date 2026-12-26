@@ -39,15 +39,12 @@ export function resolveChatCanvasLayout({
   findBar?: PreviewMiniPlayerObstacles["detailsCard"];
 }) {
   const centeredWidth = Math.max(0, Math.min(maxChatWidth, container.width - padding * 2));
-  /* fork:begin fork-details-card-overlay — see .fork/customizations.yaml#fork-details-card-overlay
-     The docked details card floats over the chat, so the lane centres as if it were not there. */
-  const normalWidth = centeredWidth;
-  const normalLeft = Math.max(padding, (container.width - normalWidth) / 2);
-  // Upstream's wider HTML preview still keeps clear of the card.
   const laneRight = detailsCard
     ? detailsCard.left - DETAILS_CARD_CLEARANCE
     : container.width - padding;
-  /* fork:end fork-details-card-overlay */
+  const normalWidth = Math.max(0, Math.min(centeredWidth, laneRight - padding));
+  const canvasCenterLeft = (container.width - normalWidth) / 2;
+  const normalLeft = Math.max(padding, Math.min(canvasCenterLeft, laneRight - normalWidth));
   let chat = {
     left: normalLeft,
     width: normalWidth,

@@ -201,7 +201,10 @@ function focusPreviewPage(runtimeTabId: string) {
   if (
     active &&
     active !== document.body &&
-    !active.closest("[data-preview-panel-mode], [data-browser-surface-overlay]")
+    /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+    (!active.closest("[data-preview-panel-mode], [data-browser-surface-overlay]") ||
+      active.closest("[data-thread-details-panel]"))
+    /* fork:end fork-details-side-panel */
   ) {
     return;
   }

@@ -199,13 +199,6 @@ const STAMPS: ReadonlyArray<{
     producers: [["custom/CollapsedThreadTabs.tsx", "data-fork-tab-has-mark="]],
   },
   {
-    stamp: "data-fork-has-docked-details",
-    producers: [
-      ["custom/forkStageStamps.ts", 'columnStampRef("data-fork-has-docked-details")'],
-      ["components/chat/ThreadDetailsCard.tsx", "ref={forkDockedDetailsRef}"],
-    ],
-  },
-  {
     stamp: "data-fork-has-find-bar",
     producers: [
       ["custom/forkStageStamps.ts", 'columnStampRef("data-fork-has-find-bar")'],

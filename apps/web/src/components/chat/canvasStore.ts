@@ -230,15 +230,8 @@ export function resolveChatCanvasModel({
       : null);
   const openLayout =
     detailsCardInlineOpen || !openCard || !preview ? layout : resolveLayout(openCard);
-  /* fork:begin fork-details-card-overlay — see .fork/customizations.yaml#fork-details-card-overlay
-     The card floats over the lane, so where they overlap it stops above the composer. */
-  const overlapsLane =
-    preferredDetailsCard !== null && preferredDetailsCard.x < layout.chat.left + layout.chat.width;
   const detailsCardPlacement = resolveThreadDetailsCardLayout({
-    container: overlapsLane
-      ? { ...container, height: container.height - measurements.composerHeight }
-      : container,
-    /* fork:end fork-details-card-overlay */
+    container,
     narrowestWidth: measurements.narrowestWidth ?? measurements.width,
     width: measurements.detailsCardWidth,
     lane,
@@ -357,7 +350,7 @@ function reserveWaitingCardLane(
   if (!cardWaitsForTransition || preview !== null || !measurements.transition) {
     return { layout, chatLaneInsetEnd: `${layout.chat.insetEnd}px` };
   }
-  const { width, padding } = measurements;
+  const { width, padding, maxChatWidth } = measurements;
   const lane = waitingCardLane(measurements);
   const { chat, htmlPreview } = lane.layout;
   return {
@@ -374,10 +367,9 @@ function reserveWaitingCardLane(
         insetEnd: Math.max(0, width - lane.chatLeft * 2 - chat.width),
       },
     },
-    /* fork:begin fork-details-card-overlay — see .fork/customizations.yaml#fork-details-card-overlay
-       The card floats over the chat, so the lane stays centred while a waiting card is hidden.
-       Upstream's inset here pushes the chat aside for the card. */
-    chatLaneInsetEnd: "0px",
-    /* fork:end fork-details-card-overlay */
+    // resolveChatCanvasLayout's end inset beside the stand-in, for the live width: the chat stops
+    // at the card's clearance, a chat at full width is pushed off center by it, and its left edge
+    // stays within maxChatLeft.
+    chatLaneInsetEnd: `max(0px, min(${lane.liveCardReserve} - ${padding - DETAILS_CARD_CLEARANCE}px, 2 * ${lane.liveCardReserve} + ${DETAILS_CARD_CLEARANCE * 2 + maxChatWidth}px - 100%), 100% - ${lane.maxChatLeft * 2 + maxChatWidth}px)`,
   };
 }
