@@ -651,9 +651,7 @@ export function No3yModelPicker(props: {
   };
 
   const models = modelsFor(session, group);
-  const notice = session.providerGroups
-    .flatMap((candidate) => candidate.models)
-    .find(session.isDisplayed)?.notice;
+  const notice = models.find(({ option }) => session.isDisplayed(option))?.option.notice;
   const effort = effortControl(session);
   const tier = session.displayedDescriptors.find(isServiceTier);
   const hasFooter = !props.modelOnly || tier !== undefined;

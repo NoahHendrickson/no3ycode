@@ -18,7 +18,7 @@ import type { SnoozePresetSetting } from "@t3tools/contracts/settings";
 import { useMessages } from "gt-react-native";
 import type { MenuAction } from "@react-native-menu/menu";
 import { memo, useCallback, useMemo, useState, type ComponentProps } from "react";
-import { Pressable, useWindowDimensions, View } from "react-native";
+import { Pressable, useWindowDimensions, View, type AccessibilityActionEvent } from "react-native";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import { ProviderInstanceIcon } from "../src/components/ProviderIcon";
@@ -114,10 +114,19 @@ export const No3yPendingDraftRow = memo(function No3yPendingDraftRow(props: {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
   const { pendingTask, selected } = props;
+  // iOS exposes the menu around the row to VoiceOver, not the row, so both carry these.
+  const accessibility = {
+    accessibilityLabel: `${pendingTask.title}, Draft`,
+    accessibilityActions: [{ name: "delete", label: "Delete draft" }],
+    onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) => {
+      if (nativeEvent.actionName === "delete") props.onDeletePendingTask(pendingTask);
+    },
+  };
 
   return (
     <View style={{ paddingHorizontal: 10 }}>
       <Menu
+        {...accessibility}
         actions={[
           { id: "open", title: "Open draft", image: "square.and.pencil" },
           {
@@ -134,8 +143,8 @@ export const No3yPendingDraftRow = memo(function No3yPendingDraftRow(props: {
         }}
       >
         <Pressable
+          {...accessibility}
           accessibilityRole="button"
-          accessibilityLabel={`${pendingTask.title}, Draft`}
           accessibilityState={{ selected }}
           onPress={() => props.onSelectPendingTask(pendingTask)}
           style={({ pressed }) => ({
@@ -622,7 +631,23 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: ThreadRowProps) 
   );
 
   const accessibilityLabel = useRowAccessibilityLabel(props);
-  const renderPressable = (close: () => void, swipeAccessibility?: ThreadSwipeAccessibility) => (
+  const rowActions = (swipe?: ThreadSwipeAccessibility): ThreadSwipeAccessibility => ({
+    accessibilityActions: [
+      ...(pr
+        ? [{ name: "openPullRequests", label: resolveThreadPrBadgeAction(pr).accessibilityLabel }]
+        : []),
+      ...(props.statusKind === "woke" && props.wokeAt !== null
+        ? [{ name: "dismissWoke", label: "Dismiss Woke notification" }]
+        : []),
+      ...(swipe?.accessibilityActions ?? []),
+    ],
+    onAccessibilityAction: (event) => {
+      if (event.nativeEvent.actionName === "openPullRequests") handleOpenPullRequests();
+      if (event.nativeEvent.actionName === "dismissWoke") handleAcknowledgeWoke();
+      swipe?.onAccessibilityAction(event);
+    },
+  });
+  const renderPressable = (close: () => void, rowAccessibility: ThreadSwipeAccessibility) => (
     <View style={{ paddingHorizontal: 10 }}>
       <No3yThreadRowButton
         {...props}
@@ -634,12 +659,12 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: ThreadRowProps) 
         }}
         onOpenPullRequests={handleOpenPullRequests}
         onAcknowledgeWoke={handleAcknowledgeWoke}
-        swipeAccessibility={swipeAccessibility}
+        rowAccessibility={rowAccessibility}
       />
     </View>
   );
 
-  if (!canOperateThread) return renderPressable(() => {});
+  if (!canOperateThread) return renderPressable(() => {}, rowActions());
 
   return (
     <View collapsable={false}>
@@ -666,17 +691,20 @@ export const No3yThreadRow = memo(function No3yThreadRow(props: ThreadRowProps) 
         simultaneousWith={props.simultaneousSwipeGesture}
         threadTitle={thread.title}
       >
-        {(close, swipeAccessibility) => (
-          <Menu
-            {...swipeAccessibility}
-            accessibilityLabel={accessibilityLabel}
-            actions={menuActions}
-            onPressAction={handleMenuAction}
-            shouldOpenOnLongPress
-          >
-            {renderPressable(close, swipeAccessibility)}
-          </Menu>
-        )}
+        {(close, swipeAccessibility) => {
+          const rowAccessibility = rowActions(swipeAccessibility);
+          return (
+            <Menu
+              {...rowAccessibility}
+              accessibilityLabel={accessibilityLabel}
+              actions={menuActions}
+              onPressAction={handleMenuAction}
+              shouldOpenOnLongPress
+            >
+              {renderPressable(close, rowAccessibility)}
+            </Menu>
+          );
+        }}
       </ThreadSwipeable>
     </View>
   );
@@ -745,7 +773,7 @@ export function No3yThreadRowButton(
   props: ThreadButtonContent & {
     readonly palette: FlatGlassPalette;
     readonly onPress: () => void;
-    readonly swipeAccessibility?: ThreadSwipeAccessibility | undefined;
+    readonly rowAccessibility?: ThreadSwipeAccessibility | undefined;
   },
 ) {
   const { thread, palette, variant, statusKind, selected } = props;
@@ -963,7 +991,7 @@ export function No3yThreadRowButton(
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      {...props.swipeAccessibility}
+      {...props.rowAccessibility}
       accessibilityState={{ selected }}
       onPress={props.onPress}
       style={({ pressed }) => ({

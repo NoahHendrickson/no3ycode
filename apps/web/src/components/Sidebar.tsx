@@ -1661,7 +1661,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:end sidebar-v2-compact-cards */
   const rowSurfaceClassName = cn(
     /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-    machine && "@container/thread",
+    machine && "@container/thread container-unskipped",
     /* fork:end fork-thread-machine */
 
     threadRowSurfaceClassName({

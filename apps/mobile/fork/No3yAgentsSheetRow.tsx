@@ -15,10 +15,16 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
 import { T, useGT, useLocale, useMessages, Var } from "gt-react-native";
 import { useState, type ReactElement } from "react";
-import { Pressable, View } from "react-native";
+import {
+  Pressable,
+  View,
+  type AccessibilityActionEvent,
+  type AccessibilityProps,
+} from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import * as Dialog from "../src/components/ui/Dialog";
+import { TreeRowDeleteMenu } from "../src/components/ui/TreeRow.shared";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import {
   resolveSubagentStopTarget,
@@ -52,6 +58,8 @@ interface RowProps {
   readonly onOpen: (child: SubagentThreadTarget, title: string | null) => void;
   /** Draws the hairline above this row when it follows another row in the card. */
   readonly divider?: boolean;
+  /** Deletes the finished agent's thread, behind upstream's confirmation. */
+  readonly onDelete?: (() => void) | null;
 }
 
 /** Draws the no3y card in place of the upstream row it wraps while the redesign is on. */
@@ -66,6 +74,7 @@ export function No3yAgentsSheetRowSwap(props: RowProps & { readonly children: Re
         environmentId={props.environmentId}
         subagent={props.subagent}
         onOpen={props.onOpen}
+        onDelete={props.onDelete ?? null}
       />
     </No3yGlassCard>
   );
@@ -124,33 +133,49 @@ export function No3yAgentsSheetRow(props: RowProps) {
     provider?.driver ?? (subagent.remoteChild === undefined ? subagent.driver : undefined);
   const stop = useNo3yAgentStop(props.environmentId, subagent, presentation.title);
 
+  const open = () => {
+    if (target !== null) props.onOpen(target, subagent.title);
+  };
+  const { onDelete } = props;
+  const deleteLabel = gt({ context: "verb, thread action" })`Delete`;
+  const accessibility: AccessibilityProps = {
+    accessibilityRole: target === null ? undefined : "link",
+    accessibilityLabel: [
+      presentation.title,
+      presentation.statusLabel,
+      spec === presentation.statusLabel ? null : spec,
+      presentation.runsOn === null ? null : `${gt`Runs on`} ${presentation.runsOn}`,
+      elapsed,
+      detail,
+    ]
+      .filter(Boolean)
+      .join(", "),
+    accessibilityHint:
+      target === null
+        ? gt`Provider-managed agent. Its work appears in the transcript.`
+        : target.linked === undefined
+          ? gt`Opens this agent's thread`
+          : gt`Opens a read-only view of this agent's thread on ${{ label: target.linked.label }}`,
+    ...(onDelete
+      ? {
+          accessible: true,
+          accessibilityActions: [{ name: "activate" }, { name: "delete", label: deleteLabel }],
+          onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) => {
+            if (nativeEvent.actionName === "activate") open();
+            if (nativeEvent.actionName === "delete") onDelete();
+          },
+        }
+      : null),
+  };
+
   // The stop button sits beside the link, not inside it, so VoiceOver reaches both. Elapsed time
   // and the stop button or arrow share the title's line; the trailing slot is one width either way.
-  return (
+  const row = (
     <View style={[{ flexDirection: "row" }, no3yCardDivider(palette, props.divider)]}>
       <Pressable
-        accessibilityRole={target === null ? undefined : "link"}
-        accessibilityLabel={[
-          presentation.title,
-          presentation.statusLabel,
-          spec === presentation.statusLabel ? null : spec,
-          presentation.runsOn === null ? null : `${gt`Runs on`} ${presentation.runsOn}`,
-          elapsed,
-          detail,
-        ]
-          .filter(Boolean)
-          .join(", ")}
-        accessibilityHint={
-          target === null
-            ? gt`Provider-managed agent. Its work appears in the transcript.`
-            : target.linked === undefined
-              ? gt`Opens this agent's thread`
-              : gt`Opens a read-only view of this agent's thread on ${{ label: target.linked.label }}`
-        }
+        {...accessibility}
         disabled={target === null}
-        onPress={() => {
-          if (target !== null) props.onOpen(target, subagent.title);
-        }}
+        onPress={open}
         style={({ pressed }) => ({
           flex: 1,
           minWidth: 0,
@@ -251,6 +276,17 @@ export function No3yAgentsSheetRow(props: RowProps) {
         </View>
       ) : null}
     </View>
+  );
+  return onDelete ? (
+    <TreeRowDeleteMenu
+      title={presentation.title}
+      onDelete={{ label: deleteLabel, onPress: onDelete }}
+      accessibility={accessibility}
+    >
+      {row}
+    </TreeRowDeleteMenu>
+  ) : (
+    row
   );
 }
 

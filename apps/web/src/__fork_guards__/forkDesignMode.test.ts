@@ -560,6 +560,8 @@ describe("fork guard: design mode", () => {
       "const originalText = hydratedDraft?.prompt ?? forkQueuedEdit.promptText;",
     );
     expect(queuedEdit).toContain("forkDesignChangeRun: forkQueuedEdit.run,");
+    // A stash entry holds only the draft, so stashing would drop the held run.
+    expect(queuedEdit).toContain("editing.forkDesignChangeRun.length === 0 &&");
     expect(queuedEdit).toMatch(
       /const editText = appendDesignChangeRun\(\s*trimMessageText\(content\.prompt\),\s*editing\.forkDesignChangeRun,\s*\);/u,
     );

@@ -5,6 +5,7 @@
  */
 import Tick02Icon from "@hugeicons/core-free-icons/Tick02Icon";
 import { useNavigation } from "@react-navigation/native";
+import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import {
   isPendingUserInputOptionSelected,
   type PendingUserInputDraftAnswer,
@@ -61,7 +62,7 @@ function QuestionMarkdown(props: {
       environmentId: String(props.environmentId),
       threadId: String(props.threadId),
       path: fileRoutePathSegments(
-        resolveWorkspaceRelativeFilePath(props.workspaceRoot, path) ?? path,
+        projectPanelPath(resolveWorkspaceRelativeFilePath(props.workspaceRoot, path) ?? path),
       ),
       ...(link.line ? { line: String(link.line) } : {}),
     });

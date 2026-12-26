@@ -282,9 +282,11 @@ describe("fork guard: fork-popup-surface", () => {
     expect(menu).toContain("data-checked:bg-foreground/[0.08]");
     const hover = cssRules(theme).find(
       (candidate) =>
-        flat(candidate.selector).includes(":is([data-highlighted], [data-popup-open], :hover") &&
+        flat(candidate.selector).includes(":is( [data-highlighted], [data-popup-open], :hover") &&
         candidate.body.includes("var(--foreground) 8%"),
     );
+    // A disabled row that takes the pointer for its tooltip stays unlit.
+    expect(hover?.selector).toContain("[data-disabled]");
     expect(hover?.selector).toContain(MARKER);
     expect(hover?.selector).toContain(".dark");
     for (const slot of ROW_SLOTS) {

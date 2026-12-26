@@ -334,6 +334,9 @@ export function useQueuedRunEdit(input: {
   const canMoveEditToStash =
     editing !== null &&
     editing.existingAttachments.length === 0 &&
+    /* fork:begin fork-design-mode — see .fork/customizations.yaml#fork-design-mode */
+    editing.forkDesignChangeRun.length === 0 &&
+    /* fork:end fork-design-mode */
     !holdsLossyAnnotation &&
     (editing.context?.records ?? []).every(
       (record) =>

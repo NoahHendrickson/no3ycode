@@ -625,6 +625,7 @@ function AgentRow(props: {
       <AgentRowBody {...props} stop={null} />
     );
   /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+  const { childShell } = props.row;
   if (props.row.subagent) {
     return (
       <No3yAgentsSheetRowSwap
@@ -632,6 +633,11 @@ function AgentRow(props: {
         environmentId={props.tree.environmentId}
         subagent={props.row.subagent}
         onOpen={props.tree.onOpen}
+        onDelete={
+          childShell === null || props.row.subtreeActive
+            ? null
+            : () => props.tree.onDelete(childShell)
+        }
       >
         {row}
       </No3yAgentsSheetRowSwap>

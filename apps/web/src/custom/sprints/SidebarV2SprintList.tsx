@@ -480,7 +480,7 @@ function SprintChild(
           shape: threadRowShape({ variant: "card", compact: props.compact }),
         }),
         "flex items-center",
-        machine && "@container/thread",
+        machine && "@container/thread container-unskipped",
       )}
       {...mergeProps<"div">(prefetch, hover ?? {})}
       onContextMenu={(event) => {
@@ -535,7 +535,7 @@ function SprintChild(
             type="button"
             aria-description={machine?.label}
             className={cn(
-              "@container/title flex min-w-0 flex-1 cursor-pointer items-center text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring",
+              "@container/title container-unskipped flex min-w-0 flex-1 cursor-pointer items-center text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring",
               SIDEBAR_V2_CARD_ALIGNMENT.trailingGap,
             )}
             onClick={(event) => {
