@@ -357,6 +357,11 @@
     "hash": "d1d6524c830955e2",
     "node": "410:261"
   },
+  "apps/fork-storybook/stories/fork/SidebarJumpHint.stories.tsx": {
+    "hash": "d492a769cfbcabfc",
+    "node": null,
+    "reason": "Checked 54:1391 (Thread card): it draws the row at rest and on hover, not the shortcut shown while the jump modifier is held."
+  },
   "apps/fork-storybook/stories/fork/SidebarProviderUpdatesButtonView.stories.tsx": {
     "hash": "4ef52cb7be3ef519",
     "node": null,

@@ -1001,10 +1001,11 @@
     at --muted-foreground; only the PR badge carries a colour.
 
     While the jump modifier is held, the shortcut hint takes the status mark's
-    place in a column of its own (a slim row's time slot), so it never covers
-    the row's marks, title or second line, and hover holds the row's actions
-    back until it goes.
-    It is plain text in the second line's type, with no pill around it.
+    place (a column of its own on a thread card, the title line on a Projects
+    card) or a slim row's time slot, so it never covers the row's marks, title
+    or second line, and hover holds the row's actions back until it goes.
+    It is plain text in the second line's type, with no pill around it. One
+    module, custom/sidebarV2JumpHint, owns it.
 
     The edges and rhythm are derived in custom/sidebarV2CardAlignment, the way
     the trailing column's already were: the card's padding and row gap, the
@@ -1113,6 +1114,7 @@
     - apps/web/src/custom/SidebarV2ThreadCardMeta.tsx
     - apps/web/src/custom/icons/WorktreeIcon.tsx
     - apps/web/src/custom/sidebarV2CardAlignment.ts
+    - apps/web/src/custom/sidebarV2JumpHint.tsx
     - apps/web/src/custom/sidebarV2RowPolicy.ts
     - apps/web/src/custom/SidebarV2WokeCard.browser.test.tsx
     - apps/web/src/theme.custom.css
@@ -1133,7 +1135,7 @@
     # boring folders. Its card case is ported as custom/SidebarV2WokeCard.browser.test.tsx,
     # which waits for the card instead of upstream's Woke label (fork cards keep status in
     # their own cell) and turns on the snooze capability the fake server leaves out.
-    # The card's JumpHintBadge carries the test's [data-jump-hint]; the test holds for
+    # The fork's hint (custom/sidebarV2JumpHint) carries the test's [data-jump-hint]; the test holds for
     # the hint delay on fake timers instead of a Date.now that reads every deadline as due.
     - apps/web/src/components/Sidebar.shortcuts.browser.test.tsx
     # The fork customizes upstream's canonical Sidebar V2 implementation in place.

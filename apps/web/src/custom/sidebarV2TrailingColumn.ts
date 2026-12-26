@@ -61,6 +61,9 @@ export const SIDEBAR_V2_TRAILING_OFFSET = {
   /** The trailing room a thread card's lines keep clear of that mark: its 10px
    *  inset, the 12px status box, then the title line's 6px `trailingGap` — 28. */
   threadCardEnd: "pe-7",
+  /** The jump hint's column on a thread card: `threadCardEnd`'s 28px, so a label that fits moves
+   *  nothing. pe-1 centres it 16px from the card's edge, on the mark it stands in for. */
+  threadCardHint: "min-w-7 pe-1",
   /** Slim-row hover actions. The overlay is `absolute right-0`, which lands on
    *  the row's border box — the list's 8px inset, padding notwithstanding — so
    *  a flush 24px button centres at 20. me-1 walks it the 4px back. */
