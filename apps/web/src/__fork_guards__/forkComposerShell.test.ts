@@ -647,7 +647,7 @@ describe("fork guard: fork-composer-shell", () => {
       expect(shellCss.split(`&[data-pr-state="${state}"]`).length - 1).toBe(3);
     }
     expect(shellCss).toContain('[data-fork-pr-chip-variant="row"]');
-    // Glass alone draws the Figma glass pill, on the composer variant and never the row one; its
+    // Glass alone draws the Figma glass finish, on the composer variant and never the row one; its
     // press is a wash over the state's fill, not a replacement for it.
     const glassPress = rules.find((rule) =>
       rule.selector.endsWith(
@@ -656,6 +656,17 @@ describe("fork guard: fork-composer-shell", () => {
     );
     expect(glassPress?.selector).toContain('.dark[data-fork-theme="cool-darker"]');
     expect(glassPress?.body).toContain("var(--fork-pr-chip-fill)");
+    // Every chip above the composer shares its finish in neutral light, so a new one gets it too;
+    // a thread row's flat PR chip and the draft's stash don't.
+    const glassLight = rules.find((rule) => rule.body.includes("--fork-chip-glass-rim: var("));
+    expect(glassLight?.selector).toContain('.dark[data-fork-theme="cool-darker"]');
+    expect(glassLight?.selector).toContain(
+      '[data-fork-composer-status-chip]:not([data-fork-pr-chip-variant="row"], [data-draft-hero] *)',
+    );
+    expect(glassLight?.selector).toContain("[data-fork-subagent-pill]");
+    expect(chatView).toContain('data-fork-composer-status-chip="issue"');
+    expect(glassLight?.body).toContain("--fork-status-chip-edge:");
+    expect(glassLight?.body).toContain("--fork-status-chip-radius:");
     expect(prChip).toContain('data-fork-pr-chip-variant={variant === "row" ? "row" : undefined}');
     expect(
       ruleBodyFor(rules, [
@@ -939,14 +950,21 @@ describe("fork guard: fork-composer-shell", () => {
     expect(prChip).toContain("checks={resolvePullRequestChipChecks(");
     expect(prChip).toContain("<PullRequestChecksDot state={checks} />");
     expect(shellCss).toContain("> [data-fork-pr-chip-ci] {");
-    // Background work: the label lists the tasks, a subagent's row opens its thread, the square stops.
+    // Background work: subagents and monitoring get a chip each (owner). The label lists the tasks,
+    // a subagent's row opens its thread, the square stops that kind.
+    expect(work).toContain("export function ComposerBackgroundWorkChips");
+    expect(chatView).toContain("<ComposerBackgroundWorkChips");
+    // Monitors have no stop of their own, so beside subagents theirs must not be offered.
+    expect(work).toContain("canStop={props.canStop && !mixed}");
+    // One provider colours the subagents chip; several each get a glass pill inside it.
+    expect(work).toContain("composerSubagentProviders(props.items)");
+    expect(work).toContain("<SubagentProviderPills");
     expect(work).toContain("export function ComposerBackgroundWorkChip");
-    // A fill travels the Layers02 mark front → middle → back; reduced motion hides it.
-    expect(work).toContain("<BackgroundWorkLayersMark />");
+    // A fill travels the honeycomb mark cell to cell; reduced motion hides it.
+    expect(work).toContain("<SubagentCellsMark />");
     expect(shellCss).toMatch(
-      /prefers-reduced-motion: reduce\)\s*\{[^{}]*svg\[data-fork-layer-fill\] \{\s*display: none;/u,
+      /prefers-reduced-motion: reduce\)\s*\{[^{}]*svg\[data-fork-cell-fill\] \{\s*display: none;/u,
     );
-    expect(work).toContain("composerBackgroundWorkLabel(props.items)");
     // An unpressable Stop is not drawn, and a live run leaves Stop to the composer.
     expect(work).toContain("{props.canStop ? (");
     expect(chatView).toContain("canStop={canStopBackgroundWork}");
@@ -956,7 +974,7 @@ describe("fork guard: fork-composer-shell", () => {
     // A live run's own subagents join the chip, not only work the run left pending.
     expect(chatView).toContain("composerBackgroundWorkItems(");
     expect(work).toContain('role="status"');
-    expect(work).toContain("Stop background work");
+    expect(work).toContain("`Stop ${stopName}`");
     expect(work).toContain("onClick={() => props.onOpenThread(childThreadId)}");
     expect(chatView).toContain("onOpenThread={onOpenRelatedThreadStable}");
     // The PR chip left the branch group for the row above.

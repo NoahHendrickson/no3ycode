@@ -50,8 +50,9 @@ const TOKENS = `:is(${ROOT},${FROSTED})`;
 const POPUP = `body.dropdown-glass${FROSTED}`;
 const SUPPORTS = ["@supports (anchor-name: --fork-glass-card)"];
 // The frost hosts, as the sheet lists them inside one :is().
-const HOSTS =
-  ':is([data-fork-composer-stack="true"][data-fork-composer-vessel],[data-fork-composer-stack="true"][data-fork-composer-status-chip="stash"],[data-fork-draft-launchpad-card],[data-chat-header][data-fork-pill])';
+const hosts = (cardsExcept = "") =>
+  `:is([data-fork-composer-stack="true"][data-fork-glass-host]${cardsExcept},[data-chat-header][data-fork-pill])`;
+const HOSTS = hosts();
 
 const sheet = readSibling("../theme.custom.glass.css");
 const rules = cssRules(sheet);
@@ -141,13 +142,10 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
       // No filter on the frost: under the desktop glass a backdrop-filter on
       // the vessel blurs the picture in the renderer's composite and not on
       // screen (the vibrancy entry's standing rule, re-confirmed 2026-10-08 at
-      // blur(40px)). The panel toggles and the docked thread details card are
-      // the exceptions: they wear the details menu's material, blur included,
+      // blur(40px)). The panel toggles are the exception: they wear the
+      // details menu's material, blur included,
       // and a native window capture (2026-10-10) showed that blur on screen.
-      if (
-        !rule.selector.includes("[data-fork-panel-toggle]") &&
-        !rule.selector.includes("[data-thread-details-card]")
-      ) {
+      if (!rule.selector.includes("[data-fork-panel-toggle]")) {
         expect(rule.body, `filter in ${rule.selector}`).not.toMatch(/backdrop-filter/u);
       }
       // Never transparent: under the desktop glass that is a hole to the
@@ -338,7 +336,7 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
     // except the prompt editor: an editing host is focus-visible on every
     // click and draws no ring, so counting it haloed the vessel on focus.
     const focus = find(
-      `${DRAWN}${DRAFT}${HOSTS}:is(:focus-visible,:has(:focus-visible:not([data-testid="composer-editor"])))`,
+      `${DRAWN}${DRAFT}${hosts(":not([data-composer-stash-drawer])")}:is(:focus-visible,:has(:focus-visible:not([data-testid="composer-editor"])))`,
     );
     expect(flat(focus?.body)).toBe(
       "clip-path: inset(-4px round calc(var(--fork-glass-frost-radius) + 4px));",
@@ -373,7 +371,11 @@ describe("fork guard: fork-glass-new-agent-stage", () => {
 
     // Each host's tokens.
     const STACK = `${DRAFT}[data-fork-composer-stack="true"]`;
-    expect(flat(find(`${GLASS}${STACK}[data-fork-composer-vessel]`)?.body)).toBe(
+    expect(
+      flat(
+        find(`${GLASS}${STACK}:is([data-fork-composer-vessel],[data-composer-stash-drawer])`)?.body,
+      ),
+    ).toBe(
       "--fork-glass-frost-wash: var(--fork-composer-vessel-bg); --fork-glass-frost-radius: var(--fork-composer-radius);",
     );
     expect(flat(find(`${GLASS}${STACK}[data-fork-composer-status-chip="stash"]`)?.body)).toBe(

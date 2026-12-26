@@ -38,7 +38,6 @@ function columnStampRef(attribute: string) {
   };
 }
 
-export const forkDockedDetailsRef = columnStampRef("data-fork-has-docked-details");
 export const forkFindBarRef = columnStampRef("data-fork-has-find-bar");
 
 /** The stage-card pages' card (the guard lists its producers). */

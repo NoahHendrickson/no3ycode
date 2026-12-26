@@ -4,9 +4,10 @@ import { ProviderDriverKind, ProviderInstanceId } from "@t3tools/contracts/provi
 
 import {
   ComposerBackgroundWorkChip,
+  ComposerBackgroundWorkChips,
   type ComposerBackgroundWorkViewProps,
 } from "~/custom/ComposerBackgroundWork";
-import { BackgroundWorkLayersMark } from "~/custom/BackgroundWorkLayersMark";
+import { SubagentCellsMark } from "~/custom/SubagentCellsMark";
 import type { ForkSubagentTreeRow } from "~/custom/forkSubagentTree";
 
 import { Stack } from "../Specimen.tsx";
@@ -47,6 +48,20 @@ const TASKS: ComposerBackgroundWorkViewProps["items"] = [
   },
 ];
 
+/** The subagents chip takes its provider's colour; several each get a pill. */
+const CODEX_TASKS: ComposerBackgroundWorkViewProps["items"] = [
+  {
+    ...TASKS[0]!,
+    taskId: "subagent-2",
+    subagent: {
+      ...SUBAGENT,
+      model: "gpt-5.6-codex",
+      driver: ProviderDriverKind.make("codex"),
+      providerInstanceId: ProviderInstanceId.make("codex"),
+    },
+  },
+];
+
 const base = {
   stopping: false,
   canStop: true,
@@ -57,11 +72,13 @@ const base = {
 
 const MONITORING: ComposerBackgroundWorkViewProps = {
   ...base,
+  kind: "monitoring",
   items: TASKS.slice(1),
 };
 const WORKING: ComposerBackgroundWorkViewProps = {
   ...base,
-  items: TASKS,
+  kind: "subagents",
+  items: TASKS.slice(0, 1),
 };
 
 /** The composer with the work chip above it. */
@@ -84,16 +101,29 @@ const meta: Meta<typeof Composer> = {
 export default meta;
 type Story = StoryObj<typeof Composer>;
 
-/** Subagents and monitors ride a chip above the composer; its label lists them, a subagent's row
-    opening its thread, and the square stops them. */
+/** Subagents and monitoring each ride a chip above the composer; its label lists them, a
+    subagent's row opening its thread, and the square stops them. */
 export const Playground: Story = {};
 
-/** Several tasks, one task, stopping, and a client with nothing to stop (no square). */
+/** Both kinds, each alone, stopping, and a client with nothing to stop (no square). */
 export const States: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
     <Stack gap={4}>
+      <div className="mt-28 w-[736px] max-w-full">
+        <StoryComposer
+          statusChips={
+            <ComposerBackgroundWorkChips
+              {...base}
+              items={TASKS}
+              threadId={ThreadId.make("story-thread")}
+            />
+          }
+        />
+      </div>
       <Composer {...WORKING} />
+      <Composer {...WORKING} items={CODEX_TASKS} />
+      <Composer {...WORKING} items={[...WORKING.items, ...CODEX_TASKS]} />
       <Composer {...MONITORING} />
       <Composer {...MONITORING} stopping />
       <Composer {...MONITORING} canStop={false} />
@@ -101,10 +131,10 @@ export const States: Story = {
   ),
 };
 
-/** The chip's mark: the Layers outline with a fill that travels front, middle, back. Reduced
-    motion keeps the outline alone. */
-export const LayersMark: Story = {
-  name: "Layers mark",
+/** The subagents chip's mark: the honeycomb outline with a fill that travels cell to cell.
+    Reduced motion keeps the outline alone. */
+export const CellsMark: Story = {
+  name: "Cells mark",
   parameters: { surface: "stage", controls: { disable: true } },
   render: () => (
     <span data-fork-composer-status-chip="background-work" className="flex text-foreground">
@@ -113,7 +143,7 @@ export const LayersMark: Story = {
         aria-hidden
         className="flex size-3.5 items-center justify-center"
       >
-        <BackgroundWorkLayersMark />
+        <SubagentCellsMark />
       </span>
     </span>
   ),

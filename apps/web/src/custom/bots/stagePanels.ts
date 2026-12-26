@@ -10,6 +10,7 @@ export const CONVERSATION_MIN_BESIDE_TWO_PANELS = 480;
 /** The Threads panel is a list: narrower than the right panel. */
 export const BOT_THREADS_PANEL_MIN_WIDTH = 280;
 export const PROJECT_CHAT_MIN_WIDTH = 320;
+export const DETAILS_PANEL_MIN_WIDTH = 280;
 /** The right panel's own minimum (usePreviewPanelInlineSize). */
 const RIGHT_PANEL_MIN_WIDTH = 360;
 
@@ -18,6 +19,26 @@ export function stageFitsBothPanels(rowWidth: number): boolean {
   return (
     rowWidth >=
     CONVERSATION_MIN_BESIDE_TWO_PANELS + RIGHT_PANEL_MIN_WIDTH + BOT_THREADS_PANEL_MIN_WIDTH
+  );
+}
+
+export interface StageColumnsBeside {
+  /** The project's conversation, to the left of its routed thread. */
+  readonly projectChat: boolean;
+  readonly threadsPanel: boolean;
+  readonly rightPanel: boolean;
+}
+
+/** Whether the row also seats the thread details, with the columns already open at their
+    minimums (fork-details-side-panel). */
+export function stageFitsDetailsPanel(rowWidth: number, beside: StageColumnsBeside): boolean {
+  return (
+    rowWidth >=
+    CONVERSATION_MIN_BESIDE_TWO_PANELS +
+      DETAILS_PANEL_MIN_WIDTH +
+      (beside.projectChat ? PROJECT_CHAT_MIN_WIDTH : 0) +
+      (beside.threadsPanel ? BOT_THREADS_PANEL_MIN_WIDTH : 0) +
+      (beside.rightPanel ? RIGHT_PANEL_MIN_WIDTH : 0)
   );
 }
 
@@ -39,34 +60,54 @@ export function inlinePanelRoom(input: {
 
 /** The combined width of the row's inline panels other than `host`. Counted at `"minimum"` for
     the Threads panel, which keeps its width while the right panel beside it yields: counting both
-    at their current widths lets the wider right panel squeeze the list to its floor. The left
+    at their current widths lets the wider right panel squeeze the list to its floor. The thread
+    details count the right panel that way too, or the two trade the same pixels forever. The left
     panel takes priority, so other panels always count its full width. */
 export function otherInlinePanelsWidth(
   row: HTMLElement,
   host: HTMLElement,
   count: "current" | "minimum" = "current",
 ): number {
+  const forDetails =
+    count === "current" && host.querySelector("[data-fork-details-panel-header]") !== null;
+  // The project's chat, or the thread's column while that chat is away.
+  const forProjectChat =
+    count === "minimum" &&
+    (host.dataset.previewPanelSide === "left" || host.dataset.chatColumn !== undefined);
   let width = 0;
+  let detailsWidth = 0;
   for (const child of row.children) {
     if (
       child !== host &&
       child instanceof HTMLElement &&
       (child.dataset.previewPanelMode === "inline" || child.dataset.previewPanelSide === "left")
     ) {
-      width +=
+      const isThreads = child.querySelector("[data-fork-bot-threads-header]") !== null;
+      const isDetails = child.querySelector("[data-fork-details-panel-header]") !== null;
+      const childWidth =
         // A list filling the remaining space must yield to the file panel's divider.
-        (count === "minimum" || child.dataset.previewPanelFill !== undefined) &&
+        (count === "minimum" ||
+          (forDetails && !isThreads) ||
+          child.dataset.previewPanelFill !== undefined) &&
         child.dataset.previewPanelSide !== "left"
           ? Math.min(
               child.offsetWidth,
-              child.querySelector("[data-fork-bot-threads-header]")
+              isThreads
                 ? BOT_THREADS_PANEL_MIN_WIDTH
-                : RIGHT_PANEL_MIN_WIDTH,
+                : isDetails
+                  ? DETAILS_PANEL_MIN_WIDTH
+                  : RIGHT_PANEL_MIN_WIDTH,
             )
           : child.offsetWidth;
+      width += childWidth;
+      if (isDetails) detailsWidth = childWidth;
     }
   }
-  return width;
+  // Where the row cannot seat both, the details give way (stageFitsDetailsPanel), not that chat.
+  const seatsBoth =
+    !forProjectChat ||
+    row.clientWidth - width >= PROJECT_CHAT_MIN_WIDTH + CONVERSATION_MIN_BESIDE_TWO_PANELS;
+  return seatsBoth ? width : width - detailsWidth;
 }
 
 /** The conversation column, which gives way whenever the other panel opens or resizes. */

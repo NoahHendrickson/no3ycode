@@ -10,8 +10,10 @@ import * as DateTime from "effect/DateTime";
 
 import {
   composerBackgroundWorkItems,
-  composerBackgroundWorkLabel,
+  composerSubagentProviders,
+  composerSubagentStopTargets,
   glanceCommandLabel,
+  splitComposerBackgroundWork,
 } from "./composerBackgroundWork.logic";
 
 describe("glanceCommandLabel", () => {
@@ -38,18 +40,6 @@ describe("glanceCommandLabel", () => {
     ["vp run dev &", "vp run dev"],
   ])("%s → %s", (command, expected) => {
     expect(glanceCommandLabel(command)).toBe(expected);
-  });
-});
-
-describe("composerBackgroundWorkLabel", () => {
-  it.each([
-    [["subagent"], "1 subagent"],
-    [["subagent", "subagent", "subagent", "subagent"], "4 subagents"],
-    [["monitor"], "Monitoring"],
-    [["command", "monitor", "background_task"], "Monitoring"],
-    [["subagent", "monitor"], "Background tasks"],
-  ] as const)("%j → %s", (kinds, expected) => {
-    expect(composerBackgroundWorkLabel(kinds.map((kind) => ({ kind })))).toBe(expected);
   });
 });
 
@@ -115,6 +105,42 @@ describe("composerBackgroundWorkItems", () => {
       ["b", "child-b", "b"],
       ["r", null, "r"],
       ["dev", null, null],
+    ]);
+  });
+
+  it("splits subagents from monitoring, and stops them alone only when every one can be", () => {
+    const pending: ReadonlyArray<OrchestrationV2PendingBackgroundTask> = [
+      { taskId: "dev", kind: "command" },
+      { taskId: "ci", kind: "monitor" },
+    ];
+    const split = (agents: ReadonlyArray<OrchestrationV2Subagent>) =>
+      splitComposerBackgroundWork(composerBackgroundWorkItems(pending, agents, runs));
+    const { subagents, monitoring } = split([subagent("a"), subagent("b")]);
+    expect(monitoring.map((item) => item.taskId).toSorted()).toEqual(["ci", "dev"]);
+    expect(composerSubagentStopTargets(subagents)?.map((target) => target.input)).toEqual([
+      { threadId: "parent", subagentId: "a" },
+      { threadId: "parent", subagentId: "b" },
+    ]);
+    // A linked environment's subagent has no stop of its own.
+    const remote = split([subagent("a"), subagent("r", { childThreadId: null })]);
+    expect(composerSubagentStopTargets(remote.subagents)).toBeNull();
+    expect(composerSubagentStopTargets([])).toBeNull();
+    // Each provider once with its count, whatever order they started in; colourless ones last.
+    const on = (id: string, driver: string) =>
+      subagent(id, { driver: ProviderDriverKind.make(driver) });
+    const mix = split([on("a", "grok"), on("b", "codex"), subagent("c"), on("d", "codex")]);
+    // One listed before its record loads is no provider yet.
+    const unrecorded = { ...mix.subagents[0]!, taskId: "new", subagent: undefined };
+    expect(
+      composerSubagentProviders([...mix.subagents, unrecorded]).map(({ key, brand, count }) => [
+        key,
+        brand !== null,
+        count,
+      ]),
+    ).toEqual([
+      ["claudeAgent", true, 1],
+      ["codex", true, 2],
+      ["grok", false, 1],
     ]);
   });
 

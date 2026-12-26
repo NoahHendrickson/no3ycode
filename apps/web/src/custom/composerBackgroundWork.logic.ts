@@ -8,6 +8,7 @@ import type {
   OrchestrationV2Subagent,
 } from "@t3tools/contracts/orchestrationV2";
 import type { ThreadId } from "@t3tools/contracts/baseSchemas";
+import { resolveSubagentStopTarget } from "@t3tools/client-runtime/state/thread-subagents";
 import { forkShellCommandParsing as shell } from "@t3tools/client-runtime/work-log/command-label";
 
 import { forkSubagentRowFromAgent, type ForkSubagentTreeRow } from "./forkSubagentTree";
@@ -15,7 +16,11 @@ import { forkSubagentRowFromAgent, type ForkSubagentTreeRow } from "./forkSubage
 /** A background task, with its transcript card row when the task is a subagent's. */
 export interface ComposerBackgroundWorkItem extends PendingBackgroundWorkItem {
   readonly subagent?: ForkSubagentTreeRow | undefined;
+  /** How to stop this subagent alone; null or absent when only a whole-thread Stop reaches it. */
+  readonly stopTarget?: ComposerSubagentStopTarget | null | undefined;
 }
+
+export type ComposerSubagentStopTarget = NonNullable<ReturnType<typeof resolveSubagentStopTarget>>;
 
 const LIVE_SUBAGENT_STATUSES: ReadonlySet<OrchestrationV2Subagent["status"]> = new Set([
   "pending",
@@ -102,6 +107,7 @@ export function composerBackgroundWorkItems(
       ...item,
       childThreadId: item.childThreadId ?? agent.childThreadId ?? undefined,
       subagent: forkSubagentRowFromAgent(agent),
+      stopTarget: resolveSubagentStopTarget(agent),
     };
   });
 }
@@ -123,16 +129,72 @@ function redirectionTailStart(
   return null;
 }
 
-/** One kind names itself: subagents alone count, anything else alone is monitoring. A mix is
- * background tasks. */
-export function composerBackgroundWorkLabel(
-  items: ReadonlyArray<Pick<PendingBackgroundWorkItem, "kind">>,
-): string {
-  const subagents = items.filter((item) => item.kind === "subagent").length;
-  if (subagents === 0) return "Monitoring";
-  if (subagents === items.length)
-    return `${subagents} ${subagents === 1 ? "subagent" : "subagents"}`;
-  return "Background tasks";
+/** The two chips: subagents, and everything else (monitors, commands) as monitoring. */
+export function splitComposerBackgroundWork(items: ReadonlyArray<ComposerBackgroundWorkItem>): {
+  readonly subagents: ReadonlyArray<ComposerBackgroundWorkItem>;
+  readonly monitoring: ReadonlyArray<ComposerBackgroundWorkItem>;
+} {
+  return {
+    subagents: items.filter((item) => item.kind === "subagent"),
+    monitoring: items.filter((item) => item.kind !== "subagent"),
+  };
+}
+
+/** Each provider's brand colour (ComposerShell.css). Grok's and Cursor's are black and white, so
+ * they have none. */
+const PROVIDER_BRAND: Readonly<Record<string, string | undefined>> = {
+  claudeAgent: "var(--fork-provider-brand-claude)",
+  codex: "var(--fork-provider-brand-codex)",
+  antigravity: "var(--fork-provider-brand-antigravity)",
+  opencode: "var(--fork-provider-brand-opencode)",
+  pi: "var(--fork-provider-brand-pi)",
+  muse: "var(--fork-provider-brand-muse)",
+  kiro: "var(--fork-provider-brand-kiro)",
+};
+const BRANDS = Object.values(PROVIDER_BRAND);
+
+export interface ComposerSubagentProvider {
+  readonly key: string;
+  /** Its brand colour as CSS, or null for one with none. */
+  readonly brand: string | null;
+  readonly count: number;
+  /** One of its subagents, whose mark stands for the provider. */
+  readonly member: ForkSubagentTreeRow;
+}
+
+/** The providers these subagents run on, in a fixed order so the chip holds still as they come and
+ * go. A subagent whose record has not loaded yet is left out, so the chip keeps its colour until
+ * the provider is known. A linked environment names its provider only as a label, so those count
+ * together. */
+export function composerSubagentProviders(
+  subagents: ReadonlyArray<ComposerBackgroundWorkItem>,
+): ReadonlyArray<ComposerSubagentProvider> {
+  const providers = new Map<string, ComposerSubagentProvider>();
+  for (const { subagent } of subagents) {
+    if (subagent === undefined) continue;
+    const key = subagent.remote === undefined ? subagent.driver : "";
+    const known = providers.get(key);
+    providers.set(key, {
+      key,
+      brand: PROVIDER_BRAND[key] ?? null,
+      count: (known?.count ?? 0) + 1,
+      member: known?.member ?? subagent,
+    });
+  }
+  const rank = ({ brand }: ComposerSubagentProvider) =>
+    brand === null ? BRANDS.length : BRANDS.indexOf(brand);
+  return [...providers.values()].toSorted(
+    (a, b) => rank(a) - rank(b) || a.key.localeCompare(b.key),
+  );
+}
+
+/** Every subagent's own stop, or null when one has none, since only the whole-thread Stop
+ * reaches that one. */
+export function composerSubagentStopTargets(
+  subagents: ReadonlyArray<ComposerBackgroundWorkItem>,
+): ReadonlyArray<ComposerSubagentStopTarget> | null {
+  const targets = subagents.flatMap((item) => (item.stopTarget ? [item.stopTarget] : []));
+  return targets.length > 0 && targets.length === subagents.length ? targets : null;
 }
 
 /** A background command as its gist for the work list: no `cd <dir> &&` lead-in, and a single

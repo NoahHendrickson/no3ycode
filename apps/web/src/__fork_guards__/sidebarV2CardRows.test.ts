@@ -333,6 +333,12 @@ describe("fork guard: sidebar-v2-card-rows", () => {
     );
   });
 
+  // See `.fork/customizations.yaml#fork-rename-row-focus`.
+  it("hands focus to the row before a keyboard rename closes its field", () => {
+    expect(sidebarV2).toMatch(/focusRow\(\);\s*onCommitRename\(/u);
+    expect(sidebarV2).toMatch(/focusRow\(\);\s*onCancelRename\(/u);
+  });
+
   it("keeps row presentation policy out of the megacomponent", () => {
     // The policy is pure and fork-owned, so SidebarV2 carries call sites rather
     // than the rules. Inlining it back is the regression this catches.

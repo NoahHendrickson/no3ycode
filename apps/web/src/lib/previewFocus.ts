@@ -14,7 +14,11 @@ export function isPreviewFocused(doc: Document = document): boolean {
   // A side chat shares the preview's right panel but is a chat, not the preview.
   return (
     activeElement.closest("[data-preview-panel-mode]") !== null &&
-    activeElement.closest("[data-side-chat-pane]") === null
+    activeElement.closest("[data-side-chat-pane]") === null &&
+    /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+    // The thread details borrow the preview's column, but their keys are the chat's.
+    activeElement.closest("[data-thread-details-panel]") === null
+    /* fork:end fork-details-side-panel */
   );
 }
 
