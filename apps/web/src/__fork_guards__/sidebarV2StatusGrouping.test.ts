@@ -23,10 +23,9 @@ const chromeRows = readSibling("../custom/SidebarV2ChromeRows.tsx");
 
 describe("fork guard: sidebar-v2-status-grouping", () => {
   it("offers the option beside Group by project, exclusive with it", () => {
-    expect(chromeRows).toContain("Group by status");
     // One grouping value, so the two switches cannot both be on.
-    expect(chromeRows).toContain('value: "status"');
-    expect(chromeRows).toContain('value: "none"');
+    expect(chromeRows).toContain('status: "Status"');
+    expect(chromeRows).toContain('value="none"');
     expect(sidebar).toContain("onGroupingChange={setGrouping}");
     expect(sidebar).toContain(
       'const statusGrouped = grouping === "status" || grouping === "project-status";',
@@ -47,15 +46,18 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
   });
 
   it("nests the finished status sections under folders, never one pipeline per folder", () => {
-    expect(chromeRows).toContain('value: "project-status"');
+    expect(chromeRows).toContain('"project-status": "Folder, then status"');
     expect(sidebar).toContain(
       "nestStatusSectionsInProjects({ sections, projectGroups, projectRefIndex })",
     );
     // Keyboard order reads section.threads, so it has to be the painted sections, flattened.
     expect(sidebar).toContain("statusSections.flatMap((status) => status.threads)");
     // The reveal walks need every row between a folder header and its cards marked.
-    expect(readSibling("../custom/SidebarV2StatusSectionHeader.tsx")).toContain(
-      'data-fork-project-section={nested ? "" : undefined}',
+    const header = readSibling("../custom/SidebarV2StatusSectionHeader.tsx");
+    expect(header).toContain('data-fork-project-section={nested ? "" : undefined}');
+    // A nested header's caret waits for hover, keyboard focus or touch (owner).
+    expect(header).toMatch(
+      /nested &&\s*"opacity-0 [^"]*group-hover\/status-header:opacity-100 group-has-focus-visible\/status-header:opacity-100 any-pointer-coarse:opacity-100"/u,
     );
   });
 
@@ -85,17 +87,17 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
     expect(draftsSpread).toBeLessThan(sidebar.indexOf("...visiblePinnedThreads,"));
   });
 
-  it("gives the snoozed shelf the status header while status grouping is on", () => {
-    expect(sidebar).toContain(
-      "const snoozedSectionShown = statusGrouped && snoozedThreads.length > 0;",
-    );
+  it("gives the Working and Snoozed shelves the status header in every grouping", () => {
+    expect(sidebar).toContain("const workingSectionShown = workingThreads.length > 0;");
+    expect(sidebar).toContain("const snoozedSectionShown = snoozedThreads.length > 0;");
     expect(sidebar).toMatch(
-      /if \(snoozedSectionShown\) \{[\s\S]{0,1000}?\} else[\s\S]{0,120}?if \(snoozedThreads\.length > 0\) \{/u,
+      /if \(snoozedSectionShown\) \{\s*items\.push\(\s*<SidebarV2StatusSectionHeader\s+key="status-section-header:snoozed"/u,
     );
-    expect(sidebar).toContain('section="snoozed"');
     expect(sidebar).toContain("collapsed={!snoozedShelfExpanded}");
-    // Flat and project modes keep the blue shelf header.
-    expect(sidebar).toContain('data-testid="sidebar-v2-snoozed-shelf-toggle"');
+    expect(sidebar).toMatch(
+      /if \(workingSectionShown\) \{\s*items\.push\(\s*<SidebarV2StatusSectionHeader\s+key="status-section-header:working"/u,
+    );
+    expect(sidebar).toContain("collapsed={!workingShelfExpanded}");
   });
 
   it("gives the settled tail the status header in every grouping", () => {
@@ -128,7 +130,7 @@ describe("fork guard: sidebar-v2-status-grouping", () => {
       'data-fork-status-section={props.inStatusSection === true ? "" : undefined}',
     );
     expect(sidebar).toMatch(
-      /inStatusSection=\{\s*statusSection !== undefined \|\|\s*\(section === "snoozed" && snoozedSectionShown\) \|\|\s*\(section === "settled" && settledSectionShown\) \|\|[\s\S]*?options\.inListSection === true[\s\S]*?\}/u,
+      /inStatusSection=\{\s*statusSection !== undefined \|\|\s*\(section === "working" && workingSectionShown\) \|\|\s*\(section === "snoozed" && snoozedSectionShown\) \|\|\s*\(section === "settled" && settledSectionShown\) \|\|[\s\S]*?options\.inListSection === true[\s\S]*?\}/u,
     );
     expect(sidebar).toContain('data-fork-status-section={pinnedSectionShown ? "" : undefined}');
   });

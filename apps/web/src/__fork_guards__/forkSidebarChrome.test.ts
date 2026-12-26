@@ -366,8 +366,8 @@ describe("fork guard: fork-sidebar-chrome", () => {
     expect(rows).toContain("<SettingsIcon");
     expect(rows).not.toContain("ArrowUpDownIcon");
     expect(rows).toMatch(/<SidebarChromeSubTrigger data-testid="sidebar-v2-project-sort">/u);
-    // The view menu and its Sort submenu are solid, not glass (owner).
-    expect(rows.match(/data-fork-solid-popup=""/gu)).toHaveLength(2);
+    // The view menu and its Group by and Sort submenus are solid, not glass (owner).
+    expect(rows.match(/data-fork-solid-popup=""/gu)).toHaveLength(3);
     // It opens beside the sidebar, not over the list (owner).
     expect(rows).toContain('side={hangsFromGear ? "bottom" : "right"}');
     expect(rows).toContain("props.onProjectSortOrderChange(value as SidebarProjectSortOrder)");

@@ -35,16 +35,13 @@ import type {
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { CheckIcon, FolderIcon, SearchIcon } from "./icons/lucide-hugeicons";
 // Fork-only glyphs (no lucide counterpart) come from the shim's own path: this
 // file is fork-owned, so there is no upstream import site to preserve.
 import {
-  CircleSlashIcon,
   EllipsisVerticalIcon,
-  FoldersIcon,
   GitPullRequestIcon,
-  ListTreeIcon,
   NavigationArrowIcon,
   SettingsIcon,
   ZapIcon,
@@ -85,12 +82,7 @@ import {
   summarizeScheduledRunActivity,
 } from "./scheduledRunActivity";
 import { SidebarV2AutomationsHoverCard } from "./SidebarV2AutomationsHoverCard";
-import {
-  SidebarV2StatusMark,
-  SidebarV2WorkingMark,
-  type SidebarV2TopStatusMark,
-} from "./SidebarV2StatusIndicator";
-import { MenuIconTab, MenuTabs } from "./Tabs";
+import { SidebarV2StatusMark, type SidebarV2TopStatusMark } from "./SidebarV2StatusIndicator";
 import { SIDEBAR_V2_CARD_ALIGNMENT, sidebarV2SectionLead } from "./sidebarV2CardAlignment";
 import { useComposerDraftStore } from "~/composerDraftStore";
 import { useShownThreadRouteTarget } from "~/hooks/useShownThreadRouteTarget";
@@ -492,10 +484,9 @@ function FullWidthMenuSeparator() {
   );
 }
 
-/** The menu's view options — the Group by tabs and the Compact cards
-    checkbox: the label first, the control on the trailing edge, so they read
-    as settings rather than as more rows of the scope list below them, whose
-    boxes lead. Both show the current choice at rest. */
+/** The menu's view options, such as the Compact cards checkbox: the label first,
+    the control on the trailing edge, so they read as settings rather than as
+    more rows of the scope list below them, whose boxes lead. They show the current choice at rest. */
 const OPTION_ITEM = cn(SCOPE_ITEM, "justify-between gap-4");
 
 /** A view option whose control is not a checkbox, such as a row of tabs. */
@@ -534,38 +525,19 @@ export function OptionCheckboxItem(props: {
   );
 }
 
-const GROUPING_TABS = [
-  {
-    value: "none",
-    label: "No grouping",
-    testId: "sidebar-v2-grouping-none",
-    icon: <CircleSlashIcon className="size-4" />,
-  },
-  {
-    value: "project",
-    label: "Group by folder",
-    testId: "sidebar-v2-group-by-project-toggle",
-    icon: <FoldersIcon className="size-4" />,
-  },
-  {
-    value: "status",
-    label: "Group by status",
-    testId: "sidebar-v2-group-by-status-toggle",
-    icon: <SidebarV2WorkingMark seed="group-by-status" still />,
-  },
-  {
-    value: "project-status",
-    // oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
-    label: "Group by folder, then status",
-    testId: "sidebar-v2-group-by-project-status-toggle",
-    icon: <ListTreeIcon className="size-4" />,
-  },
-] as const satisfies ReadonlyArray<{
-  value: SidebarV2Grouping;
-  label: string;
-  testId: string;
-  icon: ReactNode;
-}>;
+const GROUPING_LABELS: Record<SidebarV2Grouping, string> = {
+  status: "Status",
+  project: "Folder",
+  "project-status": "Folder, then status",
+  none: "None",
+};
+
+/** The groupings with headers, in menu order; None sits apart below them. */
+const GROUPINGS: ReadonlyArray<Exclude<SidebarV2Grouping, "none">> = [
+  "status",
+  "project",
+  "project-status",
+];
 
 export interface SidebarV2ThreadControlsProps<TProject extends SidebarV2ChromeProjectGroup> {
   readonly projectGroups: ReadonlyArray<TProject>;
@@ -584,7 +556,7 @@ export interface SidebarV2ThreadControlsProps<TProject extends SidebarV2ChromePr
   /** How the active cards are sectioned. One value, so two modes cannot both be on. */
   readonly grouping: SidebarV2Grouping;
   readonly onGroupingChange: (grouping: SidebarV2Grouping) => void;
-  /** Non-null disables both folder tabs and says why — see the call site. */
+  /** Non-null disables both folder groupings and says why — see the call site. */
   readonly groupByProjectUnavailableReason: string | null;
   /** One-line cards — see `sidebar-v2-compact-cards`. */
   readonly compactCards: boolean;
@@ -718,7 +690,13 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
         data-fork-solid-popup=""
         className="min-w-56"
       >
-        <ThreadsViewMenuContent {...props} onProjectActions={handleProjectActions} />
+        {/* 10 is the row's 5px inset in this menu, then the same 5px gap this menu leaves beside
+            the sidebar. */}
+        <ThreadsViewMenuContent
+          {...props}
+          onProjectActions={handleProjectActions}
+          submenuOffset={hangsFromGear ? 0 : 10}
+        />
       </MenuPopup>
     </Menu>
   );
@@ -790,9 +768,10 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
     | "onCompactCardsChange"
     | "projectSortOrder"
     | "onProjectSortOrderChange"
-  >,
+  > & { readonly submenuOffset: number },
 ) {
   const [projectQuery, setProjectQuery] = useState("");
+  const unavailableNoteId = useId();
   const projectListRef = useRef<HTMLDivElement>(null);
   const isScoped = props.projectScopeKeys.size > 0;
   const normalizedProjectQuery = projectQuery.trim().toLowerCase();
@@ -813,53 +792,71 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
       {/* Above the scope list, not below it: with enough projects the
       list scrolls, and a preference that decides how the whole
       sidebar reads should not be the thing you have to scroll to. */}
-      <OptionRow label="Group by">
-        <MenuTabs
-          aria-label="Group threads by"
-          value={props.grouping}
-          onValueChange={(value) => props.onGroupingChange(value as SidebarV2Grouping)}
+      <MenuSub>
+        <SidebarChromeSubTrigger data-testid="sidebar-v2-group-by">
+          <span className="flex-1">Group by</span>
+          <MenuItemDetail>{GROUPING_LABELS[props.grouping]}</MenuItemDetail>
+        </SidebarChromeSubTrigger>
+        <MenuSubPopup
+          data-fork-tab-menu="sidebar"
+          data-fork-solid-popup=""
+          sideOffset={props.submenuOffset}
+          className="min-w-48"
         >
-          {GROUPING_TABS.map((tab) => {
-            // Disabled rather than inert where grouping by project
-            // draws no header; the tooltip and the accessible name
-            // carry the reason.
-            const unavailableReason =
-              tab.value === "project" || tab.value === "project-status"
-                ? props.groupByProjectUnavailableReason
-                : null;
-            const label =
-              unavailableReason === null ? tab.label : `${tab.label}: ${unavailableReason}`;
-            return (
-              <Tooltip key={tab.value}>
-                <TooltipTrigger
-                  delay={150}
-                  closeDelay={0}
-                  render={
-                    <MenuIconTab
-                      value={tab.value}
-                      aria-label={label}
-                      disabled={unavailableReason !== null}
-                      data-testid={tab.testId}
-                    />
-                  }
+          {/* Stays open on a pick while the header it hangs from stays in the list. */}
+          <MenuRadioGroup
+            aria-label="Group threads by"
+            value={props.grouping}
+            onValueChange={(value) => props.onGroupingChange(value as SidebarV2Grouping)}
+          >
+            {GROUPINGS.map((grouping) => {
+              // Disabled rather than inert where grouping by folder draws no header; the note
+              // below says why.
+              const unavailable =
+                grouping !== "status" && props.groupByProjectUnavailableReason !== null;
+              return (
+                <SidebarChromeRadioItem
+                  key={grouping}
+                  value={grouping}
+                  disabled={unavailable}
+                  aria-describedby={unavailable ? unavailableNoteId : undefined}
+                  data-testid={`sidebar-v2-group-by-${grouping}`}
+                  className="h-8 min-h-8"
                 >
-                  {tab.icon}
-                </TooltipTrigger>
-                <TooltipPopup side="top">{label}</TooltipPopup>
-              </Tooltip>
-            );
-          })}
-        </MenuTabs>
-      </OptionRow>
-      <FullWidthMenuSeparator />
-      {/* Set apart from the grouping: folder order and card density are
-      independent of it and combine with any of them. */}
+                  {GROUPING_LABELS[grouping]}
+                </SidebarChromeRadioItem>
+              );
+            })}
+            {props.groupByProjectUnavailableReason === null ? null : (
+              <p
+                id={unavailableNoteId}
+                className="max-w-48 px-2 py-1 text-xs text-pretty text-muted-foreground"
+              >
+                {props.groupByProjectUnavailableReason}
+              </p>
+            )}
+            <FullWidthMenuSeparator />
+            <SidebarChromeRadioItem
+              value="none"
+              data-testid="sidebar-v2-group-by-none"
+              className="h-8 min-h-8"
+            >
+              {GROUPING_LABELS.none}
+            </SidebarChromeRadioItem>
+          </MenuRadioGroup>
+        </MenuSubPopup>
+      </MenuSub>
       <MenuSub>
         <SidebarChromeSubTrigger data-testid="sidebar-v2-project-sort">
           <span className="flex-1">Sort folders</span>
           <MenuItemDetail>{SORT_ORDER_LABELS[props.projectSortOrder]}</MenuItemDetail>
         </SidebarChromeSubTrigger>
-        <MenuSubPopup data-fork-tab-menu="sidebar" data-fork-solid-popup="" className="min-w-48">
+        <MenuSubPopup
+          data-fork-tab-menu="sidebar"
+          data-fork-solid-popup=""
+          sideOffset={props.submenuOffset}
+          className="min-w-48"
+        >
           <MenuRadioGroup
             aria-label="Sort folders"
             value={props.projectSortOrder}
@@ -889,13 +886,13 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
       </OptionCheckboxItem>
       <FullWidthMenuSeparator />
       <MenuSearchInput
-        underline={false}
+        boxed
         value={projectQuery}
         onChange={(event) => setProjectQuery(event.currentTarget.value)}
         onKeyDown={(event) => {
           if (event.key !== "ArrowDown") return;
           // Into the filtered list, past "All projects" while searching: the
-          // menu's own ArrowDown would start over at the Group by tabs.
+          // menu's own ArrowDown would start over at Group by.
           const items = projectListRef.current?.querySelectorAll<HTMLElement>(
             '[role="menuitemcheckbox"]',
           );
@@ -909,7 +906,6 @@ function ThreadsViewMenuContent<TProject extends SidebarV2ChromeProjectGroup>(
         aria-label="Search folders"
         data-testid="sidebar-v2-project-scope-search"
       />
-      <FullWidthMenuSeparator />
       {/* Checkboxes, not radios: the scope is a set, so several
       projects can be on at once and each toggles independently.
       The menu stays open across toggles. "All projects" is checked
