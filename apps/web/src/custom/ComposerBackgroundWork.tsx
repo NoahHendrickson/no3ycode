@@ -280,7 +280,7 @@ function SubagentTaskIdentity(props: {
       </span>
       {member.startedAt ? (
         <span className="shrink-0 text-xs font-medium text-foreground tabular-nums">
-          <AgentElapsed agent={member} />
+          <AgentElapsed environmentId={props.environmentId} agent={member} />
         </span>
       ) : null}
     </>

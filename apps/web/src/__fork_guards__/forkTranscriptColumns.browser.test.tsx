@@ -83,8 +83,8 @@ const centre = (element: Element | null | undefined) => {
 };
 
 it("lines up tool rows, subagent lines and the live line on one icon and one label column", async () => {
-  using _threadAtom = vi
-    .spyOn(environmentThreadDetails, "threadAtom")
+  using _threadOutlineAtom = vi
+    .spyOn(environmentThreadDetails, "threadOutlineAtom")
     .mockReturnValue(Atom.make({ projection: { subagents: [] } }) as never);
   const container = document.createElement("div");
   container.style.cssText = "height: 480px; width: 900px; display: flex; flex-direction: column;";

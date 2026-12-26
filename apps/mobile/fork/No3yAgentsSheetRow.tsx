@@ -3,6 +3,7 @@
  * the provider tile with its status mark, the title over model and effort, the elapsed time, and a
  * quiet round stop button while the agent can be stopped. Workflow groups keep upstream's rows.
  */
+import { toServerClock } from "@t3tools/client-runtime/clock";
 import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -115,7 +116,7 @@ export function No3yAgentsSheetRow(props: RowProps) {
     presentation.live || failed || target === null ? subagentCardDetail(presentation.detail) : null;
   const elapsed = subagentCardElapsed(
     [subagent],
-    useVisibleSecondClock(presentation.live),
+    toServerClock(props.environmentId, useVisibleSecondClock(presentation.live)),
     messages,
     locale,
   );
@@ -187,7 +188,9 @@ export function No3yAgentsSheetRow(props: RowProps) {
             >
               {presentation.title}
             </Text>
-            {subagent.startedAt ? <Elapsed agents={[subagent]} palette={palette} /> : null}
+            {subagent.startedAt ? (
+              <Elapsed environmentId={props.environmentId} agents={[subagent]} palette={palette} />
+            ) : null}
             {stop === null ? (
               <View style={{ width: NO3Y_TRAILING_SLOT, alignItems: "center" }}>
                 {target !== null ? (

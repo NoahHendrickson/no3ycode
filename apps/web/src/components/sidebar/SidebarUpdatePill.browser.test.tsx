@@ -213,8 +213,8 @@ describe("SidebarUpdatePill install", () => {
 describe("SidebarChromeFooter at the narrowest sidebar", () => {
   it.each([
     // fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
-    ["one update button", "up-to-date", 4],
-    ["the manual update notice and Update everything", "manual", 5],
+    ["one update button", "up-to-date", 5],
+    ["the manual update notice and Update everything", "manual", 6],
     // fork:end fork-sidebar-chrome
   ] as const)("keeps every button inside with %s", async (_, status, count) => {
     await page.viewport(1280, 800);

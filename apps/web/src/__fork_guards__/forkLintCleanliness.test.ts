@@ -162,7 +162,7 @@ describe("fork guard: fork-lint-cleanliness", () => {
     const lintJob = /\n {2}lint:\n([\s\S]*?)(?=\n {2}\w[\w-]*:\n)/u.exec(ci);
     expect(lintJob).not.toBeNull();
     const body = lintJob?.[1] ?? "";
-    expect(body).toMatch(/run: vpr check\n/u);
+    expect(body).toMatch(/start "Format, lint and type check" vpr check\n/u);
     expect(body).toMatch(/- name: Lint fork-owned code\n\s+run: node \.fork\/lint-owned\.mjs\n/u);
 
     // And unconditional: a step carrying `if:` can be switched off without

@@ -2754,11 +2754,11 @@
 
     /* A scrolling list clears the scrollbar inside each row, so the rules and highlights still
        reach the card's edge. */
-    & [data-slot="scroll-area-viewport"][data-has-overflow-y] > div {
+    & [data-slot="scroll-area-viewport"]:is([data-overflow-y-start], [data-overflow-y-end]) > div {
       padding-inline-end: 0;
     }
 
-    & [data-has-overflow-y] li[data-composer-banner-row] {
+    & :is([data-overflow-y-start], [data-overflow-y-end]) li[data-composer-banner-row] {
       padding-inline-end: calc(var(--spacing) * 4);
     }
   }

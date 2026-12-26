@@ -791,10 +791,10 @@ Ship search
       "Settings",
     ]);
     expect(readSibling("../custom/sprints/useAddSprintContext.ts")).toContain(
-      "encoding: file.encoding",
+      'file.encoding === "base64" ? { encoding: file.encoding }',
     );
     expect(readSibling("../../../server/src/workspace/WorkspaceFileSystem.ts")).toContain(
-      'Buffer.from(input.contents, "base64")',
+      "decodeBase64(input.contents)",
     );
   });
 

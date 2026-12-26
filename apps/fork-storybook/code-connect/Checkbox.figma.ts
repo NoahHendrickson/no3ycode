@@ -15,7 +15,6 @@ const IMPORT = 'import { Checkbox } from "~/components/ui/checkbox";';
 
 export default {
   example: figma.tsx`<Checkbox${attrs(
-    box.getEnum("Variant", { contrast: ' variant="contrast"' }),
     value,
     box.getEnum("State", { Disabled: " disabled" }),
   )} aria-label="…" />`,

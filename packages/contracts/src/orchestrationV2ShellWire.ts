@@ -135,6 +135,7 @@ export const THREAD_SHELL_WIRE_POLICY = {
   scheduledTaskId: "keep",
   /* fork:end fork-scheduled-runs-off-sidebar */
   toolOverrides: "keep",
+  lastResultAt: "null",
   lastVisitedAt: "null",
   opens: "null",
   titleRegeneration: "null",

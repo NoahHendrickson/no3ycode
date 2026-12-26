@@ -73,6 +73,7 @@ import {
 } from "./chat/threadSubagentsPanel.logic";
 import { subagentRequest } from "@t3tools/client-runtime/state/threads";
 import { usePendingThreadRequests } from "./chat/usePendingThreadRequests";
+import { createWorktreeWhileTyping } from "@t3tools/client-runtime/state/vcs";
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { resolveWorktreeRepositorySelection } from "@t3tools/client-runtime/state/thread-repositories";
 import { visibleThreadPullRequests } from "@t3tools/shared/threadPullRequests";
@@ -432,10 +433,7 @@ import {
   keptProviderTurns,
   latestProviderTurnTokenUsage,
 } from "@t3tools/client-runtime/state/context-window";
-import {
-  MOBILE_COMPOSER_VIEW_TRANSITION_NAME,
-  MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME,
-} from "./chat/draftHeroTransition";
+import { MOBILE_DRAFT_HEADLINE_VIEW_TRANSITION_NAME } from "./chat/draftHeroTransition";
 import {
   buildLocalDraftThread,
   deriveCommittedServerUserMessageIds,
@@ -448,7 +446,6 @@ import {
   resolveThreadMetadataUpdateForNextTurn,
   resolveSendEnvMode,
   startNewThreadForProject,
-  codexArtifactTemplatePromptToAppend,
   shouldRefocusComposerOnWindowFocus,
   hasCompactableConversation,
 } from "./ChatView.logic";
@@ -604,7 +601,10 @@ const ACTIVE_RUN_STATUSES: ReadonlySet<string> = new Set([
 ]);
 const EMPTY_PROVIDER_MODELS: ServerProvider["models"] = [];
 const EMPTY_USAGE_LIMIT_SOURCES: UsageLimitSourceSnapshots = [];
-import type { CodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
+import {
+  codexArtifactTemplatePromptToAppend,
+  type CodexArtifactTemplate,
+} from "@t3tools/shared/codexArtifactTemplates";
 
 const EMPTY_FEEDBACK_SUBMISSIONS: ReadonlyArray<CodexFeedbackSubmission> = [];
 const EMPTY_PROVIDER_SKILLS: ServerProvider["skills"] = [];
@@ -869,7 +869,10 @@ export default function ChatView(props: ChatViewProps) {
     () => (syncingPrimaryThread ? holdBrowserTraceUploads() : undefined),
     [syncingPrimaryThread],
   );
-  const threadDetailLoading = threadSyncPhase === "loading";
+  const threadLoadError =
+    threadSyncPhase === "failed" && serverProjection === null ? threadSyncError : null;
+  // After a failed load the detail is still missing, and a send would treat the thread as empty.
+  const threadDetailLoading = threadSyncPhase === "loading" || threadLoadError !== null;
   // Held back briefly, so a quick sync does not flash a status line at the end of the timeline.
   const delayedThreadSyncPhase = useDelayedStatus(routeThreadKey, threadSyncPhase);
   const activeProviderThread = serverProjection?.providerThreads.find(
@@ -1001,7 +1004,7 @@ export default function ChatView(props: ChatViewProps) {
   const branchToolbarRef = useRef<BranchToolbarHandle>(null);
   const citeAssistantText = (
     citation: AssistantCitation,
-    sourceAnchor: AssistantCitationSourceAnchor,
+    sourceAnchor?: AssistantCitationSourceAnchor,
   ) => {
     const inserted = composerRef.current?.citeAssistantText(citation, sourceAnchor) ?? false;
     if (!inserted) {
@@ -2371,23 +2374,6 @@ export default function ChatView(props: ChatViewProps) {
           providerSubagentModels,
           reportedModelSelection,
         );
-  /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
-     `isGitRepo` describes the status cwd (the worktree, when there is one), and a worktree
-     whose directory is gone answers "not a repo". Gating on it alone unmounted the strip and
-     the workspace chip, a draft's way out; a worktree path in play proves a git project. */
-  const showComposerContextStrip =
-    !embedded &&
-    shouldShowComposerContextStrip({
-      /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
-         A split draft skips the hero but is still a new thread: it shows its workspace. */
-      isDraftHeroState: draftHeroEligible,
-      /* fork:end fork-split-threads */
-      persistInActiveThreads: settings.persistComposerContextStrip,
-      hasActiveProject: activeProject !== null && !showProviderSubagentBar,
-      isGitRepo: isGitRepo || activeThreadWorktreePath !== null,
-      showEnvironmentIndicator: showComposerEnvironmentIndicator,
-    });
-  /* fork:end fork-composer-shell */
   const terminalShortcutLabelOptions = {
     context: {
       terminalFocus: true,
@@ -3023,11 +3009,39 @@ export default function ChatView(props: ChatViewProps) {
     isGitRepo,
     tracksGitRepositories: worktreeRepositoryChoices.tracksGitRepositories,
   });
+  /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
+     `isGitRepo` describes the status cwd (the worktree, when there is one), and a worktree
+     whose directory is gone answers "not a repo". Gating on it alone unmounted the strip and
+     the workspace chip, a draft's way out; a worktree path in play proves a git project. */
+  const showComposerContextStrip =
+    !embedded &&
+    shouldShowComposerContextStrip({
+      /* fork:begin fork-split-threads — see .fork/customizations.yaml#fork-split-threads
+         A split draft skips the hero but is still a new thread: it shows its workspace. */
+      isDraftHeroState: draftHeroEligible,
+      /* fork:end fork-split-threads */
+      persistInActiveThreads: settings.persistComposerContextStrip,
+      hasActiveProject: activeProject !== null && !showProviderSubagentBar,
+      workspaceModesOffered: workspaceModesOffered || activeThreadWorktreePath !== null,
+      showEnvironmentIndicator: showComposerEnvironmentIndicator,
+    });
+  /* fork:end fork-composer-shell */
   const rememberedWorktreeRepositories = useRememberedWorktreeRepositories(activeProject ?? null);
   const sendEnvMode = resolveSendEnvMode({
     requestedEnvMode: envMode,
     isGitRepo,
     tracksGitRepositories: worktreeRepositoryChoices.tracksGitRepositories,
+  });
+  const prepareWorktreeOnEdit = useStableCallback(() => {
+    if (!isLocalDraftThread || sendEnvMode !== "worktree" || activeWorktreePath) return;
+    createWorktreeWhileTyping(
+      appAtomRegistry,
+      vcsEnvironment,
+      serverConfig,
+      activeProject,
+      activeThreadBranch,
+      startFromOrigin,
+    );
   });
   // Only a new thread's draft holds a choice; anything else leaves it to the server's default.
   const worktreeRepositories = resolveWorktreeRepositorySelection({
@@ -3353,6 +3367,10 @@ export default function ChatView(props: ChatViewProps) {
               headerParentThreadLink.environmentId,
             ),
         };
+  const headerOriginRef =
+    headerParentThreadLink === null
+      ? originRef
+      : scopeThreadRef(headerParentThreadLink.environmentId, headerParentThreadLink.threadId);
   const openHeaderOriginStable = useStableCallback(() => headerOrigin?.open?.());
   /* fork:end fork-stage-header */
   // A fork names its source where it branched off, and a launch in its first message.
@@ -4415,7 +4433,11 @@ export default function ChatView(props: ChatViewProps) {
       return;
     }
     if (sendEnvMode !== "local") {
-      setDraftThreadContext(composerDraftTarget, { envMode: "local", startFromOrigin: false });
+      setDraftThreadContext(composerDraftTarget, {
+        envMode: "local",
+        startFromOrigin: false,
+        workspaceExplicit: true,
+      });
       return;
     }
     resendAfterWorkLocallyStable();
@@ -4989,6 +5011,8 @@ export default function ChatView(props: ChatViewProps) {
                 /* fork:end fork-sprint-thread-split */
                 originDescription={headerOrigin?.description ?? null}
                 onOpenOrigin={openHeaderOriginStable}
+                originThreadEnvironmentId={sprintSplit ? undefined : headerOriginRef?.environmentId}
+                originThreadId={sprintSplit ? undefined : headerOriginRef?.threadId}
                 rightPanelOpen={inlineRightPanelOwnsTitleBar}
                 {...(poppedOut
                   ? {}
@@ -5136,7 +5160,7 @@ export default function ChatView(props: ChatViewProps) {
                   footer={timelineFooter}
                   footerStatus={
                     shownThreadSyncPhase === null ? null : (
-                      <ThreadSyncStatus phase={shownThreadSyncPhase} />
+                      <ThreadSyncStatus phase={shownThreadSyncPhase} loadError={threadLoadError} />
                     )
                   }
                   listRef={legendListRef}
@@ -5302,18 +5326,13 @@ export default function ChatView(props: ChatViewProps) {
                     ref={draftHeroComposerAnchorRef}
                     /* fork:begin fork-composer-approval-notice — see .fork/customizations.yaml#fork-composer-approval-notice */
                     // A subagent's approvals shrink, and scroll, before they run off the top.
-                    className="relative z-10 flex max-h-[calc(100dvh-5rem)] flex-col justify-end *:shrink-0 *:data-fork-child-approvals:shrink"
-                    /* fork:end fork-composer-approval-notice */
-                    style={
-                      /* fork:begin fork-new-agent-draft — see .fork/customizations.yaml#fork-new-agent-draft */
-                      // See the headline above: the name is dead for the morph on
-                      // desktop but not for the compositor, and this wrapper is the
-                      // one the composer's backdrop-filter lives under.
-                      forceExpandedMobileComposer && isMobileViewport
-                        ? /* fork:end fork-new-agent-draft */
-                          { viewTransitionName: MOBILE_COMPOSER_VIEW_TRANSITION_NAME }
-                        : undefined
-                    }
+                    className={cn(
+                      "relative z-10 flex max-h-[calc(100dvh-5rem)] flex-col justify-end *:shrink-0 *:data-fork-child-approvals:shrink",
+                      /* fork:end fork-composer-approval-notice */
+                      // Only while the transition runs: the name stops the glass inside from blurring.
+                      forceExpandedMobileComposer &&
+                        "in-data-[mobile-composer-route-transition=true]:[view-transition-name:t3-mobile-composer]",
+                    )}
                   >
                     <ChildThreadApprovals
                       threadRef={activeThreadRef}
@@ -5344,6 +5363,7 @@ export default function ChatView(props: ChatViewProps) {
                                 }
                                 modelLabel={providerSubagentModelLabel}
                                 effortLabel={providerSubagentEffortLabel}
+                                environmentId={environmentId}
                                 status={providerSubagentStatus}
                                 onOpenParent={
                                   originLink?.open === undefined ? null : openOriginStable
@@ -5360,6 +5380,7 @@ export default function ChatView(props: ChatViewProps) {
                             ) : null}
                             {!composerMounted ? null : (
                               <ChatComposer
+                                onPromptEdit={prepareWorktreeOnEdit}
                                 canOperateThread={canOperateThread}
                                 reportedModelSelection={reportedModelSelection}
                                 multipleModelSelections={multipleModelSelections}
@@ -5420,16 +5441,18 @@ export default function ChatView(props: ChatViewProps) {
                                           ? gt`Rewinding conversation`
                                           : feedbackUploading
                                             ? gt`Sending feedback`
-                                            : threadDetailLoading
-                                              ? gt`Messages loading`
-                                              : worktreeSetupBlocksSend
-                                                ? gt`Preparing worktree`
-                                                : /* fork:begin fork-new-agent-draft */
-                                                  draftProjectAssignmentPending
-                                                  ? /* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
-                                                    "Preparing folder"
-                                                  : /* fork:end fork-new-agent-draft */
-                                                    projectCloneSendBlockReason))
+                                            : threadLoadError !== null
+                                              ? gt`Could not load conversation`
+                                              : threadDetailLoading
+                                                ? gt`Messages loading`
+                                                : worktreeSetupBlocksSend
+                                                  ? gt`Preparing worktree`
+                                                  : /* fork:begin fork-new-agent-draft */
+                                                    draftProjectAssignmentPending
+                                                    ? /* oxlint-disable-next-line t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog) */
+                                                      "Preparing folder"
+                                                    : /* fork:end fork-new-agent-draft */
+                                                      projectCloneSendBlockReason))
                                 }
                                 isPreparingWorktree={isPreparingWorktree && !sendQueuesBehindSetup}
                                 scrollToEndShown={showScrollToBottom && !isThreadFindActive}
@@ -5927,7 +5950,6 @@ export default function ChatView(props: ChatViewProps) {
       (parentPanel && scopedThreadKey(parentPanel.hostRef) !== activeThreadKey) ? null : (
         <ThreadFilePreviewDialogHost
           threadRef={activeThreadRef}
-          panelOnThreadPage={embedded}
           workspaceRoot={activeWorkspaceRoot}
           projectName={activeProject?.title ?? null}
           projectId={activeProject?.id}

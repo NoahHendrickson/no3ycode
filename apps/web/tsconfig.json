@@ -6,7 +6,14 @@
     "erasableSyntaxOnly": false,
     "verbatimModuleSyntax": false,
     "jsx": "react-jsx",
-    "lib": ["ES2023", "ES2024.Promise", "ESNext.Disposable", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2023",
+      "ES2024.Collection",
+      "ES2024.Promise",
+      "ESNext.Disposable",
+      "DOM",
+      "DOM.Iterable"
+    ],
     // Fork-only: the shadow tree is a transparent overlay for relative imports
     // too. `../ui/tooltip` inside an override — or inside an upstream file —
     // resolves override-first, then upstream, exactly as the `fork:overrides`

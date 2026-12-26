@@ -4,8 +4,8 @@
  *
  * The Release workflow publishes the CLI to npm and cuts GitHub Releases on a
  * 3-hourly cron. It must never fire on this fork. Today it is gated at both
- * entry points (`resolve_commit`, `preflight`), and every other job inherits the
- * gate by requiring preflight to have succeeded.
+ * entry points (`preflight`, `update_feed`), and every other job inherits the
+ * gate by requiring preflight to have succeeded or to have named a tag.
  *
  * That inheritance is the fragile part: an upstream sync that adds a job which
  * does *not* depend on preflight would quietly reopen the path to publishing.
@@ -62,24 +62,30 @@ describe("fork guard: release-upstream-only", () => {
           .some((line) => line.includes(UPSTREAM_GATE) && !/^\s+[A-Z][A-Z0-9_]*:/u.test(line)),
       )
       .map((job) => job.id);
-    // relay_public_config runs alongside preflight since upstream #7975, so
-    // it carries the gate itself instead of inheriting it.
     // update_feed (upstream) also carries the gate, ahead of its own nightly checks.
-    expect(gated).toEqual(["resolve_commit", "preflight", "relay_public_config", "update_feed"]);
+    expect(gated).toEqual(["preflight", "update_feed"]);
   });
 
   it("leaves no job able to run without the gate", () => {
     const jobs = readReleaseJobs();
-    // A job is safe if it carries the gate itself, or if its own `if:` refuses
-    // to run unless preflight succeeded — preflight being gated, that cascades.
-    const ungated = jobs
-      .filter(
-        (job) =>
-          !job.body.includes(UPSTREAM_GATE) &&
-          !job.body.includes("needs.preflight.result == 'success'"),
-      )
-      .map((job) => job.id);
-    expect(ungated).toEqual([]);
+    // A job is safe if it carries the gate itself, or if its own `if:` refuses to run unless a
+    // safe job succeeded or preflight named a tag (a skipped preflight has no outputs).
+    const safe = new Set<string>();
+    const conditionOf = (body: string) =>
+      /^ {4}if: (?:\|\n(?:^ {6}.*\n?)+|.*$)/mu.exec(body)?.[0] ?? "";
+    for (const _ of jobs) {
+      for (const job of jobs) {
+        const condition = conditionOf(job.body);
+        if (
+          condition.includes(UPSTREAM_GATE) ||
+          (safe.has("preflight") && condition.includes("needs.preflight.outputs.tag != ''")) ||
+          [...safe].some((id) => condition.includes(`needs.${id}.result == 'success'`))
+        ) {
+          safe.add(job.id);
+        }
+      }
+    }
+    expect(jobs.filter((job) => !safe.has(job.id)).map((job) => job.id)).toEqual([]);
   });
 
   it("gates both macOS preview workflows at their entry jobs", () => {

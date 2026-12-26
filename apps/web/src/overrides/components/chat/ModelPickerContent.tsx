@@ -76,7 +76,8 @@ import {
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
-import { providerModelKey, sortProviderModelItems } from "../../modelOrdering";
+import { providerModelKey, sortProviderModelItems } from "@t3tools/client-runtime/model-ordering";
+import { textDirection } from "~/textDirection";
 import { hasRuntimeModelCatalog } from "../../providerModels";
 import { modelPickerSubProviderSectionKey } from "./modelPickerKeys";
 
@@ -93,6 +94,7 @@ type ModelPickerItem = {
   acpRegistryIconUrl?: string | undefined;
   continuationGroupKey?: string | undefined;
   isLegacy?: boolean | undefined;
+  notice?: string;
   isUnavailable?: boolean | undefined;
 };
 
@@ -382,6 +384,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           ...(model.shortName ? { shortName: model.shortName } : {}),
           ...(model.subProvider ? { subProvider: model.subProvider } : {}),
           ...(model.isLegacy ? { isLegacy: true } : {}),
+          ...(model.notice ? { notice: model.notice } : {}),
           ...(model.isUnavailable ? { isUnavailable: true } : {}),
           instanceId,
           driverKind: entry.driverKind,
@@ -857,6 +860,19 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         ) : null}
       </>
     );
+    const labelWithNotice = model.notice ? (
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-1.5">
+        <span className="flex min-w-0 items-center gap-2">{label}</span>
+        <span
+          className="text-xs leading-snug whitespace-normal text-muted-foreground wrap-break-word"
+          dir={textDirection(model.notice)}
+        >
+          {model.notice}
+        </span>
+      </span>
+    ) : (
+      label
+    );
 
     return (
       <MenuItem
@@ -871,6 +887,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           "group relative",
           ROW_LIT_WHILE_OPEN_CLASS,
           disabledReason && "data-disabled:pointer-events-auto",
+          model.notice && "h-auto sm:h-auto",
         )}
         {...(props.checklist ? { role: "menuitemcheckbox", "aria-checked": isSelected } : {})}
         onClick={(event) => chooseModel(model, event.shiftKey)}
@@ -887,14 +904,14 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         {disabledReason ? (
           <Tooltip>
             <TooltipTrigger render={<span className="flex min-w-0 flex-1 items-center gap-2" />}>
-              {label}
+              {labelWithNotice}
             </TooltipTrigger>
             <TooltipPopup side="left" align="center" className={TOOLTIP_CLASS}>
               <span className={TOOLTIP_TEXT_CLASS}>{disabledReason}</span>
             </TooltipPopup>
           </Tooltip>
         ) : (
-          <span className="flex min-w-0 flex-1 items-center gap-2">{label}</span>
+          <span className="flex min-w-0 flex-1 items-center gap-2">{labelWithNotice}</span>
         )}
         <span className="flex shrink-0 items-center gap-1">
           {showsRowControl && props.renderRowControl ? (

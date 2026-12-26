@@ -5,7 +5,7 @@ import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { PackageIcon } from "./icons/lucide-hugeicons";
 import { useRef, useState } from "react";
 
-import { getProviderUpdateRunToastView } from "~/components/ProviderUpdateLaunchNotification.logic";
+import { getProviderUpdateRunToastView } from "@t3tools/client-runtime/provider-update-all";
 import { useProviderUpdates } from "~/components/ProviderUpdatesAction";
 import { SidebarMenuItem } from "~/components/ui/sidebar";
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";

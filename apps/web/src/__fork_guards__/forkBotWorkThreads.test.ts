@@ -157,8 +157,8 @@ describe("fork guard: fork-bot-work-threads", () => {
         findThread: (candidate) =>
           threads.find((thread) => `${thread.environmentId}:${thread.id}` === candidate),
       });
-    expect(reveal("environment-test:mail-fix").widensScope).toBe(false);
-    expect(reveal("environment-test:mine").widensScope).toBe(true);
+    expect(reveal("environment-test:mail-fix").hiddenThread).toBeNull();
+    expect(reveal("environment-test:mine").hiddenThread?.id).toBe("mine");
   });
 
   it("lights the bot's card while one of its threads is open", () => {

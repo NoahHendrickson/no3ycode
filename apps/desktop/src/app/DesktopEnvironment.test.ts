@@ -75,6 +75,17 @@ describe("DesktopEnvironment", () => {
       assert.equal(production.stateDir, "/Users/alice/.t3-fork/userdata");
     }),
   );
+
+  it.effect("ignores a relative XDG_CONFIG_HOME", () =>
+    Effect.gen(function* () {
+      const environment = yield* makeEnvironment(
+        { platform: "linux", homeDirectory: "/home/alice" },
+        { XDG_CONFIG_HOME: "config" },
+      );
+
+      assert.equal(environment.appDataDirectory, "/home/alice/.config");
+    }),
+  );
   // fork:begin fork-app-identity — see .fork/customizations.yaml#fork-app-identity
   const assertRefused = (exit: Exit.Exit<unknown, unknown>) => {
     assert.isTrue(Exit.isFailure(exit));

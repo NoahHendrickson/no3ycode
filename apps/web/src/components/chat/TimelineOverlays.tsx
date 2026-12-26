@@ -40,7 +40,7 @@ export function ScrollToEndButton(props: {
       /* fork:begin fork-glass-scroll-pill — see .fork/customizations.yaml#fork-glass-scroll-pill */
       ref={forkPillLaneRef}
       /* fork:end fork-glass-scroll-pill */
-      className="chat-scroll-to-bottom pointer-events-none absolute z-30 flex justify-center py-1.5"
+      className="chat-scroll-to-bottom pointer-events-none absolute z-30 flex select-none justify-center py-1.5"
       style={{ bottom: props.bottom }}
     >
       <Button

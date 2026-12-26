@@ -45,7 +45,7 @@ export function useAddSprintContext(): (
             cwd: target.cwd,
             relativePath: `${prefix}${SPRINT_CONTEXT_DIRECTORY}/${file.name}`,
             contents: file.contents,
-            encoding: file.encoding,
+            ...(file.encoding === "base64" ? { encoding: file.encoding } : {}),
           },
         },
         { label: projectEnvironment.writeFile.label, reportFailure: false, reportDefect: true },

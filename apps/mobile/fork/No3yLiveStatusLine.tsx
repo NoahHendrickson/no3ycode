@@ -3,6 +3,7 @@
  * `.fork/customizations.yaml#no3y-mobile-redesign`: the bead ring, what the agent is doing now,
  * the turn's timer, and a chevron that opens the running tool group when there is one.
  */
+import { toServerClock } from "@t3tools/client-runtime/clock";
 import ArrowDown01Icon from "@hugeicons/core-free-icons/ArrowDown01Icon";
 import ArrowUp01Icon from "@hugeicons/core-free-icons/ArrowUp01Icon";
 import { useAtomValue } from "@effect/atom-react";
@@ -10,6 +11,7 @@ import {
   formatLiveThoughtPreview,
   type ThreadFeedStreamingTextSource,
 } from "@t3tools/client-runtime/work-log/thread-feed";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import * as Atom from "effect/reactivity/Atom";
 import { Pressable, View } from "react-native";
@@ -46,6 +48,7 @@ function useStreamingLabel(
 
 export function No3yLiveStatusLine(props: {
   readonly label: string;
+  readonly environmentId: EnvironmentId;
   readonly detailRef?: ScopedThreadRef | null;
   /** Streams over `label` once it has text. */
   readonly streamingSource?: ThreadFeedStreamingTextSource | undefined;
@@ -56,7 +59,7 @@ export function No3yLiveStatusLine(props: {
 }) {
   const { themeAppearance } = useAppearancePreferences();
   const palette = flatGlassPalette(themeAppearance);
-  const nowMs = useVisibleSecondClock(props.startedAt !== null);
+  const nowMs = toServerClock(props.environmentId, useVisibleSecondClock(props.startedAt !== null));
   const timer = props.startedAt === null ? null : no3yTurnTimerLabel(props.startedAt, nowMs);
   const label = useStreamingLabel(props.detailRef, props.streamingSource) ?? props.label;
   const content = (

@@ -3,6 +3,7 @@ import {
   createContext,
   use,
   useEffect,
+  useId,
   useRef,
   useState,
   type ComponentProps,
@@ -53,6 +54,20 @@ const TooltipScrollContext = createContext<{
   holdPositionOnExit: boolean;
 } | null>(null);
 
+/** The element an open tooltip describes. */
+const TooltipDescribedTriggerContext = createContext<Element | null>(null);
+
+function setAriaDescribedBy(element: Element, id: string, present: boolean) {
+  const tokens = (element.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
+  const next = present
+    ? tokens.includes(id)
+      ? tokens
+      : [...tokens, id]
+    : tokens.filter((token) => token !== id);
+  if (next.length > 0) element.setAttribute("aria-describedby", next.join(" "));
+  else element.removeAttribute("aria-describedby");
+}
+
 function TooltipScrollDismissArea({
   holdPositionOnExit = false,
   onScrollCapture,
@@ -100,25 +115,29 @@ function Tooltip<Payload>(props: TooltipPrimitive.Root.Props<Payload>) {
   };
   /* fork:end fork-inlet-theme */
 
-  if (!tracker)
-    return (
-      <ForkTooltipFillContext value={forkFill}>
-        <TooltipPrimitive.Root {...props} onOpenChange={onOpenChange} />
-      </ForkTooltipFillContext>
-    );
+  const [describedTrigger, setDescribedTrigger] = useState<Element | null>(null);
+
   return (
+    /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
     <ForkTooltipFillContext value={forkFill}>
-      <TooltipHoverContext value={actionsRef}>
-        <TooltipPrimitive.Root
-          {...props}
-          actionsRef={actionsRef}
-          onOpenChange={(open, details) => {
-            onOpenChange(open, details);
-            if (!open && !details.isCanceled) tracker.release(actionsRef);
-          }}
-        />
+      {/* fork:end fork-inlet-theme */}
+      <TooltipHoverContext value={tracker ? actionsRef : null}>
+        <TooltipDescribedTriggerContext value={describedTrigger}>
+          <TooltipPrimitive.Root
+            {...props}
+            actionsRef={tracker ? actionsRef : props.actionsRef}
+            onOpenChange={(open, details) => {
+              onOpenChange(open, details);
+              if (details.isCanceled) return;
+              setDescribedTrigger(open ? (details.trigger ?? null) : null);
+              if (!open) tracker?.release(actionsRef);
+            }}
+          />
+        </TooltipDescribedTriggerContext>
       </TooltipHoverContext>
+      {/* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */}
     </ForkTooltipFillContext>
+    /* fork:end fork-inlet-theme */
   );
 }
 
@@ -143,8 +162,19 @@ function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
 
 function TooltipPositioner({
   instantPosition = false,
+  descriptionId,
   ...props
-}: TooltipPrimitive.Positioner.Props & { instantPosition?: boolean }) {
+}: TooltipPrimitive.Positioner.Props & {
+  instantPosition?: boolean;
+  descriptionId: string | null;
+}) {
+  const describedTrigger = use(TooltipDescribedTriggerContext);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- links the trigger DOM element to its mounted popup via aria-describedby
+  useEffect(() => {
+    if (!describedTrigger || descriptionId === null) return;
+    setAriaDescribedBy(describedTrigger, descriptionId, true);
+    return () => setAriaDescribedBy(describedTrigger, descriptionId, false);
+  }, [describedTrigger, descriptionId]);
   const titlebarHeight = useNativeTitlebarHeight();
   const holdPositionOnExit = use(TooltipScrollContext)?.holdPositionOnExit;
   /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
@@ -208,6 +238,8 @@ function TooltipPopup({
   variant = "default",
   anchor,
   instantPosition = false,
+  describesTrigger = true,
+  id,
   children,
   /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
   forkNub = true,
@@ -226,6 +258,8 @@ function TooltipPopup({
   /* fork:end fork-inlet-theme */
   /** Move to a new anchor at once rather than sliding from the previous one. */
   instantPosition?: boolean;
+  /** Turn off when the trigger's own name or description already has these details. */
+  describesTrigger?: boolean;
 }) {
   /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
   // Inlet stands off by the nub's depth so its tip meets the trigger; read per positioning.
@@ -238,8 +272,12 @@ function TooltipPopup({
             : sideOffset
     : sideOffset;
   /* fork:end fork-inlet-theme */
+  const generatedId = useId();
+  const popupId = id ?? generatedId;
   return (
-    <TooltipPrimitive.Portal container={usePortalContainer()}>
+    // Read through the trigger's aria-describedby. Hiding only the popup would leave this
+    // container at the end of the page as an empty "clickable" in NVDA.
+    <TooltipPrimitive.Portal container={usePortalContainer()} aria-hidden="true">
       <TooltipPositioner
         align={align}
         collisionAvoidance={collisionAvoidance}
@@ -251,8 +289,10 @@ function TooltipPopup({
           /* fork:end fork-inlet-theme */
         }
         instantPosition={instantPosition}
+        descriptionId={describesTrigger ? popupId : null}
       >
         <TooltipPrimitive.Popup
+          id={popupId}
           className={cn(
             /* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives */
             "relative flex origin-(--transform-origin) rounded-(--fork-tooltip-radius,var(--radius-md)) text-popover-foreground text-(length:--fork-tooltip-font-size,var(--text-xs)) transition-[scale,opacity] before:pointer-events-none before:absolute before:inset-0 before:rounded-[calc(var(--radius-md)-1px)] before:shadow-[0_1px_--theme(--color-black/4%)] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0 data-instant:duration-0 dark:before:shadow-[0_-1px_--theme(--color-white/6%)]",
@@ -310,6 +350,7 @@ export {
   TooltipPopup,
   TooltipPath,
   TooltipScrollDismissArea,
+  setAriaDescribedBy,
   useTooltipHoldPositionOnExit,
   useTooltipScrollTracker,
 };

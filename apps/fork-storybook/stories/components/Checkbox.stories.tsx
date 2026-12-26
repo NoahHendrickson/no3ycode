@@ -7,7 +7,6 @@ import { Label } from "~/components/ui/label";
 import { FORCED_STATES, forcedStateProps } from "../forcedStates.ts";
 import { Matrix, Row, Stack } from "../Specimen.tsx";
 
-const VARIANTS = ["default", "contrast"] as const;
 const STATES = FORCED_STATES;
 const VALUES = ["unchecked", "checked", "indeterminate", "invalid"] as const;
 
@@ -38,9 +37,8 @@ const meta = {
   title: "Components/Checkbox",
   component: Checkbox,
   tags: ["autodocs"],
-  args: { variant: "default", defaultChecked: true },
+  args: { defaultChecked: true },
   argTypes: {
-    variant: { control: "select", options: VARIANTS },
     disabled: { control: "boolean" },
     indeterminate: { control: "boolean" },
     "aria-invalid": { control: "boolean" },
@@ -52,21 +50,17 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-export const Variants: Story = {
+export const Values: Story = {
   render: () => (
     <Stack gap={3}>
-      {VARIANTS.map((variant) => (
-        <Row key={variant} label={variant}>
-          <Checkbox variant={variant} aria-label="Unchecked" />
-          <Checkbox variant={variant} defaultChecked aria-label="Checked" />
-          <Checkbox variant={variant} indeterminate aria-label="Indeterminate" />
-        </Row>
-      ))}
+      <Row label="Checkbox">
+        <Checkbox aria-label="Unchecked" />
+        <Checkbox defaultChecked aria-label="Checked" />
+        <Checkbox indeterminate aria-label="Indeterminate" />
+      </Row>
       <Row label="CheckboxMark">
         <CheckboxMark checked={false} />
         <CheckboxMark checked />
-        <CheckboxMark checked={false} variant="contrast" />
-        <CheckboxMark checked variant="contrast" />
       </Row>
     </Stack>
   ),

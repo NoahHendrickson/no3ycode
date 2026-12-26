@@ -27,6 +27,7 @@ export function StageHeaderBackButton(props: {
             size="icon-sm"
             aria-label={label}
             data-fork-stage-header-back=""
+            data-abandons-rename=""
             onClick={props.onOpen}
           />
         }
