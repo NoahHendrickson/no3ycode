@@ -81,7 +81,9 @@
     on its own slowly drifting weight with a lean to the middle, so speech
     reads uneven rather than as one shape (dots in silence), on a -56…-20 dB
     scale, painted in the capsule's dark ink; it never scrolls a history. It
-    undoes upstream's worklet level easing (speech/pcmWorklet.ts, 75 ms up,
+    listens to the recording's own levels (session.subscribeLevel), since the
+    speech hook reports 0 to an editor that does not opt in to a re-render per
+    level. It undoes upstream's worklet level easing (speech/pcmWorklet.ts, 75 ms up,
     200 ms down) so the bars drop the moment speech stops; that inversion is
     an accepted trade-off for leaving upstream's worklet untouched.
     Attach stays in the control row, disabled rather than hidden for the
@@ -997,6 +999,12 @@
     capped at 40% only when a branch shares the line, so a card with no
     branch (nothing to yield to) can show the full name. Branch and model both read
     at --muted-foreground; only the PR badge carries a colour.
+
+    While the jump modifier is held, the shortcut hint takes the status mark's
+    place in a column of its own (a slim row's time slot), so it never covers
+    the row's marks, title or second line, and hover holds the row's actions
+    back until it goes.
+    It is plain text in the second line's type, with no pill around it.
 
     The edges and rhythm are derived in custom/sidebarV2CardAlignment, the way
     the trailing column's already were: the card's padding and row gap, the

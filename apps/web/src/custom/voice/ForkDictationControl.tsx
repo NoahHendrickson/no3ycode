@@ -5,6 +5,8 @@ import { cn } from "~/lib/utils";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "~/components/ui/tooltip";
+import { useVoiceTranscriptionDestination } from "~/speech/useEnvironmentSpeechInput";
+import { SILENT_LEVEL_HISTORY, useRetainedVoiceInputSession } from "~/speech/voiceInputSession";
 import type { ForkDictation } from "./forkDictation";
 
 const METER_BARS = 11;
@@ -46,38 +48,42 @@ function levelToUnit(rms: number): number {
 /**
  * Bars that react in place to the current level, never scrolling. Each bar
  * wanders its own weight and rises and falls on its own, so speech reads as an
- * uneven voice rather than one shape. Repaints only on upstream's 20 Hz levels.
+ * uneven voice rather than one shape. Repaints only on upstream's 20 Hz levels,
+ * read from the recording itself so they never re-render the composer.
  */
-function VoiceLevelMeter(props: { level: number }) {
-  const { level } = props;
+function VoiceLevelMeter() {
+  const { session } = useRetainedVoiceInputSession(useVoiceTranscriptionDestination());
+  const subscribe = session?.subscribeLevel;
+  const history = session?.getLevelHistory() ?? SILENT_LEVEL_HISTORY;
   const barsRef = useRef<Array<HTMLSpanElement | null>>([]);
-  const weightsRef = useRef<number[]>([]);
-  const heightsRef = useRef<number[]>([]);
-  // Seeded with the level at mount, so a meter mounting mid-session doesn't spike.
-  const lastLevelRef = useRef(level);
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- writes each meter sample to the bars' native transforms
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- writes each meter sample to the bars' native transforms, without a React render
   useEffect(() => {
-    const weights = weightsRef.current;
-    const heights = heightsRef.current;
-    // Capture shutdown sends a bare 0 and then nothing more; rest every bar on it.
-    const resting = level === 0;
-    const raw = unsmoothLevel(level, lastLevelRef.current);
-    lastLevelRef.current = level;
-    // Upstream meters min(1, 4 × RMS); undo the gain so the bars keep their dB scale.
-    const unit = levelToUnit(raw / 4);
-    barsRef.current.forEach((bar, index) => {
-      const drifted = (weights[index] ?? Math.random()) + (Math.random() - 0.5) * 0.3;
-      const weight = Math.min(1, Math.max(METER_WEIGHT_MIN, drifted));
-      weights[index] = weight;
-      const target = unit * weight * (METER_CENTRE_BIAS[index] ?? 1);
-      const previous = heights[index] ?? 0;
-      const height = resting || target >= previous ? target : previous * 0.2 + target * 0.8;
-      heights[index] = height;
-      if (bar) {
-        bar.style.transform = `scaleY(${METER_REST_SCALE + (1 - METER_REST_SCALE) * height})`;
-      }
+    const weights: number[] = [];
+    const heights: number[] = [];
+    // Seeded with the level at mount, so a meter mounting mid-session doesn't spike.
+    let lastLevel = history.at(-1) ?? 0;
+    return subscribe?.(() => {
+      const level = history.at(-1) ?? 0;
+      // Capture shutdown sends a bare 0 and then nothing more; rest every bar on it.
+      const resting = level === 0;
+      const raw = unsmoothLevel(level, lastLevel);
+      lastLevel = level;
+      // Upstream meters min(1, 4 × RMS); undo the gain so the bars keep their dB scale.
+      const unit = levelToUnit(raw / 4);
+      barsRef.current.forEach((bar, index) => {
+        const drifted = (weights[index] ?? Math.random()) + (Math.random() - 0.5) * 0.3;
+        const weight = Math.min(1, Math.max(METER_WEIGHT_MIN, drifted));
+        weights[index] = weight;
+        const target = unit * weight * (METER_CENTRE_BIAS[index] ?? 1);
+        const previous = heights[index] ?? 0;
+        const height = resting || target >= previous ? target : previous * 0.2 + target * 0.8;
+        heights[index] = height;
+        if (bar) {
+          bar.style.transform = `scaleY(${METER_REST_SCALE + (1 - METER_REST_SCALE) * height})`;
+        }
+      });
     });
-  }, [level]);
+  }, [subscribe, history]);
   return (
     <div
       aria-hidden
@@ -215,7 +221,7 @@ export function ForkDictationGhostMic(props: { dictation: ForkDictation; disable
           <span data-fork-dictation-fill-body="" className="absolute inset-y-0 inset-x-4" />
           <span data-fork-dictation-fill-end="" className="absolute inset-y-0 right-0 w-8" />
         </span>
-        <VoiceLevelMeter level={dictation.level} />
+        <VoiceLevelMeter />
         <DictationDoneButton dictation={dictation} />
       </div>
     );

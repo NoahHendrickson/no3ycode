@@ -100,6 +100,15 @@ describe("fork guard: sidebar-v2-thread-cards", () => {
     expect(SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd).toBe(`pe-${contentEnd / 4}`);
   });
 
+  it("puts the jump hint in the status mark's column, not over the card", () => {
+    const badge = /function JumpHintBadge[\s\S]*?\n\}\n/u.exec(sidebar)?.[0];
+    expect(badge).toContain("data-jump-hint");
+    expect(badge).not.toContain("absolute");
+    expect(sidebar).toContain('(isSwept || props.jumpLabel) && "hidden"');
+    const column = SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd.replace("pe-", "min-w-");
+    expect(sidebar).toContain(`${column} shrink-0 justify-center pe-1`);
+  });
+
   it("hints the drawn height of a thread card", () => {
     const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;
     expect(SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap).toBe(`gap-${px.threadCardRowGap / 4}`);

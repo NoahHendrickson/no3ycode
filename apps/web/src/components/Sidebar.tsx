@@ -763,17 +763,21 @@ const CARD_INTRINSIC_SIZE: Record<CardShape, string> = {
 };
 /* fork:end sidebar-v2-card-rows */
 
+/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+   In flow, never floated over the row: a card's marks and second line would run under it.
+   Plain text in the second line's type, as menus draw a chord. */
 function JumpHintBadge(props: { label: string }) {
   return (
-    <span
+    <kbd
       aria-hidden
       data-jump-hint
-      className="pointer-events-none absolute right-1.5 top-1/2 z-10 inline-flex h-5 -translate-y-1/2 items-center rounded-full border border-border/80 bg-background/95 px-1.5 font-mono text-3xs font-medium tracking-tight text-foreground shadow-sm"
+      className="pointer-events-none shrink-0 whitespace-nowrap font-sans text-sidebar-label tabular-nums text-muted-foreground"
     >
       {props.label}
-    </span>
+    </kbd>
   );
 }
+/* fork:end sidebar-v2-card-rows */
 
 function terminalProcessLabel(count: number): string {
   return `${count} terminal ${count === 1 ? "process" : "processes"} running`;
@@ -2020,6 +2024,12 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           <span
             className={cn(
               "relative ml-auto flex h-6 min-w-8 shrink-0 items-center justify-end",
+              /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                 The hint stacks over the slot's contents, faded rather than `invisible`, which
+                 would drop focus from a focused action. */
+              props.jumpLabel &&
+                "grid justify-items-end [&>*]:col-start-1 [&>*]:row-start-1 [&>:not([data-jump-hint])]:pointer-events-none [&>:not([data-jump-hint])]:opacity-0 [&>:not([data-jump-hint])]:transition-none",
+              /* fork:end sidebar-v2-card-rows */
               isSwept && "hidden",
             )}
           >
@@ -2099,9 +2109,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               />
             ) : null}
             {/* fork:end sidebar-v2-row-action-hit-area */}
+            {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */}
+            {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
+            {/* fork:end sidebar-v2-card-rows */}
           </span>
           {isSwept ? sweepBadge : null}
-          {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
           {/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */}
         </div>
         {/* fork:end fork-sidebar-row-hover-card */}
@@ -2168,7 +2180,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         }
         /* fork:end fork-sprint-tiles */
         aria-busy={isRegeneratingTitle || undefined}
-        className={rowSurfaceClassName}
+        /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
+        className={cn(rowSurfaceClassName, props.jumpLabel && "flex items-center")}
+        /* fork:end sidebar-v2-card-rows */
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
         onKeyDown={handleKeyDown}
@@ -2200,6 +2214,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
               : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
             /* fork:end sidebar-v2-compact-cards */
+            /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
+            props.jumpLabel && "min-w-0 flex-1 pe-0",
+            /* fork:end sidebar-v2-card-rows */
           )}
         >
           {/* fork:end sidebar-v2-card-rows */}
@@ -2304,6 +2321,12 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   className={cn(
                     SIDEBAR_V2_TRAILING_OFFSET.cardActions,
                     !keepStatusBox && PROJECT_ROW_OFFSET.collapsedActions,
+                    /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+                       Hover holds the actions back while the hint shows: a narrow row has no room for both. */
+                    props.jumpLabel &&
+                      !snoozeMenuOpen &&
+                      "group-any-hover/v2-row:w-0 group-any-hover/v2-row:opacity-0",
+                    /* fork:end sidebar-v2-card-rows */
                     isSwept && "hidden",
                   )}
                   onPin={rowActions.pin ? handlePinClick : null}
@@ -2363,7 +2386,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                     /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
                     cardStatusClassName,
                     /* fork:end sidebar-v2-thread-cards */
-                    isSwept && "hidden",
+                    (isSwept || props.jumpLabel) && "hidden",
                   )}
                 >
                   {showCardStatus ? (
@@ -2432,7 +2455,15 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           )}
           {/* fork:end sidebar-v2-compact-cards */}
         </div>
-        {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
+        {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+            The hint takes the status mark's place in a column of its own: 28px, the room the
+            title line already keeps for that mark, so a short label moves nothing. */}
+        {props.jumpLabel ? (
+          <span className="relative z-10 flex min-w-7 shrink-0 justify-center pe-1">
+            <JumpHintBadge label={props.jumpLabel} />
+          </span>
+        ) : null}
+        {/* fork:end sidebar-v2-card-rows */}
         {/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */}
       </div>
       {/* fork:end fork-sidebar-row-hover-card */}
