@@ -15,7 +15,6 @@ export function forkDictationFromSpeech(speech: SpeechInput) {
   return {
     isAvailable: speech.available,
     state,
-    level: speech.level,
     error: state.phase === "error" ? state.error : null,
     errorAction: state.phase === "error" ? state.errorAction : null,
     blocksSubmission: speech.blocksSubmission,

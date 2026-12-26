@@ -21,7 +21,6 @@ const dictation = (phase: Phase, error: string | null = null): ForkDictation => 
     phase === "error" && error !== null
       ? { phase, error, errorAction: "settings" }
       : { phase, error: null, errorAction: null },
-  level: 0.3,
   error,
   errorAction: error === null ? null : "settings",
   blocksSubmission: phase !== "idle" && phase !== "error",

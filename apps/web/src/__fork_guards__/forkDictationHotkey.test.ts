@@ -26,7 +26,6 @@ function dictation(): ForkDictation {
   return {
     isAvailable: true,
     state: { phase, error: null, errorAction: null },
-    level: 0,
     error: null,
     errorAction: null,
     blocksSubmission: phase !== "idle" && phase !== "error",
