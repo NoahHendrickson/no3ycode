@@ -30,7 +30,7 @@ describe("fork guard: fork-chat-working-rain", () => {
     // mark); the SVG's synthesised baseline is its bottom edge, so taking that
     // container verbatim rides the glyph high and flush against "Working for".
     expect(timeline).toMatch(
-      /fork:begin fork-chat-working-rain[^]*?className="flex h-6 min-w-0 items-center gap-2 px-1 [^"]*"\s*\/\* fork:end fork-chat-working-rain \*\//u,
+      /fork:begin fork-chat-working-rain[^]*?className=\{cn\(\s*FORK_TRANSCRIPT_ROW,[^)]*\)\}\s*\/\* fork:end fork-chat-working-rain \*\//u,
     );
   });
 

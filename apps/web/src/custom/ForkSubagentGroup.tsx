@@ -3,11 +3,12 @@
  * `.fork/customizations.yaml#fork-subagent-spawn-card`.
  *
  * Every subagent, alone or in a batch, renders here in place of upstream's
- * lifecycle row and `V2SubagentGroup`. A batch keeps its list-tree lead line
+ * lifecycle row and `V2SubagentGroup`. A batch keeps its lead line, under the honeycomb mark
  * ("Kicked off N subagents", the status summary and the batch's elapsed span)
  * above one line per member. A line reads "Started <title> with <model> <effort> · 1m 41s ›",
  * led by the provider's mark with the status mark in its corner, and opens the subagent's thread;
- * its completion notice is the same line, "<title> finished · 1m 41s ›".
+ * once the subagent ends, "Started" reads "Finished", "Failed" or "Stopped". A completion notice
+ * draws its own line, "<title> finished · 1m 41s ›", only outside the turn that launched it.
  *
  * Status comes from the thread's live subagent roster where the projection
  * keeps it current, falling back to the item's own fields for settled
@@ -23,7 +24,7 @@ import { formatSubagentEffort } from "@t3tools/client-runtime/state/thread-execu
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
-import { ChevronRightIcon, ListTreeIcon } from "./icons/lucide-hugeicons";
+import { CellsIcon, ChevronRightIcon } from "./icons/lucide-hugeicons";
 import { type ComponentProps, memo, type ReactNode, use, useId } from "react";
 
 import { AgentElapsed } from "~/components/chat/AgentElapsed";
@@ -43,6 +44,7 @@ import { ThreadMachineLabel, useThreadMachine } from "~/custom/ThreadMachine";
 import { environmentThreadDetails } from "~/state/threads";
 
 import { ForkProviderMarkOr } from "./icons/ModelPickerProviderGlyph";
+import { FORK_TRANSCRIPT_ROW, FORK_TRANSCRIPT_ROW_ICON } from "./forkTranscriptRow";
 import {
   forkSubagentMembers,
   forkSubagentRowFromAgent,
@@ -84,7 +86,7 @@ export const ForkSubagentGroup = memo(function ForkSubagentGroup(props: {
         data-subagent-group
         role="group"
         aria-labelledby={leadId}
-        className="flex w-full min-w-0 flex-col items-start gap-1 py-0.5 text-sm leading-5"
+        className="flex w-full min-w-0 flex-col items-start text-sm leading-5"
       >
         {batch ? (
           <SubagentBatchLead id={leadId} members={members} environmentId={environmentId} />
@@ -134,6 +136,15 @@ const LiveSubagentLine = memo(function LiveSubagentLine(props: {
   );
 });
 
+/** The line's first word: it says how the subagent ended once it has. */
+const LINE_VERB: Record<ForkSubagentMark, string> = {
+  working: "Started",
+  idle: "Started",
+  done: "Finished",
+  failed: "Failed",
+  stopped: "Stopped",
+};
+
 /** @public — the start line as drawn, without the timeline's state; Storybook renders it on its own. */
 export function ForkSubagentStartLineView(props: {
   readonly member: ForkSubagentTreeRow;
@@ -164,7 +175,7 @@ export function ForkSubagentStartLineView(props: {
       open={props.openThread}
       panel={props.openInPanel ?? true}
     >
-      <span className="shrink-0">{"Started"}</span>
+      <span className="shrink-0">{LINE_VERB[member.mark]}</span>
       {/* A long title gives way before the model and effort do. */}
       <span id={props.titleId} className="min-w-0 truncate text-foreground">
         {member.title}
@@ -175,7 +186,7 @@ export function ForkSubagentStartLineView(props: {
 }
 
 /** A subagent's completion notice as one line, "<title> finished · 1m 41s ›", that opens its
-    thread; the start line stays in the turn that launched it. A question or progress notice, or one
+    thread, for a turn that did not launch it (finishNoticesOnLines hides the rest). A question or progress notice, or one
     whose agent has resumed since, keeps upstream's row. */
 export function ForkSubagentNotice(notice: ComponentProps<typeof SubagentNotificationLink>) {
   const { parentRef, childThreadId, taskIds, outcome } = notice;
@@ -250,24 +261,28 @@ function ForkSubagentLine(props: {
   );
   const content = (
     <>
-      <ForkSubagentLineMark
-        member={member}
-        environmentId={props.environmentId}
-        withStatus={props.withStatus === true}
-      />
-      {props.children}
-      {open && <ThreadMachineLabel tooltip machine={machine} mode="icon" />}
-      {member.startedAt ? (
-        <span className="shrink-0 tabular-nums">
-          {"· "}
-          <AgentElapsed agent={member} />
-        </span>
-      ) : null}
+      <span className={FORK_TRANSCRIPT_ROW_ICON}>
+        <ForkSubagentLineMark
+          member={member}
+          environmentId={props.environmentId}
+          withStatus={props.withStatus === true}
+        />
+      </span>
+      <span className="flex min-w-0 items-center gap-1">
+        {props.children}
+        {open && <ThreadMachineLabel tooltip machine={machine} mode="icon" />}
+        {member.startedAt ? (
+          <span className="shrink-0 tabular-nums">
+            {"· "}
+            <AgentElapsed agent={member} />
+          </span>
+        ) : null}
+      </span>
     </>
   );
-  const line = "flex min-w-0 items-center gap-1 rounded-md px-1 text-sm leading-relaxed";
+  const line = cn(FORK_TRANSCRIPT_ROW, "rounded-md text-sm leading-relaxed");
   return (
-    <div {...props.root} className="flex min-w-0 max-w-full text-muted-foreground">
+    <div {...props.root} className="flex min-w-0 max-w-full py-0.5 text-muted-foreground">
       {open === null ? (
         <span className={line}>
           {content}
@@ -306,7 +321,6 @@ function ForkSubagentLineMark(props: {
   const { member } = props;
   return (
     <SidebarV2StatusBadge
-      className="me-0.5"
       status={
         props.withStatus
           ? { mark: forkSubagentStatusMark(member.mark), seed: member.id }
@@ -356,9 +370,9 @@ function SubagentBatchLead(props: {
   );
   const tree = resolveForkSubagentTree(members, liveAgents);
   return (
-    <span className="flex w-full min-w-0 items-start gap-2 pb-1">
-      <span aria-hidden className="flex size-4 shrink-0 items-center py-px">
-        <ListTreeIcon weight="stroke" className="size-4 text-foreground" />
+    <span className={cn(FORK_TRANSCRIPT_ROW, "w-full items-start pt-0.5 pb-1.5")}>
+      <span className={FORK_TRANSCRIPT_ROW_ICON}>
+        <CellsIcon aria-hidden className="my-0.5 size-4 text-foreground" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col items-start">
         <span id={id} className="w-full min-w-0 truncate text-foreground">

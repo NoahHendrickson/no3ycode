@@ -669,6 +669,7 @@ export const MessageSquarePlusIcon = icon(
 );
 export const EraserIcon = icon("eraser", Hg.EraserIcon, "stroke");
 export const ListTreeIcon = icon("list-tree", Hg.ListTreeIcon, "stroke");
+export const CellsIcon = icon("cells", Hg.CellsIcon, "stroke");
 export const BuildingIcon = icon("building", Hg.BuildingIcon, "themed");
 export const MessagesSquare = MessagesSquareIcon;
 export const FolderTreeIcon = FolderTree;

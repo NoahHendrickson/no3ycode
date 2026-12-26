@@ -6408,9 +6408,24 @@
     in ComposerBackgroundWork.tsx). Every subagent mark picks its logo through
     ForkProviderMarkOr (the model picker's marks, else the avatar or icon).
 
-    A subagent's start line stays where it was launched once it settles: the turn
+    Subagents launched between steps never split them (owner, 2026-12-25): in each
+    stretch of a turn the steps come first, as one summary row, then the subagents
+    as one batch, under a honeycomb mark (Hugeicons' Cells, the subagents chip's icon;
+    owner's pick) (custom/forkSubagentsAfterSteps.ts, one fenced call in
+    MessagesTimeline.logic.ts). A reply that shows, a question, an approval, an
+    error item, a notice or a compaction ends a stretch. While the turn works, the
+    steps since the last launch stay below the batch, where the status line reads
+    the running one; the next launch, held reply or finished subagent moves them up into the
+    summary. So the entries behind the rows are not in time order: read a turn's start
+    and end by createdAt, as deriveTurnFolds does (fenced).
+
+    A subagent's start line stays in its batch once it settles: the turn
     fold never hides a subagent item (fenced in MessagesTimeline.logic.ts), so
-    it is not swapped for a second one further down. Its completion notice
+    it is not swapped for a second one further down. Its first word then says how
+    it ended: "Finished", "Failed" or "Stopped" in place of "Started". So a completion
+    notice in the same turn draws no row and never splits the batch (owner,
+    2026-12-25; finishNoticesOnLines), and a stopped subagent never waits behind
+    "Show N more". Elsewhere the notice
     (upstream's SubagentNotificationLink, swapped for ForkSubagentNotice in a
     fenced branch of TimelineWorkEntryRow) is one muted line in the "Worked for"
     row's type, "<title> finished · 1m 41s ›" (failed / stopped by outcome), led by
@@ -6432,6 +6447,8 @@
     - apps/web/src/custom/ForkSubagentGroup.tsx
     - apps/web/src/custom/forkSubagentTree.ts
     - apps/web/src/custom/forkSubagentTree.test.ts
+    - apps/web/src/custom/forkSubagentsAfterSteps.ts
+    - apps/web/src/custom/forkSubagentsAfterSteps.test.ts
   shadows: []
   watch:
     - apps/web/src/components/chat/TimelineWorkEntryRow.tsx
@@ -7358,7 +7375,13 @@
     trace's py-1 and the status line's pt-1) and tops the gap up to 24px as
     padding on the row's root. Only reply-to-tool, tool-to-reply and
     anything-to-live-line gaps are spaced (a send_to_user sent message counts
-    as a reply); user bubbles and every other row keep upstream's spacing.
+    as a reply), and a context compaction from the replies and tool rows around
+    it; user bubbles and every other row keep upstream's spacing.
+    The one-line rows the fork draws itself (subagent start and finish lines, a
+    batch's lead, the live status line and the working row it falls back to)
+    take WorkLogLine's columns from custom/forkTranscriptRow: a 24px icon slot
+    2px in, the label 6px after it, so every icon and every label lines up down
+    the transcript. The browser guard measures both columns.
     A thread's question or approval card (fork-thread-launch-cards) sits 24px
     from the rows around it: the pass hands its row the missing room as
     `--fork-request-card-above` / `-below`, half each between two such rows,
@@ -7372,6 +7395,7 @@
   tier: 3
   files:
     - apps/web/src/custom/forkTranscriptSpacing.ts
+    - apps/web/src/custom/forkTranscriptRow.ts
   shadows: []
   watch:
     # Fenced wrap of the folded rows and the style on TimelineRowContent's root;
@@ -7379,10 +7403,13 @@
     - apps/web/src/components/chat/MessagesTimeline.tsx
     - apps/web/src/components/chat/WorkLog.tsx
     - apps/web/src/components/chat/TimelineAssistantRows.tsx
+    - apps/web/src/components/chat/TimelineWorkGroupRows.tsx
     - apps/web/src/custom/ForkSubagentGroup.tsx
+    - apps/web/src/custom/ForkLiveStatusLine.tsx
     - apps/web/src/custom/threadLaunchCards/ForkThreadRequestCard.tsx
   verify:
     - apps/web/src/__fork_guards__/forkTranscriptSpacing.test.ts
+    - apps/web/src/__fork_guards__/forkTranscriptColumns.browser.test.tsx
     - apps/web/src/custom/forkTranscriptSpacing.test.ts
 
 - id: fork-inline-code-chip

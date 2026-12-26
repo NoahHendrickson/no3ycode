@@ -47,6 +47,9 @@ describe("fork guard: fork-transcript-spacing", () => {
       "mcp-app",
       "viewed-images",
     ]);
+    expect(timeline).toMatch(
+      /function ContextCompactionTimelineRow[\s\S]*?role="separator"[\s\S]{0,120}className="py-1"/u,
+    );
     const workLog = readSibling("../components/chat/WorkLog.tsx");
     // A reasoning trace is one WorkLogDetails of the default "text" kind.
     expect(workLog).toContain('kind = "text",');
@@ -69,7 +72,7 @@ describe("fork guard: fork-transcript-spacing", () => {
     const sent = assistant.slice(assistant.indexOf("export function SentMessageTimelineRow"));
     expect(sent).toContain('<div className="min-w-0 px-1 py-0.5">');
     expect(readSibling("../custom/ForkSubagentGroup.tsx")).toContain(
-      "flex w-full min-w-0 flex-col items-start gap-1 py-0.5 text-sm leading-5",
+      "flex min-w-0 max-w-full py-0.5 text-muted-foreground",
     );
     expect(readSibling("../custom/threadLaunchCards/ForkThreadRequestCard.tsx")).toContain(
       "pt-(--fork-request-card-above) pb-(--fork-request-card-below)",

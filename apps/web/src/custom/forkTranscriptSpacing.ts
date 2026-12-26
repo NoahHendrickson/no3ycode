@@ -11,7 +11,7 @@ import type { ForkThreadHost } from "./threadLaunchCards/forkThreadHost";
 const FORK_TRANSCRIPT_GAP = 24;
 const CARD_TO_NEXT_TURN_GAP = 48;
 
-type Spacing = "reply" | "work" | "live" | "other";
+type Spacing = "reply" | "work" | "compaction" | "live" | "other";
 
 /** What a row already draws above and below its content, and how it is spaced. */
 interface Box {
@@ -33,7 +33,8 @@ type SpacedRow = MessagesTimelineRow & { readonly forkGaps: Gaps };
 
 // Mirrors upstream's paddings, each pinned by the fork-transcript-spacing guard:
 // TimelineRowContent's pb-* chain, WorkLogBlock's pb-*, a reply's or ungrouped
-// WorkLogRow's and a subagent tree's py-0.5, a reasoning trace's py-1, the line's pt-1.
+// WorkLogRow's and a subagent line's py-0.5, a reasoning trace's py-1, the line's pt-1, a
+// compaction's py-1 around its WorkLogRow.
 function boxOf(row: MessagesTimelineRow, host: ForkThreadHost | null): Box {
   switch (row.kind) {
     case "message": {
@@ -83,6 +84,8 @@ function boxOf(row: MessagesTimelineRow, host: ForkThreadHost | null): Box {
       return row.projectedItem.item.type === "subagent"
         ? { spacing: "work", top: 2, bottom: (row.continuesWorkLog ? 0 : 8) + 2 }
         : { spacing: "other", top: 0, bottom: 8 };
+    case "context-compaction":
+      return { spacing: "compaction", top: 4 + 2, bottom: 8 + 4 + 2 };
     case "turn-fold":
       return { spacing: "other", top: 0, bottom: 6 };
     case "worktree-setup":
@@ -101,8 +104,10 @@ function gapBetween(above: Box | undefined, below: Box): number {
   if (above === undefined) return 0;
   const spaced =
     below.spacing === "live" ||
-    (below.spacing === "reply" && above.spacing === "work") ||
-    (below.spacing === "work" && above.spacing === "reply");
+    (above.spacing !== below.spacing &&
+      above.spacing !== "live" &&
+      above.spacing !== "other" &&
+      below.spacing !== "other");
   return spaced ? Math.max(0, FORK_TRANSCRIPT_GAP - (above.bottom + below.top)) : 0;
 }
 
