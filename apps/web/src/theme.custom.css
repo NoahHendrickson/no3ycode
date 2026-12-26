@@ -3370,10 +3370,8 @@
     [data-slot="menu-sub-trigger"],
     [data-slot="select-item"],
     [data-slot="combobox-item"]
-  ):is(
-    [data-highlighted],
-    [data-popup-open],
-    :hover:not(:where([data-context-menu] *, [data-disabled]))
+  ):is([data-highlighted], [data-popup-open], :hover:not(:where([data-context-menu] *))):not(
+    :where([data-disabled]:hover)
   ),
 :root[data-fork="noahhendrickson-t3code"].dark [data-slot="list-item"]:is(:hover, :focus-visible),
 /* A model row stays lit while the menu its control opened is open, the pointer inside that menu
@@ -3583,12 +3581,14 @@
 
 /* Sticky code header — see `.fork/customizations.yaml#fork-surface-palette`.
    It covers scrolled code, so it needs an opaque fill, and upstream's bg-code is another colour
-   than the block's own fill on the fork's palettes. A message bubble is a third colour, and
-   short, so its header stays in the flow without a fill. */
+   than the block's own fill on the fork's palettes. A message bubble is a third colour,
+   so there the fill sits on the bubble's paint (fork-message-bubble-shape). */
 :root[data-fork="noahhendrickson-t3code"]:not([data-theme-id])
   .chat-markdown-codeblock-header.sticky {
   --fork-code-fill: var(--secondary);
-  background: linear-gradient(var(--fork-code-fill), var(--fork-code-fill)), var(--background);
+  background:
+    linear-gradient(var(--fork-code-fill), var(--fork-code-fill)),
+    var(--fork-code-base, var(--background));
 }
 
 :root[data-fork="noahhendrickson-t3code"].dark:not([data-theme-id])
@@ -3596,11 +3596,11 @@
   --fork-code-fill: color-mix(in oklab, var(--input) 32%, transparent);
 }
 
-:root[data-fork="noahhendrickson-t3code"]:not([data-theme-id])
-  .bg-message
-  .chat-markdown-codeblock-header.sticky {
-  position: static;
-  background: none;
+:root[data-fork="noahhendrickson-t3code"] .bg-message .chat-markdown-codeblock-header.sticky {
+  --fork-code-base: var(
+    --basic-shade,
+    color-mix(in srgb, var(--fork-white) var(--fork-message-bubble-lift, 0%), var(--card))
+  );
 }
 
 /* File and thread links in chat — see `.fork/customizations.yaml#fork-file-link-ink`.
