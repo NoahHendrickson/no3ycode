@@ -8,8 +8,8 @@
  * its menu is open (`theme.custom.css` carries the reveal rules).
  *
  * The pinned block takes the same header while status grouping is on, and the
- * settled tail takes it in every grouping, so every group in the list reads the
- * same way; `section` is "pinned" or "settled" there. The Sprints
+ * Working shelf, snoozed shelf and settled tail take it in every grouping, so
+ * every group in the list reads the same way. The Sprints
  * section (`SidebarV2ListSection`) takes it too, `section` naming its own label.
  */
 import type { ComponentType, ReactNode } from "react";
@@ -42,7 +42,8 @@ export function SidebarV2StatusSectionHeader(props: {
   readonly section: SidebarV2StatusHeaderKey | SidebarV2NamedSection;
   readonly isFirst: boolean;
   /** Under a folder's header (`sidebar-v2-project-status-grouping`): a shorter row, closer to its
-      cards. It counts as part of the folder's section, so hovering it reveals the folder's buttons. */
+      cards, whose caret shows only on hover or keyboard focus. It counts as part of the folder's
+      section, so hovering it reveals the folder's buttons. */
   readonly nested?: boolean;
   readonly collapsed: boolean;
   readonly onToggleCollapsed: () => void;
@@ -108,7 +109,11 @@ export function SidebarV2StatusSectionHeader(props: {
         <SidebarV2SectionCaret
           data-fork-status-section-caret=""
           collapsed={props.collapsed}
-          className="size-3.5 shrink-0"
+          className={cn(
+            "size-3.5 shrink-0",
+            nested &&
+              "opacity-0 transition-[rotate,opacity] group-hover/status-header:opacity-100 group-has-focus-visible/status-header:opacity-100 any-pointer-coarse:opacity-100",
+          )}
         />
       </button>
       {props.renderTrailing || props.renderMarkRead ? (

@@ -3302,10 +3302,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
      shown only while something is pinned, and it collapses the same way: the
      open thread stays visible. Flat and project modes keep the divider. */
   const pinnedSectionShown = statusGrouped && pinnedThreads.length > 0;
-  // The snoozed shelf takes the same header in place of its shelf header while
-  // status grouping is on; the settled tail takes it in every grouping, so it
-  // reads the same however the cards above it are sectioned.
-  const snoozedSectionShown = statusGrouped && snoozedThreads.length > 0;
+  // The Working, Snoozed and Settled groups take the same header in every
+  // grouping, so they read the same however the cards above are sectioned.
+  const workingSectionShown = workingThreads.length > 0;
+  const snoozedSectionShown = snoozedThreads.length > 0;
   const settledSectionShown = settledCount > 0;
   const pinnedCollapsed = pinnedSectionShown && collapsedStatusSections.has("pinned");
   const keepOpenRow = useCallback(
@@ -5584,6 +5584,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         statusSection={statusSection}
         inStatusSection={
           statusSection !== undefined ||
+          (section === "working" && workingSectionShown) ||
           (section === "snoozed" && snoozedSectionShown) ||
           (section === "settled" && settledSectionShown) ||
           /* fork:begin fork-sprints — see .fork/customizations.yaml#fork-sprints */
@@ -6410,6 +6411,29 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     // under the inbox until they need you. Same header shape as
                     // the two shelves below; its rows stay full cards so their
                     // live status shows. Vanishes entirely at count 0.
+                    /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
+                       Same header as the status sections in every grouping, leaving upstream's
+                       hairline shelf below unreached. */
+                    if (workingSectionShown) {
+                      items.push(
+                        <SidebarV2StatusSectionHeader
+                          key="status-section-header:working"
+                          section="working"
+                          isFirst={items.every((item) => item === null)}
+                          collapsed={!workingShelfExpanded}
+                          onToggleCollapsed={toggleWorkingShelf}
+                          renderTrailing={hasGroupingHeaders ? renderGroupingControls : undefined}
+                          /* fork:begin sidebar-section-mark-read — see .fork/customizations.yaml#sidebar-section-mark-read */
+                          renderMarkRead={() => (
+                            <SidebarV2SectionMarkRead threads={workingThreads} now={snoozeNow} />
+                          )}
+                          /* fork:end sidebar-section-mark-read */
+                        />,
+                      );
+                      for (const thread of visibleWorkingThreads) {
+                        items.push(renderThreadRow(thread, "working"));
+                      }
+                    } else /* fork:end sidebar-v2-status-grouping */
                     if (workingThreads.length > 0) {
                       items.push(
                         <li
@@ -6463,8 +6487,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                     // collapsed); rows only when expanded. Vanishes entirely at
                     // count 0.
                     /* fork:begin sidebar-v2-status-grouping — see .fork/customizations.yaml#sidebar-v2-status-grouping
-                       Same header as the status sections; the shelf's own
-                       expanded flag still decides which rows paint. */
+                       Same header as the status sections in every grouping, leaving upstream's
+                       hairline shelf below unreached; the shelf's expanded flag picks the rows. */
                     if (snoozedSectionShown) {
                       items.push(
                         <SidebarV2StatusSectionHeader

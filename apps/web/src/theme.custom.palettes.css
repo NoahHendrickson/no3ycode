@@ -256,6 +256,7 @@
       [data-slot="menu-checkbox-item"],
       [data-slot="menu-radio-item"],
       [data-slot="menu-sub-trigger"],
+      [data-fork-menu-search],
       [data-slot="select-item"],
       [data-slot="combobox-item"],
       [data-slot="list-item"]
@@ -1925,14 +1926,23 @@
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
   :is(
-    [data-fork-liquid-glass-popup="solid"],
+    [data-fork-liquid-glass-popup="solid"]:not([data-fork-row-hover-card]),
     /* A closing tooltip gives its hole back before it fades, so it fades out solid. */
-    [data-slot="tooltip-popup"][data-fork-liquid-glass-popup="glass"][data-ending-style],
-    /* Row hover cards open beside the sidebar, where their blur doesn't show on screen and a
-       bright new-agent picture read straight through them (owner: solid, 2026-12-05). */
-    [data-fork-row-hover-card]
+    [data-slot="tooltip-popup"][data-fork-liquid-glass-popup="glass"][data-ending-style]
   ) {
   background: var(--fork-liquid-glass-sidebar);
+}
+
+/* Row hover cards are solid in the chat's own colour (owner): they open over the chat, where a
+   blur doesn't show over the native glass and a bright new-agent picture read straight through.
+   Whole-window vibrancy has no solid stage to match, so it keeps the popup material. */
+:root[data-fork="noahhendrickson-t3code"]:not(
+    [data-fork-sidebar-vibrancy="true"]
+  ).dark[data-fork-theme="cool-darker"]
+  [data-fork-row-hover-card] {
+  background: var(--fork-flat-glass-base);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="liquid-glass"].dark[data-fork-theme="cool-darker"]
