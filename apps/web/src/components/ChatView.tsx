@@ -534,7 +534,7 @@ import {
 /* fork:end fork-stage-columns */
 /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
 import { renderComposerContextStripFallback } from "~/custom/composerContextStrip";
-import { ComposerBackgroundWorkChip } from "~/custom/ComposerBackgroundWork";
+import { ComposerBackgroundWorkChips } from "~/custom/ComposerBackgroundWork";
 import { ThreadLinkedIssueBadgeControl } from "./ThreadStatusIndicators";
 import { ComposerControl } from "./chat/ComposerControl";
 import { ComposerPullRequestChip } from "~/custom/ComposerPullRequestChip";
@@ -3371,7 +3371,7 @@ export default function ChatView(props: ChatViewProps) {
           ...(originLink.open === undefined ? {} : { open: openOriginStable }),
         };
   /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
-     Working fleets and monitoring leave the banner stack for a chip above the composer, beside
+     Working fleets and monitoring leave the banner stack for chips above the composer, beside
      the thread's PR (custom/ComposerBackgroundWork). Stop handler and task list come from
      useThreadLifecycle, like upstream's row. */
   const composerBackgroundWork = composerBackgroundWorkItems(
@@ -4175,7 +4175,13 @@ export default function ChatView(props: ChatViewProps) {
         />
         {activeThreadShell?.issues?.length ? (
           <ThreadLinkedIssueBadgeControl
-            render={<ComposerControl size="xs" className="min-w-0 max-w-28 shrink" />}
+            render={
+              <ComposerControl
+                size="xs"
+                data-fork-composer-status-chip="issue"
+                className="min-w-0 max-w-28 shrink"
+              />
+            }
             environmentId={activeThreadRef.environmentId}
             threadRef={activeThreadRef}
             issues={activeThreadShell.issues}
@@ -4183,7 +4189,8 @@ export default function ChatView(props: ChatViewProps) {
           />
         ) : null}
         {composerBackgroundWork.length > 0 ? (
-          <ComposerBackgroundWorkChip
+          <ComposerBackgroundWorkChips
+            threadId={activeThread.id}
             items={composerBackgroundWork}
             stopping={isStoppingBackgroundWork}
             canStop={canStopBackgroundWork}

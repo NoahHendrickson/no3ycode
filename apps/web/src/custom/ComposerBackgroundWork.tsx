@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts/baseSchemas";
 import { ArrowUpRightIcon } from "./icons/lucide-hugeicons";
 
@@ -8,11 +9,14 @@ import { ComposerControl } from "~/components/chat/ComposerControl";
 import { Popover, PopoverClose, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 
 import {
-  composerBackgroundWorkLabel,
+  composerSubagentProviders,
+  composerSubagentStopTargets,
   glanceCommandLabel,
+  splitComposerBackgroundWork,
   type ComposerBackgroundWorkItem,
+  type ComposerSubagentProvider,
 } from "./composerBackgroundWork.logic";
-import { BackgroundWorkLayersMark } from "./BackgroundWorkLayersMark";
+import { SubagentCellsMark } from "./SubagentCellsMark";
 import { EnvironmentSubagentAvatar } from "~/components/chat/V2LifecycleRow";
 import { cn } from "~/lib/utils";
 import {
@@ -24,24 +28,120 @@ import { formatForkSubagentModel, type ForkSubagentTreeRow } from "./forkSubagen
 import { ForkProviderMarkOr, hasForkProviderMark } from "./icons/ModelPickerProviderGlyph";
 import { SidebarV2StatusMark } from "./SidebarV2StatusIndicator";
 import { StopSquareIcon } from "./StopSquareIcon";
+import { useStopComposerSubagents } from "./useStopComposerSubagents";
 
 export interface ComposerBackgroundWorkViewProps {
-  /** A subagent's task row draws its identity: mark, status, title, model (composerBackgroundWorkItems). */
+  readonly kind: "subagents" | "monitoring";
+  /** This kind's tasks alone. A subagent's task row draws its identity: mark, status, title, model (composerBackgroundWorkItems). */
   readonly items: ReadonlyArray<ComposerBackgroundWorkItem>;
   readonly stopping: boolean;
   /** False when Stop has nothing to act on (mid-turn, or no operate scope): the square is not drawn. */
   readonly canStop: boolean;
+  /** This chip's square stops the other kind too, and says so. */
+  readonly stopsEverything?: boolean;
   readonly onStop: () => void;
   readonly onOpenThread: (threadId: ThreadId) => void;
   readonly environmentId: EnvironmentId;
 }
 
-/** Background work as a chip above the composer (fork-composer-shell): the label opens the task
- * list, a subagent's row opens its thread, and the square stops it all. @public — Storybook draws it. */
-export function ComposerBackgroundWorkChip(props: ComposerBackgroundWorkViewProps) {
-  const label = props.stopping ? "Stopping..." : composerBackgroundWorkLabel(props.items);
+/** Background work above the composer (fork-composer-shell): subagents and monitoring each get a
+ * chip. The server stops a whole thread or one subagent, never the monitors alone, so beside
+ * subagents the monitoring chip has no square; once it is alone, the thread's Stop is its Stop.
+ * A subagent with no stop of its own (most native ones) makes the subagents' square stop it all. */
+export function ComposerBackgroundWorkChips(
+  props: Omit<ComposerBackgroundWorkViewProps, "kind"> & { readonly threadId: ThreadId },
+) {
+  const { subagents, monitoring } = splitComposerBackgroundWork(props.items);
+  const mixed = subagents.length > 0 && monitoring.length > 0;
+  const stopTargets = mixed ? composerSubagentStopTargets(subagents) : null;
+  const subagentStop = useStopComposerSubagents(props.environmentId, props.threadId, subagents);
   return (
-    <span data-fork-composer-status-chip="background-work">
+    <>
+      {subagents.length > 0 ? (
+        <ComposerBackgroundWorkChip
+          kind="subagents"
+          items={subagents}
+          stopping={props.stopping || subagentStop.stopping}
+          canStop={props.canStop}
+          stopsEverything={mixed && stopTargets === null}
+          onStop={stopTargets === null ? props.onStop : () => void subagentStop.stop(stopTargets)}
+          onOpenThread={props.onOpenThread}
+          environmentId={props.environmentId}
+        />
+      ) : null}
+      {monitoring.length > 0 ? (
+        <ComposerBackgroundWorkChip
+          kind="monitoring"
+          items={monitoring}
+          stopping={props.stopping}
+          canStop={props.canStop && !mixed}
+          onStop={props.onStop}
+          onOpenThread={props.onOpenThread}
+          environmentId={props.environmentId}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function subagentBrandStyle(brand: string | null) {
+  return brand === null ? undefined : ({ "--fork-subagent-brand": brand } as CSSProperties);
+}
+
+/** Subagents on several providers: each provider's mark and count in a pill of its colour. */
+function SubagentProviderPills(props: {
+  readonly providers: ReadonlyArray<ComposerSubagentProvider>;
+  readonly environmentId: EnvironmentId;
+}) {
+  return (
+    <span aria-hidden data-fork-subagent-pills>
+      {props.providers.map(({ key, brand, count, member }) => (
+        <span
+          key={key}
+          data-fork-subagent-pill
+          data-subagent-tint={brand === null ? undefined : ""}
+          style={subagentBrandStyle(brand)}
+        >
+          <ForkProviderMarkOr
+            driver={forkSubagentMarkDriver(member)}
+            size="0.75rem"
+            fallback={
+              <EnvironmentSubagentAvatar
+                environmentId={props.environmentId}
+                providerInstanceId={member.providerInstanceId}
+                driver={member.driver}
+                remote={member.remote}
+                className="size-3 rounded-none border-0 bg-transparent ring-0"
+                iconClassName="size-3"
+              />
+            }
+          />
+          {count}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** One kind of background work: the label opens the task list, a subagent's row opens its thread,
+ * and the square stops it. @public — Storybook draws it. */
+export function ComposerBackgroundWorkChip(props: ComposerBackgroundWorkViewProps) {
+  const subagents = props.kind === "subagents";
+  const count = props.items.length;
+  const providers = subagents ? composerSubagentProviders(props.items) : [];
+  // One provider colours the whole chip; several each get a pill in a neutral one.
+  const brand = providers.length === 1 ? (providers[0]?.brand ?? null) : null;
+  const name = subagents ? `${count} ${count === 1 ? "subagent" : "subagents"}` : "Monitoring";
+  const label = props.stopping ? "Stopping..." : name;
+  const stopName =
+    props.stopsEverything === true ? "all background work" : subagents ? "subagents" : "monitoring";
+  const stopLabel = props.stopping ? `Stopping ${stopName}` : `Stop ${stopName}`;
+  return (
+    <span
+      data-fork-composer-status-chip="background-work"
+      data-subagent-tint={brand === null ? undefined : ""}
+      style={subagentBrandStyle(brand)}
+    >
       {/* A button's children are presentational, so "Stopping..." is announced from here. */}
       <span role="status" className="sr-only">
         {label}
@@ -54,7 +154,7 @@ export function ComposerBackgroundWorkChip(props: ComposerBackgroundWorkViewProp
               size="xs"
               data-fork-status-chip-main
               data-fork-status-chip-solo={props.canStop ? undefined : ""}
-              aria-label={`${label}: show background work`}
+              aria-label={`${label}: show ${subagents ? "subagents" : "background work"}`}
             />
           }
         >
@@ -63,17 +163,20 @@ export function ComposerBackgroundWorkChip(props: ComposerBackgroundWorkViewProp
             aria-hidden
             className="flex size-3.5 shrink-0 items-center justify-center"
           >
-            <BackgroundWorkLayersMark />
+            {subagents ? <SubagentCellsMark /> : <ComputerActivityIcon className="size-3.5" />}
           </span>
           <span aria-hidden className="min-w-0 truncate">
             {label}
           </span>
+          {providers.length > 1 ? (
+            <SubagentProviderPills providers={providers} environmentId={props.environmentId} />
+          ) : null}
         </PopoverTrigger>
         <PopoverPopup
           side="top"
           align="start"
           sideOffset={6}
-          width={props.items.some((item) => item.kind === "subagent") ? "md" : "sm"}
+          width={subagents ? "md" : "sm"}
           padding="compact"
           data-fork-background-work-popup
         >
@@ -93,7 +196,8 @@ export function ComposerBackgroundWorkChip(props: ComposerBackgroundWorkViewProp
         <ComposerControl
           size="xs"
           data-fork-status-chip-stop
-          aria-label={props.stopping ? "Stopping background work" : "Stop background work"}
+          aria-label={stopLabel}
+          title={stopLabel}
           disabled={props.stopping}
           onClick={props.onStop}
         >
