@@ -20,6 +20,9 @@ import { serverEnvironment } from "../../state/server";
 import { HiddenThreadContext } from "./backgroundThread";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import { UsageRow, type UsageTone } from "./ThreadDetailsUsage";
+/* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters */
+import { THREAD_DETAILS_METER_GRID_CLASS } from "../../custom/ThreadDetailsMeter";
+/* fork:end fork-thread-details-meters */
 
 const IDLE_HOST_RESOURCES_ATOM = Atom.make(
   AsyncResult.initial<HostResourcesSnapshot, never>(),
@@ -194,7 +197,9 @@ export function ThreadDetailsMachineLoad({
       showHeading={false}
       data-thread-details-compact-rows
     >
-      <div className="grid grid-cols-[auto_minmax(1.5rem,1fr)_auto] gap-x-3 text-xs">
+      {/* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters */}
+      <div className={THREAD_DETAILS_METER_GRID_CLASS}>
+        {/* fork:end fork-thread-details-meters */}
         <UsageRow
           label={gt({ context: "machine load row label" })`CPU`}
           fill={snapshot.cpuUtilization === null ? null : percentOf(snapshot.cpuUtilization)}

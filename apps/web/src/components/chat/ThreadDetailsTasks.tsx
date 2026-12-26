@@ -9,6 +9,12 @@ import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { type TaskListPlan } from "../../session-logic";
 import { Button } from "../ui/button";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
+/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+import {
+  THREAD_DETAILS_PANEL_INSET_CLASS,
+  THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS,
+} from "./threadDetailsPanelStyles";
+/* fork:end fork-thread-details-alignment */
 
 const STATUS_LABEL = {
   pending: msg({ context: "task step that has not started" })`Pending`,
@@ -51,7 +57,14 @@ export function ThreadDetailsTasks({
         showHeading={false}
         data-thread-details-compact-rows
       >
-        <div className="flex h-6 min-w-0 items-center gap-2 px-2.5 text-xs">
+        {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+        <div
+          className={cn(
+            "flex h-6 min-w-0 items-center gap-2 text-xs",
+            THREAD_DETAILS_PANEL_INSET_CLASS,
+          )}
+        >
+          {/* fork:end fork-thread-details-alignment */}
           <span className="shrink-0 text-muted-foreground">{gt`Tasks`}</span>
           <span
             className="min-w-0 flex-1 truncate text-left text-foreground/80"
@@ -73,6 +86,9 @@ export function ThreadDetailsTasks({
         <Button
           variant="ghost-muted"
           size="micro"
+          /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+          className="-me-0.5"
+          /* fork:end fork-thread-details-alignment */
           aria-expanded={expanded}
           aria-label={
             expanded
@@ -82,10 +98,14 @@ export function ThreadDetailsTasks({
           onClick={() => setExpanded((value) => !value)}
         >
           {count}
-          <ChevronDownIcon
-            aria-hidden
-            className={cn("size-3 shrink-0 transition-transform", !expanded && "-rotate-90")}
-          />
+          {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+          <span className={THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS}>
+            <ChevronDownIcon
+              aria-hidden
+              className={cn("size-4 transition-transform", !expanded && "-rotate-90")}
+            />
+          </span>
+          {/* fork:end fork-thread-details-alignment */}
         </Button>
       }
     >
@@ -94,14 +114,28 @@ export function ThreadDetailsTasks({
         className="relative flex max-h-48 flex-col overflow-y-auto text-xs"
       >
         {!expanded && !current ? (
-          <li className="px-2.5 py-1 text-muted-foreground/60">{gt`All done`}</li>
-        ) : null}
+          /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+          <li
+            className={cn("py-1 text-muted-foreground/60", THREAD_DETAILS_PANEL_INSET_CLASS)}
+          >{gt`All done`}</li>
+        ) : /* fork:end fork-thread-details-alignment */
+        null}
         {(expanded ? plan.steps : current ? [current] : []).map((step) => (
-          <li key={step.id} className="flex min-w-0 items-start gap-2 px-2.5 py-1">
+          /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+          <li
+            key={step.id}
+            className={cn(
+              "flex min-w-0 items-start gap-2.5 py-1",
+              THREAD_DETAILS_PANEL_INSET_CLASS,
+            )}
+          >
+            {/* fork:end fork-thread-details-alignment */}
             <span
               aria-hidden
               className={cn(
-                "flex h-4 shrink-0 items-center [&>svg]:size-3.5",
+                /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+                "flex h-4 shrink-0 items-center [&>svg]:size-4",
+                /* fork:end fork-thread-details-alignment */
                 step.status === "completed"
                   ? "text-success"
                   : step.status === "running"

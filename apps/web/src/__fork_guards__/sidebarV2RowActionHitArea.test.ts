@@ -222,7 +222,7 @@ describe("fork guard: sidebar-v2-row-action-hit-area", () => {
     expect(v2RowReveal).toContain(
       "group-any-hover/v2-row:w-auto group-any-hover/v2-row:opacity-100",
     );
-    expect(v2RowReveal).toContain("focus-within:w-auto focus-within:overflow-visible");
+    expect(actionCell).toContain("focus-within:w-auto focus-within:overflow-visible");
     // The chrome rows' share of the same axis: 4px, and only 4px — the list
     // pays for its own scroll gutter now (fork-sidebar-chrome guards that), so
     // a scrollbar term reappearing here would double-count it.

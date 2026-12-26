@@ -81,7 +81,9 @@
     on its own slowly drifting weight with a lean to the middle, so speech
     reads uneven rather than as one shape (dots in silence), on a -56…-20 dB
     scale, painted in the capsule's dark ink; it never scrolls a history. It
-    undoes upstream's worklet level easing (speech/pcmWorklet.ts, 75 ms up,
+    listens to the recording's own levels (session.subscribeLevel), since the
+    speech hook reports 0 to an editor that does not opt in to a re-render per
+    level. It undoes upstream's worklet level easing (speech/pcmWorklet.ts, 75 ms up,
     200 ms down) so the bars drop the moment speech stops; that inversion is
     an accepted trade-off for leaving upstream's worklet untouched.
     Attach stays in the control row, disabled rather than hidden for the
@@ -998,6 +1000,13 @@
     branch (nothing to yield to) can show the full name. Branch and model both read
     at --muted-foreground; only the PR badge carries a colour.
 
+    While the jump modifier is held, the shortcut hint takes the status mark's
+    place (a column of its own on a thread card, the title line on a Projects
+    card) or a slim row's time slot, so it never covers the row's marks, title
+    or second line, and hover holds the row's actions back until it goes.
+    It is plain text in the second line's type, with no pill around it. One
+    module, custom/sidebarV2JumpHint, owns it.
+
     The edges and rhythm are derived in custom/sidebarV2CardAlignment, the way
     the trailing column's already were: the card's padding and row gap, the
     title gap, the status box, the list gap and the project header's padding,
@@ -1105,6 +1114,7 @@
     - apps/web/src/custom/SidebarV2ThreadCardMeta.tsx
     - apps/web/src/custom/icons/WorktreeIcon.tsx
     - apps/web/src/custom/sidebarV2CardAlignment.ts
+    - apps/web/src/custom/sidebarV2JumpHint.tsx
     - apps/web/src/custom/sidebarV2RowPolicy.ts
     - apps/web/src/custom/SidebarV2WokeCard.browser.test.tsx
     - apps/web/src/theme.custom.css
@@ -1125,7 +1135,7 @@
     # boring folders. Its card case is ported as custom/SidebarV2WokeCard.browser.test.tsx,
     # which waits for the card instead of upstream's Woke label (fork cards keep status in
     # their own cell) and turns on the snooze capability the fake server leaves out.
-    # The card's JumpHintBadge carries the test's [data-jump-hint]; the test holds for
+    # The fork's hint (custom/sidebarV2JumpHint) carries the test's [data-jump-hint]; the test holds for
     # the hint delay on fake timers instead of a Date.now that reads every deadline as due.
     - apps/web/src/components/Sidebar.shortcuts.browser.test.tsx
     # The fork customizes upstream's canonical Sidebar V2 implementation in place.
@@ -3337,6 +3347,89 @@
     - apps/web/src/components/usage/UsagePage.tsx
   verify:
     - apps/web/src/__fork_guards__/forkUsageLimits.test.ts
+
+- id: fork-thread-details-meters
+  intent: >
+    Every bar in the thread details (usage limits, context window, machine
+    load) is one meter: a 4px fully rounded track and fill, with the pace or
+    auto-compact mark standing in a gap between two tracks instead of crossing
+    the bar. Upstream fills a whole tile per limit and draws a 3px hairline
+    for the rest. A limit is a full-width row, never two side by side (owner,
+    2026-12-26): its label and share over the meter, as on the Usage view
+    (fork-usage-limits-surface), and keeps upstream's link, tooltip, tones and
+    pace arrow. Context never changes colour as it fills (owner, 2026-12-26);
+    upstream turns it amber at 80% and red at 90%. Limits take the stronger fill; context and machine
+    load the muted one, on shared column floors so their bars line up across
+    the two sections.
+  tier: 4
+  files:
+    - apps/web/src/custom/ThreadDetailsMeter.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/ThreadDetailsUsage.tsx
+    - apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkUsageLimits.test.ts
+
+- id: fork-lineage-status
+  intent: >
+    Lineage in the thread details is one collapsing section, closed until
+    opened and remembered, with every agent in one list (owner, 2026-12-26:
+    "the previous agents thing is stupid"). Closed, its heading sums the
+    agents up ("2 working · 1 done"), with any running agent that has no thread
+    yet; the parent and fork rows stay visible.
+    A row reads like the transcript's inline subagent line: the provider mark
+    with the sidebar's status mark in its corner, then "title · 2m" in muted
+    text, with a word in place of the time only for waiting, queued and
+    stopped. The stop button shows on hover, and at all times on touch, in
+    muted ink so red only means failed. Upstream splits finished agents into
+    Previous agents and says a status four ways, and its blue running dot is
+    the fork's color for finished. Workflow members, side chats, forks and
+    linked-environment rows read the same way. A workflow phase keeps its
+    mark beside the chevron. The other hosts of ThreadRelationshipIcon keep
+    its dot.
+  tier: 4
+  files:
+    - apps/web/src/custom/lineageStatus.ts
+    - apps/web/src/custom/LineageRowBody.tsx
+    - apps/web/src/custom/useLineageExpanded.ts
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/ThreadRelationshipIcon.tsx
+    - apps/web/src/components/chat/ThreadRelationshipsControl.tsx
+    - apps/web/src/components/chat/ThreadLineageWorkflowRow.tsx
+    - apps/web/src/components/chat/ThreadRelationshipsControl.browser.test.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkSubagentSpawnCard.test.ts
+    - apps/web/src/components/chat/ThreadRelationshipsControl.browser.test.tsx
+
+- id: fork-thread-details-alignment
+  intent: >
+    Icons in the thread details sit in one 16px column on each side, centred
+    19px from the row's edge, and every chevron, heading action, status mark
+    and stop button lands on the right one (owner, 2026-12-26: "a lot of
+    misalignment and different sizes for icons"). Upstream centres them at
+    four offsets, 12 to 16px in size. Split halves are 38px wide so their
+    centred chevron meets the column. A count ends 6px before the
+    column. Agent names are 13px like the other rows. Plain values end at the row's 11px text edge.
+  tier: 4
+  files: []
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/threadDetailsPanelStyles.ts
+    - apps/web/src/components/chat/ThreadDetailsSection.tsx
+    - apps/web/src/components/chat/ThreadDetailsTasks.tsx
+    - apps/web/src/components/chat/ThreadDetailsUsage.tsx
+    - apps/web/src/components/chat/ThreadDetailsPanel.tsx
+    - apps/web/src/components/chat/ThreadRelationshipsControl.tsx
+    - apps/web/src/components/chat/ThreadLineageWorkflowRow.tsx
+    - apps/web/src/components/chat/ThreadServersPanel.tsx
+    - apps/web/src/components/chat/ThreadAutomationsPanel.tsx
+    - apps/web/src/components/ProjectScriptsControl.tsx
+    - apps/web/src/components/GitActionsControl.tsx
+    - apps/web/src/components/ui/collapsible-section-header.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkSubagentSpawnCard.test.ts
 
 - id: fork-composer-usage-limits
   intent: >

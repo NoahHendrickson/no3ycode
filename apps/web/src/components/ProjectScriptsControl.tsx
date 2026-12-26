@@ -465,11 +465,15 @@ export default function ProjectScriptsControl({
           }
           label={isPanel ? gt`Add project script` : gt`Add action`}
         >
-          <PlusIcon className="size-3.5" />
+          {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+          <PlusIcon className={isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3.5"} />
+          {/* fork:end fork-thread-details-alignment */}
           <span
             className={cn(
               "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
-              isPanel && cn("not-sr-only ml-0.5", THREAD_DETAILS_PANEL_LABEL_CLASS),
+              /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+              isPanel && cn("not-sr-only ml-0", THREAD_DETAILS_PANEL_LABEL_CLASS),
+              /* fork:end fork-thread-details-alignment */
             )}
           >
             {isPanel ? gt`Add project script` : gt`Add action`}

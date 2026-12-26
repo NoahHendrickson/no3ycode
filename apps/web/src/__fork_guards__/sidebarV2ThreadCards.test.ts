@@ -100,6 +100,17 @@ describe("fork guard: sidebar-v2-thread-cards", () => {
     expect(SIDEBAR_V2_TRAILING_OFFSET.threadCardEnd).toBe(`pe-${contentEnd / 4}`);
   });
 
+  it("gives the jump hint the room and the axis of the status mark it replaces", () => {
+    const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;
+    const spacing = (prefix: string, className: string) =>
+      Number(new RegExp(`(?:^|\\s)${prefix}-([\\d.]+)`, "u").exec(className)?.[1]) * 4;
+    const { threadCardHint, threadCardEnd, threadCardStatus } = SIDEBAR_V2_TRAILING_OFFSET;
+    const width = spacing("min-w", threadCardHint);
+    const end = spacing("pe", threadCardHint);
+    expect(width).toBe(spacing("pe", threadCardEnd));
+    expect(end + (width - end) / 2).toBe(spacing("end", threadCardStatus) + px.statusBoxWidth / 2);
+  });
+
   it("hints the drawn height of a thread card", () => {
     const px = SIDEBAR_V2_CARD_ALIGNMENT_PX;
     expect(SIDEBAR_V2_CARD_ALIGNMENT.threadCardRowGap).toBe(`gap-${px.threadCardRowGap / 4}`);
