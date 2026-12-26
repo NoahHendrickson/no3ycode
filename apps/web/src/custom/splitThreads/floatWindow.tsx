@@ -56,8 +56,8 @@ type FloatBehind = readonly {
   readonly top: number;
 }[];
 
-/** On Glass the window shows the stage through it, as the docked details
-    card does, so nothing of the column may paint under it. Each pane behind
+/** On Glass the window shows the stage through it, so nothing of the
+    column may paint under it. Each pane behind
     it gets the window's frame in its own coordinates as custom properties,
     which theme.custom.palettes.css turns into a rounded hole on Glass only.
     Offsets are read once per layout or gesture, so a drag only writes. */

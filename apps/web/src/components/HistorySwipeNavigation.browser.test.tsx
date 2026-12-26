@@ -35,6 +35,9 @@ describe("HistorySwipeNavigation", () => {
     ["scrolling at a scroller's left edge keeps the thread", "light", 0, -130, false],
     ["scrolling at a scroller's right edge keeps the thread", "light", 800, 130, false],
     ["scrolling over a preview panel keeps the thread", "preview-panel", 0, -130, false],
+    /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+    ["swiping back over the docked thread details navigates", "thread-details", 0, -130, true],
+    /* fork:end fork-details-side-panel */
     ["scrolling over a desktop preview keeps the thread", "preview-viewport", 0, 130, false],
     ["scrolling over a streamed preview keeps the thread", "server-browser", 0, -130, false],
     ["swiping back over a panel without overflow navigates", "none", 0, -130, true],
@@ -49,6 +52,12 @@ describe("HistorySwipeNavigation", () => {
     const viewport = root.appendChild(document.createElement("div"));
     const noOverflow = !scroller.startsWith("shadow") && scroller !== "light";
     if (scroller === "preview-panel") panel.setAttribute("data-preview-panel-mode", "inline");
+    /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+    if (scroller === "thread-details") {
+      panel.setAttribute("data-preview-panel-mode", "inline");
+      viewport.setAttribute("data-thread-details-panel", "inline");
+    }
+    /* fork:end fork-details-side-panel */
     if (scroller === "preview-viewport") panel.setAttribute("data-preview-viewport", "tab");
     if (scroller === "server-browser") panel.setAttribute("data-server-browser-surface", "tab");
     if (scroller === "alertdialog") panel.setAttribute("role", "alertdialog");

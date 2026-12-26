@@ -46,14 +46,13 @@ import {
 } from "./sprintPanelState";
 import { SPRINT_HEADER_TILE_HEIGHT, SprintTile } from "./SprintTile";
 
-export function useSprintThreadSplit(
+/** Where a project's chat sits beside its routed thread. `key` is null off a project thread. */
+export function useProjectChatSeat(
   thread: EnvironmentThreadShell | null,
-  parentPanel: SideChatParentPanel,
+  child: ScopedThreadRef,
   workspace: HTMLElement | null,
   maximized: boolean,
 ) {
-  const router = useRouter();
-  const child = parentPanel.hostRef;
   const childKey = scopedThreadKey(child);
   const view = useLocation({ select: (location) => sprintChildView(location.state, childKey) });
   const owner = view && thread ? threadParentOf(thread) : null;
@@ -72,6 +71,18 @@ export function useSprintThreadSplit(
     Schema.Boolean,
   );
   const inline = wide && !closed && !maximized;
+  return { childKey, view, owner, sprint, key, row, leadRow, wide, inline, setClosed };
+}
+
+export function useSprintThreadSplit(
+  seat: ReturnType<typeof useProjectChatSeat>,
+  parentPanel: SideChatParentPanel,
+  workspace: HTMLElement | null,
+  maximized: boolean,
+) {
+  const router = useRouter();
+  const child = parentPanel.hostRef;
+  const { childKey, view, owner, sprint, key, row, leadRow, wide, inline, setClosed } = seat;
   const { active, durationMs } = usePanelAnimationSettings();
   const presence = usePanelPresence(inline, key, active && wide, key, durationMs);
   const [drawer, setDrawer] = useState<string | null>(null);

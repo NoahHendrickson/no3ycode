@@ -202,6 +202,17 @@ describe("SidebarRowHoverCard", () => {
     const updateButton = screen.getByRole("button", { name: "Update detail" }).element();
     updateButton.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await expect.element(page.getByText("Updated detail")).toBeVisible();
+
+    // A rename field handing focus back to its row leaves the card closed.
+    const rowElement = row.element() as HTMLElement;
+    const field = rowElement.appendChild(document.createElement("input"));
+    field.focus();
+    await expect.element(page.getByText("Updated detail")).not.toBeInTheDocument();
+    rowElement.focus();
+    field.remove();
+    await expect.element(row).toHaveFocus();
+    expect(document.querySelector("[data-popup-open]")).toBeNull();
+    await expect.element(page.getByText("Updated detail")).not.toBeInTheDocument();
   });
 
   it("releases the hover card if the hovered row replaces its DOM node while staying mounted", async () => {
