@@ -819,8 +819,8 @@ export const StrokeGlyphs = {
   FullScreen: stroked(Hg.FullScreenIcon),
 } as const;
 
-/** Layers02's raw parts, for the background-work mark, which masks a fill per layer with them. */
-export const LAYERS_02_GLYPH: IconSvgElement = Hg.Layers02Icon;
+/** Cells' raw parts, for the subagents mark, which fills one cell at a time. */
+export const CELLS_GLYPH: IconSvgElement = Hg.CellsIcon;
 
 /**
  * lucide's escape hatch for one-off glyphs drawn from path data (upstream's

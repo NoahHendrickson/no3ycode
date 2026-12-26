@@ -6,6 +6,7 @@ import figma from "figma";
 // The list is the chip's own hover popover; the chip renders it from its items.
 export default {
   example: figma.tsx`<ComposerBackgroundWorkChip
+  kind={kind}
   items={items}
   stopping={stopping}
   canStop={canStop}

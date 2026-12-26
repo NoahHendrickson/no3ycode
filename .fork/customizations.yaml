@@ -4035,11 +4035,13 @@
     thread's PR (custom/ComposerPullRequestChip, resolved as the branch picker
     resolves it; open, merged and closed PRs fill with their state's colour
     under a bright top rim, a draft stays neutral; Glass keeps those colours and
-    draws the chip as the full-pill Chip of the owner's "Liquid Glass recreations"
+    draws the chip, at iOS-smoothed 14px corners, as the Chip of the owner's "Liquid Glass recreations"
     Figma (GmzMWoee5bTlx0QcvB8m0w 9:442), lit from both ends, hover and press a white
     wash, wherever the composer variant is drawn (the ready-to-merge card and a
     project's PR list too), while other themes and the row variant keep the
-    flatter chip; an open PR's CI (its link snapshot's checksState) rides the chip's end as an inner pill, a still dot
+    flatter chip; a linked issue draws as one of the row's chips in every theme; on Glass
+    every other chip in the row takes the same finish and corners in a dimmer neutral light (owner), except the new agent screen's stash, which keeps the
+    picture's glass; an open PR's CI (its link snapshot's checksState) rides the chip's end as an inner pill, a still dot
     from SidebarV2StatusIndicator (amber running, green passing, red failing)
     and "CI"; an "Auto-merge" chip follows
     it while the current open PR has auto-merge armed, read from the PR's detail
@@ -4048,11 +4050,19 @@
     auto-merge off) and background work (subagents,
     monitors; custom/ComposerBackgroundWork.tsx), whose label opens the task
     list (a subagent's row opens its thread; a command reads as its gist,
-    without its cd lead-in or output redirects) and whose square stops it all.
-    The chip names one kind of work ("4 subagents", or "Monitoring" for
-    monitors and commands) and reads "Background tasks" for a mix, beside a
-    Layers02 mark (custom/BackgroundWorkLayersMark.tsx): a fill travels front →
-    middle → back on a 6s loop, each layer its own svg so only element
+    without its cd lead-in or output redirects) and whose square stops it.
+    Subagents ("4 subagents") and monitoring ("Monitoring": monitors and
+    commands, under a monitor glyph) are separate chips (owner, 2026-12-25).
+    One kind alone keeps the whole-thread Stop. With both, the subagents' square
+    stops each subagent by itself (custom/useStopComposerSubagents.ts), or
+    everything, named so, when one has no stop of its own, and monitoring draws no square, since the
+    server cannot stop monitors without the subagents. The subagents chip is tinted in its
+    provider's brand colour the way the PR chip is in its state's (owner, 2026-12-25), on every
+    theme. Subagents on different providers keep the chip neutral and give each provider an inner
+    pill (its mark and count) in that colour and the chip's glass finish (owner). Black-and-white
+    brands (Grok, Cursor) stay neutral. The subagents chip wears a
+    honeycomb mark (Hugeicons' Cells, owner's pick; custom/SubagentCellsMark.tsx): a fill travels
+    cell to cell on a 6s loop, each cell its own svg so only element
     opacity animates, in stepped ramps; reduced motion keeps the outline. A
     live run's own subagents join it while that run is live
     (custom/composerBackgroundWork.logic.ts matches each to its record
@@ -4141,11 +4151,12 @@
     - apps/web/src/custom/ComposerShell.tsx
     - apps/web/src/custom/ComposerShell.css
     - apps/web/src/custom/ComposerBackgroundWork.tsx
-    - apps/web/src/custom/BackgroundWorkLayersMark.tsx
+    - apps/web/src/custom/SubagentCellsMark.tsx
     - apps/web/src/custom/ComposerPullRequestChip.tsx
     - apps/web/src/custom/threadAutoMerge.ts
     - apps/web/src/custom/ComposerStashChip.tsx
     - apps/web/src/custom/composerBackgroundWork.logic.ts
+    - apps/web/src/custom/useStopComposerSubagents.ts
     - apps/web/src/custom/composerBackgroundWork.logic.test.ts
     - apps/web/src/custom/composerPullRequestChip.logic.ts
     - apps/web/src/custom/composerPullRequestChip.logic.test.ts
