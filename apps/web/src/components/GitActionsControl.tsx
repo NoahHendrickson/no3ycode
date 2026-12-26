@@ -402,10 +402,10 @@ function GitActionSuccessButtonContent({ success }: { success: InlineGitActionSu
   return (
     <div
       aria-live="polite"
-      className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[1.125rem] items-center gap-x-3"
+      className="grid min-w-0 flex-1 grid-cols-[auto_minmax(0,1fr)] grid-rows-[1.125rem] items-center gap-x-2.5"
       role="status"
     >
-      <CheckIcon aria-hidden="true" className="size-3.5 shrink-0 text-success" />
+      <CheckIcon aria-hidden="true" className="size-4 shrink-0 text-success" />
       <p dir="auto" className={cn("min-w-0 truncate text-left", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
         {success.title}
       </p>
@@ -1652,8 +1652,10 @@ function CheckoutGitActionsControl({
           disabled={!canWriteSourceControl || initAction.isPending}
           onClick={initializeGit}
         >
-          <GitBranchPlusIcon className="size-3.5" aria-hidden />
-          <span className={cn("ml-0.5", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
+          {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+          <GitBranchPlusIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
+          <span className={THREAD_DETAILS_PANEL_LABEL_CLASS}>
+            {/* fork:end fork-thread-details-alignment */}
             {initAction.isPending ? <T>Initializing...</T> : <T>Initialize Git</T>}
           </span>
         </ThreadDetailsControl>

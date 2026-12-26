@@ -66,7 +66,10 @@ export function ThreadRelationshipIcon({
   providerEntries?: ReadonlyArray<ProviderInstanceEntry>;
   /** For rows that can't take `providerEntries` but sit in the same list as rows that do. */
   anyInstanceBadge?: boolean;
-  status: string | null;
+  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+  /** Left out, the icon draws no status dot: the row shows its status elsewhere. */
+  status?: string | null;
+  /* fork:end fork-lineage-status */
   fallbackIcon?: LucideIcon;
 }) {
   const iconClassName = "size-4 shrink-0 text-muted-foreground";
@@ -91,23 +94,27 @@ export function ThreadRelationshipIcon({
       ) : (
         <FallbackIcon className={iconClassName} />
       )}
-      <span
-        className={cn(
-          "absolute left-3 size-2 rounded-full border-2 border-card",
-          anyInstanceBadge ? "-top-1" : "-bottom-1",
-          status === "running" ||
-            status === "in_progress" ||
-            status === "pending" ||
-            status === "waiting"
-            ? "bg-info"
-            : status === "failed" || status === "error"
-              ? "bg-destructive"
-              : status === "completed"
-                ? "bg-success"
-                : "bg-muted-foreground/45",
-        )}
-        aria-hidden="true"
-      />
+      {/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */}
+      {status === undefined ? null : (
+        <span
+          className={cn(
+            "absolute left-3 size-2 rounded-full border-2 border-card",
+            anyInstanceBadge ? "-top-1" : "-bottom-1",
+            status === "running" ||
+              status === "in_progress" ||
+              status === "pending" ||
+              status === "waiting"
+              ? "bg-info"
+              : status === "failed" || status === "error"
+                ? "bg-destructive"
+                : status === "completed"
+                  ? "bg-success"
+                  : "bg-muted-foreground/45",
+          )}
+          aria-hidden="true"
+        />
+      )}
+      {/* fork:end fork-lineage-status */}
     </span>
   );
 }

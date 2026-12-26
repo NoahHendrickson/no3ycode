@@ -253,7 +253,9 @@ function ThreadServersList(props: ThreadServersPanelProps) {
               {actionCount > 0 ? (
                 <div
                   className={cn(
-                    "absolute right-1 top-1/2 flex -translate-y-1/2 items-center gap-0.5",
+                    /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+                    "absolute right-1.75 top-1/2 flex -translate-y-1/2 items-center gap-0.5",
+                    /* fork:end fork-thread-details-alignment */
                     // A forward stays visible: it holds a port on this machine.
                     !forward &&
                       "pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100",

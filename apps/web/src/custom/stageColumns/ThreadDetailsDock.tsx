@@ -102,8 +102,8 @@ function ThreadDetailsColumn({
       >
         <div
           className={cn(
-            // The title starts where the rows' icons do.
-            "flex h-(--workspace-topbar-height) min-h-(--workspace-topbar-height) shrink-0 items-center gap-1 border-b border-border ps-4.5 pe-2",
+            // The title and the close button sit on the rows' two icon columns.
+            "flex h-(--workspace-topbar-height) min-h-(--workspace-topbar-height) shrink-0 items-center gap-1 border-b border-border ps-4.75 pe-3.25",
             isElectron && "drag-region",
             isElectron && ownsTitleBarInset && "wco:pr-(--workspace-native-controls-inset)",
           )}

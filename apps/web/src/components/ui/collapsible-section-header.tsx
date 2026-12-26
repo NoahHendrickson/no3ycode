@@ -22,11 +22,13 @@ export function CollapsibleSectionHeader({
   accessory?: ReactNode;
 }) {
   const className = cn(
-    "flex h-8 w-full items-center gap-2 rounded-md text-left text-xs font-medium",
+    "flex h-8 w-full items-center rounded-md text-left text-xs font-medium",
     expanded !== undefined
       ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
       : "select-none",
-    variant === "panel" ? "ps-2 pe-2.5" : "px-2",
+    /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+    variant === "panel" ? "gap-1.5 ps-2 pe-2.75" : "gap-2 px-2",
+    /* fork:end fork-thread-details-alignment */
     tones[tone].label,
   );
   const content = (
@@ -41,7 +43,13 @@ export function CollapsibleSectionHeader({
       {expanded !== undefined ? (
         <ChevronDownIcon
           aria-hidden
-          className={cn("size-3 shrink-0 transition-transform", !expanded && "-rotate-90")}
+          className={cn(
+            /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+            variant === "panel" ? "size-4" : "size-3",
+            /* fork:end fork-thread-details-alignment */
+            "shrink-0 transition-transform",
+            !expanded && "-rotate-90",
+          )}
         />
       ) : null}
     </>

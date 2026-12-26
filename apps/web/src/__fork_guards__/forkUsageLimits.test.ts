@@ -2,7 +2,7 @@
 /**
  * Fork guard — see `.fork/README.md` §4b and
  * `.fork/customizations.yaml#fork-usage-limits-surface` /
- * `#fork-composer-usage-limits`.
+ * `#fork-composer-usage-limits` / `#fork-thread-details-meters`.
  *
  * A sync that drops the composer fence leaves no limits bar with CI green,
  * and one that rewords or reformats upstream's notices brings Grok's
@@ -122,5 +122,20 @@ describe("fork guard: fork-usage-limits-surface", () => {
     expect(actionableLimitNotices(presentations, mSource)).toEqual([
       "Claude Max: Could not read limits.",
     ]);
+  });
+});
+
+describe("fork guard: fork-thread-details-meters", () => {
+  it("draws every thread details bar with the one meter, on shared columns", () => {
+    const usage = readSibling("../components/chat/ThreadDetailsUsage.tsx");
+    const machine = readSibling("../components/chat/ThreadDetailsMachineLoad.tsx");
+    expect(usage.match(/<ThreadDetailsMeter /g)).toHaveLength(2);
+    // Context stays neutral; upstream's thresholds would color it.
+    expect(usage).not.toContain("used >= 80");
+    for (const source of [usage, machine]) {
+      expect(source).toContain("<div className={THREAD_DETAILS_METER_GRID_CLASS}>");
+      // Upstream's tile fill, tile tick and hairline, which a sync could bring back beside it.
+      expect(source).not.toMatch(/border-y-5|h-\[3px\]|style=\{\{ width:/);
+    }
   });
 });

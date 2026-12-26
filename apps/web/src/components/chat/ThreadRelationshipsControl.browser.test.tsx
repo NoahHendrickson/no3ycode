@@ -121,6 +121,7 @@ const environmentId = EnvironmentId.make("environment");
 const threadId = ThreadId.make("fork");
 
 function setup() {
+  localStorage.clear();
   useRightPanelStore.setState(useRightPanelStore.getInitialState());
   state.commandSucceeds = false;
   state.relatedShells = [];
@@ -265,7 +266,7 @@ it("opens an idle child beside the thread, and in its place with the modifier", 
       showSideChats
     />,
   );
-  await screen.getByRole("button", { name: /Previous agents/ }).click();
+  await screen.getByRole("button", { name: /^Lineage:/ }).click();
   const child = screen.getByRole("button", { name: /Idle child/ });
   await expect.element(child).toBeEnabled();
   const panelRef = scopeThreadRef(environmentId, projection.thread.id);
@@ -372,8 +373,11 @@ it("shows a queued follow-up to a linked-environment thread in that thread's one
       showSideChats
     />,
   );
-  await expect.element(screen.getByText("Lineage · 1 running")).toBeVisible();
-  // Previous agents stays collapsed, so every visible row is in the active group.
+  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+  await expect.element(screen.getByText("Lineage", { exact: true })).toBeVisible();
+  await screen.getByRole("button", { name: "Lineage: 1 working" }).click();
+  await expect.element(screen.getByRole("button", { name: /Remote work.*Running/ })).toBeVisible();
+  /* fork:end fork-lineage-status */
   expect(screen.getByRole("button", { name: /Remote work/ }).all()).toHaveLength(1);
 });
 
@@ -416,7 +420,7 @@ it("formats subagent tooltip previews as plain text and hides completion placeho
       showSideChats
     />,
   );
-  await screen.getByRole("button", { name: /Previous agents/ }).click();
+  await screen.getByRole("button", { name: /^Lineage:/ }).click();
 
   const waitForTooltip = async (title: string) => {
     let text = "";

@@ -31,7 +31,9 @@ export function ThreadDetailsSection({
     >
       <div
         className={cn(
-          "mb-1 flex min-h-8 min-w-0 items-center justify-between gap-2 px-2.5",
+          /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+          "mb-1 flex min-h-8 min-w-0 items-center justify-between gap-2 px-2.75",
+          /* fork:end fork-thread-details-alignment */
           !showHeading && "hidden",
         )}
       >
@@ -41,7 +43,9 @@ export function ThreadDetailsSection({
         >
           {title}
         </h3>
-        {actions ? <div className="flex shrink-0 items-center gap-1">{actions}</div> : null}
+        {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+        {actions ? <div className="-me-1 flex shrink-0 items-center gap-1">{actions}</div> : null}
+        {/* fork:end fork-thread-details-alignment */}
       </div>
       {children}
     </section>
