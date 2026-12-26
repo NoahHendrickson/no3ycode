@@ -165,7 +165,9 @@ export function ThreadAutomationsPanel(props: {
                 })
               }
             >
-              <Settings2Icon className="size-3.5" />
+              {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+              <Settings2Icon className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+              {/* fork:end fork-thread-details-alignment */}
             </ThreadDetailsControl>
           }
           label={
@@ -183,6 +185,9 @@ export function ThreadAutomationsPanel(props: {
             className={cn(
               "group flex items-center rounded-lg py-1.5",
               THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
+              /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+              "ps-2.75 pe-1.75",
+              /* fork:end fork-thread-details-alignment */
             )}
           >
             <span className="relative inline-flex size-4 shrink-0 items-center justify-center">

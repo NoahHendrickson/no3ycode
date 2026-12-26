@@ -558,6 +558,8 @@ export type SidebarV2TopStatusMark =
     a surface-colored disc. The cutout masks the icon around the mark on varying backgrounds.
     Either can render alone. Idle draws a hollow dot. Callers voice the status for screen readers. */
 export function SidebarV2StatusBadge(props: {
+  /** The icon corner the mark sits on; "top" clears account initials along the bottom. */
+  readonly markPlacement?: "top" | "bottom" | undefined;
   readonly cutout?: boolean;
   readonly children?: ReactNode;
   readonly status?:
@@ -602,7 +604,8 @@ export function SidebarV2StatusBadge(props: {
       {icon === null || mark === null ? null : (
         <span
           className={cn(
-            "absolute -right-1 -bottom-1 flex size-3 items-center justify-center",
+            "absolute -right-1 flex size-3 items-center justify-center",
+            props.markPlacement === "top" ? "-top-1" : "-bottom-1",
             !props.cutout && "rounded-full bg-background",
           )}
         >

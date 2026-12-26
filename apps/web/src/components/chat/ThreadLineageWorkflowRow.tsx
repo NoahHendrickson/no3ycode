@@ -17,15 +17,24 @@ import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { SubagentRowHoverCardPopup } from "~/custom/SubagentRowHoverCardPopup";
 /* fork:end fork-inlet-theme */
 import { ThreadRelationshipIcon } from "./ThreadRelationshipIcon";
-import type { ProviderInstanceEntry } from "../../providerInstances";
+/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+import { lineageStatusMark } from "~/custom/lineageStatus";
+import { LineageRowBody } from "~/custom/LineageRowBody";
+import { SidebarV2StatusMark } from "~/custom/SidebarV2StatusIndicator";
+import { deriveSubagentElapsedMs } from "@t3tools/shared/orchestrationTiming";
+/* fork:end fork-lineage-status */
+import { hasInstanceBadge, type ProviderInstanceEntry } from "../../providerInstances";
 import { cn } from "../../lib/utils";
-import { textDirection } from "~/textDirection";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { CollapsibleSectionHeader, SectionHeaderStatus } from "../ui/collapsible-section-header";
 import { Tooltip, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
 import {
+  /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+  THREAD_DETAILS_PANEL_HOVER_ACTION_CLASS,
+  THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS,
+  /* fork:end fork-thread-details-alignment */
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
 } from "./threadDetailsPanelStyles";
@@ -103,21 +112,27 @@ function WorkflowMemberRow({
             />
           }
         >
-          <ThreadRelationshipIcon
-            driver={driver}
-            provider={provider}
-            providerEntries={providerEntries}
+          {/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */}
+          <LineageRowBody
+            icon={
+              <ThreadRelationshipIcon
+                driver={driver}
+                provider={provider}
+                providerEntries={providerEntries}
+                dot={false}
+              />
+            }
+            title={member.title}
             status={member.status}
+            elapsed={
+              member.cached || deriveSubagentElapsedMs(member, 0) !== null ? (
+                <WorkflowMemberElapsed member={member} compact />
+              ) : null
+            }
+            seed={member.id}
+            instanceBadge={hasInstanceBadge(providerEntries)}
           />
-          <span className="min-w-0 flex-1 truncate text-left" dir={textDirection(member.title)}>
-            {member.title}
-          </span>
-          <span className="sr-only">{member.status}</span>
-          {member.cached || member.startedAt ? (
-            <span className="shrink-0 text-2xs font-normal tabular-nums text-muted-foreground">
-              <WorkflowMemberElapsed member={member} />
-            </span>
-          ) : null}
+          {/* fork:end fork-lineage-status */}
         </TooltipTrigger>
         <SubagentRowHoverCardPopup>
           <SubagentTooltipContent
@@ -176,14 +191,18 @@ export function ThreadLineageWorkflowRow({
       <div className={cn("relative", THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS)}>
         {header}
         {onStop ? (
-          <div className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100">
+          /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+          <div className={cn(THREAD_DETAILS_PANEL_HOVER_ACTION_CLASS, "right-11.5")}>
+            {/* fork:end fork-thread-details-alignment */}
             <SharedTooltipTrigger
               render={
                 <ThreadDetailsControl
                   size="icon-xs"
                   variant="ghost"
                   part="icon"
-                  tone="destructive"
+                  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+                  tone="muted"
+                  /* fork:end fork-lineage-status */
                   aria-label={gt`Stop workflow ${{ label }}`}
                   disabled={stopDisabled}
                   onClick={onStop}
@@ -216,7 +235,9 @@ export function ThreadLineageWorkflowRow({
           <ChevronDownIcon
             aria-hidden
             className={cn(
-              "size-3.5 text-muted-foreground transition-transform",
+              /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+              "size-4 text-muted-foreground transition-transform",
+              /* fork:end fork-thread-details-alignment */
               expanded && "rotate-180",
             )}
           />
@@ -241,11 +262,6 @@ export function ThreadLineageWorkflowRow({
                   onClick={() => setPhaseOpen((phases) => new Map(phases).set(phase.index, !open))}
                   accessory={
                     <>
-                      {status === "failed" ? (
-                        <SectionHeaderStatus>
-                          <T context="workflow phase status">Failed</T>
-                        </SectionHeaderStatus>
-                      ) : null}
                       <span className="shrink-0 text-2xs font-normal tabular-nums">
                         {gt`${plural(
                           { count: phase.members.length },
@@ -255,9 +271,26 @@ export function ThreadLineageWorkflowRow({
                           },
                         )}`}
                       </span>
+                      {/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */}
                       <span className="shrink-0 text-2xs font-normal tabular-nums empty:hidden">
-                        <AgentElapsed agent={phaseElapsed(phase)} />
+                        {status === "stopped" ? (
+                          m(PHASE_STATUS_LABEL.stopped)
+                        ) : (
+                          <AgentElapsed agent={phaseElapsed(phase)} />
+                        )}
                       </span>
+                      {status === "running" || status === "failed" ? (
+                        <SectionHeaderStatus>
+                          <span aria-hidden className={THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS}>
+                            <SidebarV2StatusMark
+                              status={lineageStatusMark(status, m(PHASE_STATUS_LABEL[status]))}
+                              seed={String(phase.index)}
+                              celebrate={false}
+                            />
+                          </span>
+                        </SectionHeaderStatus>
+                      ) : null}
+                      {/* fork:end fork-lineage-status */}
                     </>
                   }
                 >

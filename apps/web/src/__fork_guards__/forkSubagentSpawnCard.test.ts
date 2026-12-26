@@ -11,6 +11,8 @@ import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 
+import { lineageStatusMark, lineageStatusReplacesTime } from "../custom/lineageStatus";
+
 function readSibling(relativePath: string): string {
   return NodeFS.readFileSync(NodeURL.fileURLToPath(new URL(relativePath, import.meta.url)), "utf8");
 }
@@ -70,5 +72,38 @@ describe("fork guard: fork-subagent-spawn-card", () => {
     // so it opens beside the thread or in its place.
     expect(group).toContain("open: (intent) => onOpenThread(childThreadId, undefined, intent)");
     expect(group).toContain("{...trigger(open, { panel: props.panel })}");
+  });
+});
+
+describe("fork guard: fork-lineage-status", () => {
+  it("draws Lineage rows like inline subagents, in one collapsing list", () => {
+    const lineage = readSibling("../components/chat/ThreadRelationshipsControl.tsx");
+    const workflow = readSibling("../components/chat/ThreadLineageWorkflowRow.tsx");
+    for (const source of [lineage, workflow]) {
+      expect(source).toContain("<LineageRowBody");
+      // A status prop would put upstream's dot back on the provider icon.
+      expect(source).not.toMatch(/<ThreadRelationshipIcon\b[^>]*\bstatus=/u);
+    }
+    expect(lineage).not.toMatch(/Previous agents|failedCount|\}\} running/u);
+    expect(lineage).toContain("aria-expanded={agentsExpanded}");
+    expect(lineageStatusMark("running", "Running")?.mark).toBe("working");
+    expect(lineageStatusMark("failed", "Failed")).toMatchObject({ mark: "dot", tone: "failed" });
+    for (const status of ["starting", "queued", "waiting", "cancelled"]) {
+      expect(lineageStatusMark(status, status)).toBeNull();
+      expect(lineageStatusReplacesTime(status)).toBe(true);
+    }
+    expect(lineageStatusReplacesTime("completed")).toBe(false);
+  });
+});
+
+describe("fork guard: fork-thread-details-alignment", () => {
+  it("keeps the thread details' trailing icons in one column", () => {
+    const styles = readSibling("../components/chat/threadDetailsPanelStyles.ts");
+    // Upstream's 32px halves centre their chevron 3px off the marks and heading actions.
+    expect(styles).not.toMatch(/\bw-8\b/u);
+    for (const file of ["ThreadRelationshipsControl", "ThreadLineageWorkflowRow"]) {
+      const source = readSibling(`../components/chat/${file}.tsx`);
+      expect(source).not.toMatch(/<(?:ChevronDown|PanelRight)Icon[^>]*size-3/u);
+    }
   });
 });

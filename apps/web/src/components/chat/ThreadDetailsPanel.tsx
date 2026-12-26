@@ -46,7 +46,6 @@ import { useEnvironmentQuery } from "../../state/query";
 import { ThreadDetailsThreadIssueRows } from "./ThreadDetailsIssueRows";
 import { ThreadDetailsThreadPrRows } from "./ThreadDetailsPrRows";
 import { shortcutLabelForCommand } from "../../keybindings";
-import { cn } from "../../lib/utils";
 import { SlidersHorizontalIcon } from "lucide-react";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import {
@@ -398,7 +397,9 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                   }}
                 >
                   <SlidersHorizontalIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} aria-hidden />
-                  <span className={cn("ml-0.5", THREAD_DETAILS_PANEL_LABEL_CLASS)}>
+                  {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+                  <span className={THREAD_DETAILS_PANEL_LABEL_CLASS}>
+                    {/* fork:end fork-thread-details-alignment */}
                     <T>Choose what to show</T>
                   </span>
                 </ThreadDetailsControl>

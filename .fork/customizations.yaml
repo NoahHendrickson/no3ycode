@@ -3346,6 +3346,89 @@
   verify:
     - apps/web/src/__fork_guards__/forkUsageLimits.test.ts
 
+- id: fork-thread-details-meters
+  intent: >
+    Every bar in the thread details (usage limits, context window, machine
+    load) is one meter: a 4px fully rounded track and fill, with the pace or
+    auto-compact mark standing in a gap between two tracks instead of crossing
+    the bar. Upstream fills a whole tile per limit and draws a 3px hairline
+    for the rest. A limit is a full-width row, never two side by side (owner,
+    2026-12-26): its label and share over the meter, as on the Usage view
+    (fork-usage-limits-surface), and keeps upstream's link, tooltip, tones and
+    pace arrow. Context never changes colour as it fills (owner, 2026-12-26);
+    upstream turns it amber at 80% and red at 90%. Limits take the stronger fill; context and machine
+    load the muted one, on shared column floors so their bars line up across
+    the two sections.
+  tier: 4
+  files:
+    - apps/web/src/custom/ThreadDetailsMeter.tsx
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/ThreadDetailsUsage.tsx
+    - apps/web/src/components/chat/ThreadDetailsMachineLoad.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkUsageLimits.test.ts
+
+- id: fork-lineage-status
+  intent: >
+    Lineage in the thread details is one collapsing section, closed until
+    opened and remembered, with every agent in one list (owner, 2026-12-26:
+    "the previous agents thing is stupid"). Closed, its heading sums the
+    agents up ("2 working · 1 done"), with any running agent that has no thread
+    yet; the parent and fork rows stay visible.
+    A row reads like the transcript's inline subagent line: the provider mark
+    with the sidebar's status mark in its corner, then "title · 2m" in muted
+    text, with a word in place of the time only for waiting, queued and
+    stopped. The stop button shows on hover, and at all times on touch, in
+    muted ink so red only means failed. Upstream splits finished agents into
+    Previous agents and says a status four ways, and its blue running dot is
+    the fork's color for finished. Workflow members, side chats, forks and
+    linked-environment rows read the same way. A workflow phase keeps its
+    mark beside the chevron. The other hosts of ThreadRelationshipIcon keep
+    its dot.
+  tier: 4
+  files:
+    - apps/web/src/custom/lineageStatus.ts
+    - apps/web/src/custom/LineageRowBody.tsx
+    - apps/web/src/custom/useLineageExpanded.ts
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/ThreadRelationshipIcon.tsx
+    - apps/web/src/components/chat/ThreadRelationshipsControl.tsx
+    - apps/web/src/components/chat/ThreadLineageWorkflowRow.tsx
+    - apps/web/src/components/chat/ThreadRelationshipsControl.browser.test.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkSubagentSpawnCard.test.ts
+    - apps/web/src/components/chat/ThreadRelationshipsControl.browser.test.tsx
+
+- id: fork-thread-details-alignment
+  intent: >
+    Icons in the thread details sit in one 16px column on each side, centred
+    19px from the row's edge, and every chevron, heading action, status mark
+    and stop button lands on the right one (owner, 2026-12-26: "a lot of
+    misalignment and different sizes for icons"). Upstream centres them at
+    four offsets, 12 to 16px in size. Split halves are 38px wide so their
+    centred chevron meets the column. A count ends 6px before the
+    column. Agent names are 13px like the other rows. Plain values end at the row's 11px text edge.
+  tier: 4
+  files: []
+  shadows: []
+  watch:
+    - apps/web/src/components/chat/threadDetailsPanelStyles.ts
+    - apps/web/src/components/chat/ThreadDetailsSection.tsx
+    - apps/web/src/components/chat/ThreadDetailsTasks.tsx
+    - apps/web/src/components/chat/ThreadDetailsUsage.tsx
+    - apps/web/src/components/chat/ThreadDetailsPanel.tsx
+    - apps/web/src/components/chat/ThreadRelationshipsControl.tsx
+    - apps/web/src/components/chat/ThreadLineageWorkflowRow.tsx
+    - apps/web/src/components/chat/ThreadServersPanel.tsx
+    - apps/web/src/components/chat/ThreadAutomationsPanel.tsx
+    - apps/web/src/components/ProjectScriptsControl.tsx
+    - apps/web/src/components/GitActionsControl.tsx
+    - apps/web/src/components/ui/collapsible-section-header.tsx
+  verify:
+    - apps/web/src/__fork_guards__/forkSubagentSpawnCard.test.ts
+
 - id: fork-composer-usage-limits
   intent: >
     The composer vessel's right control slot ends with a 16px circular

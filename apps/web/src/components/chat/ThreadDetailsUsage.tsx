@@ -34,6 +34,12 @@ import { resolveProvidersForCwd } from "@t3tools/client-runtime/providerSkills";
 import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { formatContextWindowTokens } from "../../lib/contextWindow";
 import { cn } from "../../lib/utils";
+/* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters */
+import {
+  THREAD_DETAILS_METER_GRID_CLASS,
+  ThreadDetailsMeter,
+} from "../../custom/ThreadDetailsMeter";
+/* fork:end fork-thread-details-meters */
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { providerClients } from "../settings/providerDriverMeta";
 import { Button } from "../ui/button";
@@ -45,7 +51,13 @@ import { readUsagePagePreferences, saveUsagePagePreferences } from "../usage/usa
 import { formatContextWindowCompactionMessage } from "./compaction.logic";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
-import { THREAD_DETAILS_PANEL_CHEVRON_CLASS } from "./threadDetailsPanelStyles";
+/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+import {
+  THREAD_DETAILS_PANEL_CHEVRON_CLASS,
+  THREAD_DETAILS_PANEL_INSET_CLASS,
+  THREAD_DETAILS_PANEL_TRAILING_CLASS,
+} from "./threadDetailsPanelStyles";
+/* fork:end fork-thread-details-alignment */
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 import {
   nextPoolReset,
@@ -239,7 +251,9 @@ export function ThreadDetailsUsage({
                     </span>
                   ) : null}
                 </span>
-                <span className="ms-auto flex shrink-0 items-center gap-2">
+                {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+                <span className={cn("ms-auto", THREAD_DETAILS_PANEL_TRAILING_CLASS)}>
+                  {/* fork:end fork-thread-details-alignment */}
                   <span
                     className={cn(
                       "flex items-center text-xs tabular-nums group-aria-expanded/limits:hidden",
@@ -271,7 +285,10 @@ export function ThreadDetailsUsage({
                 </span>
               </CollapsibleTrigger>
               <CollapsiblePanel>
-                <div className="mx-px flex flex-wrap gap-x-3 gap-y-1 px-2.5 pt-0.5">
+                {/* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters
+                    Each limit pads itself by the rest of the rows' 11px inset, for its hover fill. */}
+                <div className="flex flex-col gap-0.5 px-1.25 pt-0.5">
+                  {/* fork:end fork-thread-details-meters */}
                   {limits.flatMap(({ key, reading }) => {
                     const { weeklyMembers } = reading;
                     const props = { anchor: limitsRef, now, showUsed, accountLabel };
@@ -314,7 +331,14 @@ function UsageAccessRow({
   if (provider === undefined) return null;
   return (
     <>
-      <div className="col-span-3 grid h-6 grid-cols-subgrid items-center px-2.5">
+      {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+      <div
+        className={cn(
+          "col-span-3 grid h-6 grid-cols-subgrid items-center",
+          THREAD_DETAILS_PANEL_INSET_CLASS,
+        )}
+      >
+        {/* fork:end fork-thread-details-alignment */}
         <span className="text-muted-foreground">
           {gt({ context: "usage limits row label" })`Limits`}
         </span>
@@ -369,11 +393,15 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
       showHeading={false}
       data-thread-details-compact-rows
     >
-      <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
+      {/* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters */}
+      <div className={THREAD_DETAILS_METER_GRID_CLASS}>
+        {/* fork:end fork-thread-details-meters */}
         <UsageRow
           label={gt({ context: "context window row label" })`Context`}
           fill={used}
-          tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
+          /* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters */
+          tone={null}
+          /* fork:end fork-thread-details-meters */
           tick={tick}
           muted
           value={
@@ -513,7 +541,6 @@ function LimitRow({
       ? gt`${{ label: window.label }}: ${{ left }}% left across ${{ accounts }} accounts`
       : gt`${{ label: window.label }}: ${{ left }}% left`;
   const ariaValue = showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`;
-  const wide = member !== undefined || window.label.length > 9 || window.label.includes("·");
   return (
     <Tooltip>
       <TooltipTrigger
@@ -528,52 +555,36 @@ function LimitRow({
               ...(account ? [account] : []),
             ].join(". ")}
             className={cn(
-              "relative isolate flex min-h-8 min-w-[min(7rem,100%)] grow items-center justify-between gap-1 rounded-md px-2 py-1 text-foreground/80 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
-              wide ? "basis-full" : "basis-[45%]",
+              /* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters */
+              "flex min-w-0 flex-col gap-1 rounded-md px-1.5 py-1 text-foreground/80 outline-none hover:text-foreground hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-black/[0.06] data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:active:bg-white/[0.12] dark:data-popup-open:bg-white/[0.08]",
+              /* fork:end fork-thread-details-meters */
             )}
           />
         }
       >
-        <span
-          aria-hidden
-          className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit] bg-foreground/[0.035] dark:bg-foreground/[0.055]"
-        >
+        {/* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters */}
+        <span className="flex min-w-0 items-center justify-between gap-1">
+          <span className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
+            {window.label}
+            {chip ? (
+              <AccountChip email={chip} />
+            ) : name ? (
+              <span className="truncate text-muted-foreground">{name}</span>
+            ) : null}
+          </span>
           <span
             className={cn(
-              "absolute inset-y-0 start-0",
-              tone === "error"
-                ? "bg-error/15"
-                : tone === "warning"
-                  ? "bg-warning/15"
-                  : "bg-foreground/10",
+              "inline-flex shrink-0 items-center gap-0.5 font-medium tabular-nums",
+              limitValueColor(tone),
+              tone && "light:brightness-85",
             )}
-            style={{ width: `${displayed}%` }}
-          />
-          {tick !== null ? (
-            <span
-              className="absolute inset-y-0 w-px border-y-5 border-foreground/50"
-              style={{ insetInlineStart: `clamp(3px, ${tick}%, calc(100% - 4px))` }}
-            />
-          ) : null}
+          >
+            {ahead ? <TrendingUpIcon className="size-3" aria-hidden /> : null}
+            {displayed}%
+          </span>
         </span>
-        <span className="flex min-w-0 items-center gap-1.5 wrap-anywhere">
-          {window.label}
-          {chip ? (
-            <AccountChip email={chip} />
-          ) : name ? (
-            <span className="truncate text-muted-foreground">{name}</span>
-          ) : null}
-        </span>
-        <span
-          className={cn(
-            "inline-flex shrink-0 items-center gap-0.5 font-medium tabular-nums",
-            limitValueColor(tone),
-            tone && "light:brightness-85",
-          )}
-        >
-          {ahead ? <TrendingUpIcon className="size-3" aria-hidden /> : null}
-          {displayed}%
-        </span>
+        <ThreadDetailsMeter fill={displayed} tone={tone} tick={tick} />
+        {/* fork:end fork-thread-details-meters */}
       </TooltipTrigger>
       <TooltipPopup anchor={anchor} side="left" sideOffset={16}>
         <div className="flex flex-col gap-0.5 text-muted-foreground">
@@ -620,7 +631,10 @@ export function UsageRow({
   const rowProps = {
     "aria-label": [gt`${{ label }}: ${{ value: ariaValue }}`, ...description].join(". "),
     className: cn(
-      "col-span-3 grid h-6 grid-cols-subgrid items-center rounded-lg px-2.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
+      /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+      "col-span-3 grid h-6 grid-cols-subgrid items-center rounded-lg outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
+      THREAD_DETAILS_PANEL_INSET_CLASS,
+      /* fork:end fork-thread-details-alignment */
       opensUsage
         ? "group cursor-pointer active:bg-black/[0.06] dark:active:bg-white/[0.12]"
         : "cursor-default",
@@ -641,32 +655,10 @@ export function UsageRow({
           {label}
         </span>
         {fill !== null ? (
-          <span className="relative h-[3px] rounded-full bg-muted-foreground/30 dark:bg-muted-foreground/20 forced-colors:outline">
-            {fill > 0 ? (
-              <span
-                className={cn(
-                  "absolute inset-y-0 left-0 rounded-full",
-                  "forced-colors:bg-[Highlight]",
-                  tone === "error"
-                    ? "bg-error"
-                    : tone === "warning"
-                      ? "bg-warning"
-                      : muted
-                        ? "bg-muted-foreground"
-                        : "bg-foreground/80",
-                )}
-                style={{ width: `max(${fill}%, 6px)` }}
-              />
-            ) : null}
-            {tick !== null ? (
-              <span
-                aria-hidden
-                className="absolute -top-[3px] h-[9px] w-px -translate-x-1/2 bg-foreground/75"
-                style={{ left: `clamp(0.5px, ${tick}%, calc(100% - 0.5px))` }}
-              />
-            ) : null}
-          </span>
-        ) : null}
+          /* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters */
+          <ThreadDetailsMeter fill={fill} tone={tone} tick={tick} muted={muted} />
+        ) : /* fork:end fork-thread-details-meters */
+        null}
         <span
           className={cn(
             // Text-only rows span the bar column so they never widen the shared value column.

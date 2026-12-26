@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { threadKey } from "@t3tools/client-runtime/state/entities";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
-import { SectionHeaderStatus } from "../ui/collapsible-section-header";
 import { SubagentTooltipContent } from "./SubagentTooltipContent";
 import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
@@ -10,7 +9,10 @@ import {
   deriveWorkflowGroups,
   projectedSubagentsToRuntime,
 } from "@t3tools/client-runtime/state/subagentRuntime";
-import { formatSubagentDisplayTitle } from "@t3tools/client-runtime/state/subagent-display";
+import {
+  formatSubagentDisplayTitle,
+  summarizeSubagentStatuses,
+} from "@t3tools/client-runtime/state/subagent-display";
 import { deriveProviderSubagentStatus } from "@t3tools/client-runtime/state/thread-execution";
 import {
   deriveThreadRelationshipGraph,
@@ -25,6 +27,9 @@ import {
 } from "@t3tools/client-runtime/state/thread-relationships";
 import {
   isPreferredRemoteSubagent,
+  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+  normalizeSubagentStatus,
+  /* fork:end fork-lineage-status */
   partitionProjectionSubagents,
 } from "@t3tools/client-runtime/state/thread-subagents";
 import {
@@ -46,7 +51,6 @@ import * as Arr from "effect/Array";
 import * as DateTime from "effect/DateTime";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import {
-  ArrowRightIcon,
   BotIcon,
   ChevronDownIcon,
   CornerLeftUpIcon,
@@ -115,9 +119,11 @@ import { Spinner } from "../ui/spinner";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import {
-  THREAD_DETAILS_PANEL_CHEVRON_CLASS,
   THREAD_DETAILS_PANEL_ICON_CLASS,
-  THREAD_DETAILS_PANEL_LABEL_CLASS,
+  /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+  THREAD_DETAILS_PANEL_HOVER_ACTION_CLASS,
+  THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS,
+  /* fork:end fork-thread-details-alignment */
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
   THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS,
   THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS,
@@ -125,6 +131,12 @@ import {
 /* fork:begin fork-inlet-theme — see .fork/customizations.yaml#fork-inlet-theme */
 import { SubagentRowHoverCardPopup } from "~/custom/SubagentRowHoverCardPopup";
 /* fork:end fork-inlet-theme */
+/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+import { lineageAgentStatus } from "~/custom/lineageStatus";
+import { useLineageExpanded } from "~/custom/useLineageExpanded";
+import { Button } from "../ui/button";
+import { LineageRowBody } from "~/custom/LineageRowBody";
+/* fork:end fork-lineage-status */
 
 const THREAD_LINEAGE_INITIAL_COUNT = 6;
 const THREAD_LINEAGE_PAGE_COUNT = 12;
@@ -165,7 +177,7 @@ function ThreadLineageRowList(props: {
         <button
           type="button"
           onClick={showMore}
-          className={`flex h-8 w-full cursor-pointer items-center rounded-lg ${THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS} text-sm font-medium text-muted-foreground/70 hover:bg-black/[0.055] hover:text-foreground/80 dark:hover:bg-white/[0.075]`}
+          className={`flex h-8 w-full cursor-pointer items-center rounded-lg border border-transparent ${THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS} text-sm font-medium text-muted-foreground/70 hover:bg-black/[0.055] hover:text-foreground/80 dark:hover:bg-white/[0.075]`}
         >
           <PlusIcon aria-hidden className="size-4 shrink-0" />
           <T>
@@ -184,76 +196,27 @@ type RemoteSubagent = OrchestrationV2Subagent & {
 /** A task delegated to a linked environment has no thread here, so it gets its own row kind. */
 type LineageRow = ThreadRelationshipWalkRow | { readonly remote: RemoteSubagent };
 
-const lineageRowStatus = (row: LineageRow) =>
-  "remote" in row ? row.remote.status : row.edge.status;
-
 const isFinishedAgentStatus = (status: string | null | undefined) =>
   ["completed", "failed", "error", "cancelled", "interrupted", "idle"].includes(status ?? "");
 
+/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
 function ThreadLineageGroup<Row extends LineageRow>(props: {
-  readonly label: string | null;
   readonly rows: ReadonlyArray<Row>;
-  readonly expanded: boolean;
-  readonly onExpandedChange?: ((expanded: boolean) => void) | undefined;
   readonly children: (rows: ReadonlyArray<Row>) => ReactNode;
 }) {
-  const [uncontrolledExpanded, setUncontrolledExpanded] = useState(props.expanded);
-  const expanded = props.onExpandedChange ? props.expanded : uncontrolledExpanded;
   const [visibleCount, setVisibleCount] = useState(THREAD_LINEAGE_INITIAL_COUNT);
   const { visibleRows, hiddenCount } = resolveThreadLineageWindow(props.rows, visibleCount);
-  const failedCount = props.rows.filter((row) => {
-    const status = lineageRowStatus(row);
-    return status === "failed" || status === "error";
-  }).length;
   if (props.rows.length === 0) return null;
   return (
-    <div>
-      {props.label ? (
-        <ThreadDetailsControl
-          aria-expanded={expanded}
-          onClick={() => {
-            const next = !expanded;
-            if (props.onExpandedChange) props.onExpandedChange(next);
-            else setUncontrolledExpanded(next);
-          }}
-        >
-          <BotIcon aria-hidden className={THREAD_DETAILS_PANEL_ICON_CLASS} />
-          <span className={cn(THREAD_DETAILS_PANEL_LABEL_CLASS, "min-w-0 flex-1 truncate")}>
-            {props.label}
-          </span>
-          {failedCount > 0 ? (
-            <SectionHeaderStatus>
-              <T>
-                <Var>{failedCount}</Var> failed
-              </T>
-            </SectionHeaderStatus>
-          ) : null}
-          {expanded ? null : (
-            <span className="shrink-0 text-xs font-normal tabular-nums text-muted-foreground">
-              {props.rows.length}
-            </span>
-          )}
-          <ChevronDownIcon
-            aria-hidden
-            className={cn(
-              THREAD_DETAILS_PANEL_CHEVRON_CLASS,
-              "transition-transform",
-              !expanded && "-rotate-90",
-            )}
-          />
-        </ThreadDetailsControl>
-      ) : null}
-      {expanded ? (
-        <ThreadLineageRowList
-          hiddenCount={hiddenCount}
-          onShowMore={() => setVisibleCount((count) => count + THREAD_LINEAGE_PAGE_COUNT)}
-        >
-          {props.children(visibleRows)}
-        </ThreadLineageRowList>
-      ) : null}
-    </div>
+    <ThreadLineageRowList
+      hiddenCount={hiddenCount}
+      onShowMore={() => setVisibleCount((count) => count + THREAD_LINEAGE_PAGE_COUNT)}
+    >
+      {props.children(visibleRows)}
+    </ThreadLineageRowList>
   );
 }
+/* fork:end fork-lineage-status */
 
 function relationshipHint(
   edge: ThreadRelationshipEdge,
@@ -341,7 +304,6 @@ function RemoteSubagentRow(props: {
   readonly anyInstanceBadge: boolean;
 }) {
   const gt = useGT();
-  const m = useMessages();
   const { remoteChild } = props.agent;
   const childRef = scopeThreadRef(remoteChild.environmentId, remoteChild.threadId);
   const childTitle = useQuietThreadShellSelector(childRef, selectShellTitle);
@@ -355,13 +317,11 @@ function RemoteSubagentRow(props: {
       : null,
   );
   const status = props.agent.status;
-  const failed = status === "failed";
   const timing = {
     status,
     startedAt: props.agent.startedAt ? DateTime.formatIso(props.agent.startedAt) : null,
     completedAt: props.agent.completedAt ? DateTime.formatIso(props.agent.completedAt) : null,
   };
-  const showElapsed = !failed && deriveSubagentElapsedMs(timing, 0) !== null;
   const title = relationshipThreadTitle({
     title: childTitle ?? titles.data?.[childRef.threadId] ?? props.agent.title ?? gt`Subagent`,
     isSubagent: true,
@@ -382,39 +342,34 @@ function RemoteSubagentRow(props: {
             />
           }
         >
-          <ThreadRelationshipIcon
-            // The task's own driver here is only a "remote" label.
-            driver={props.provider?.driver}
-            provider={props.provider}
-            anyInstanceBadge={props.anyInstanceBadge}
-            fallbackIcon={BotIcon}
-            status={status}
-          />
-          <span className="min-w-0 flex-1">
-            <span
-              className="block truncate text-left text-sm font-medium leading-4 text-foreground/85"
-              dir={textDirection(title)}
-            >
-              {title}
-            </span>
-          </span>
-          <span
-            className={`flex max-w-1/2 shrink-0 gap-1 text-2xs ${failed ? "text-destructive" : "text-muted-foreground"}`}
-          >
-            <span className="truncate">
+          {/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */}
+          <LineageRowBody
+            icon={
+              <ThreadRelationshipIcon
+                // The task's own driver here is only a "remote" label.
+                driver={props.provider?.driver}
+                provider={props.provider}
+                anyInstanceBadge={props.anyInstanceBadge}
+                fallbackIcon={BotIcon}
+                dot={false}
+              />
+            }
+            title={title}
+            status={lineageAgentStatus(status)}
+            elapsed={
+              deriveSubagentElapsedMs(timing, 0) === null ? null : (
+                <AgentElapsed agent={timing} compact />
+              )
+            }
+            place={
               <T>
                 on <Var>{remoteChild.label}</Var>
               </T>
-            </span>
-            <span className="shrink-0 tabular-nums">
-              ·{" "}
-              {showElapsed ? (
-                <AgentElapsed agent={timing} compact />
-              ) : (
-                threadRelationshipStatusLabel(status, m)
-              )}
-            </span>
-          </span>
+            }
+            seed={props.agent.id}
+            instanceBadge={props.anyInstanceBadge}
+          />
+          {/* fork:end fork-lineage-status */}
         </TooltipTrigger>
         <TooltipPopup side="left">
           <LineageTooltipContent
@@ -498,26 +453,26 @@ function DelegatedFromRow(props: {
             />
           }
         >
-          <ThreadRelationshipIcon
-            anyInstanceBadge={props.anyInstanceBadge}
-            fallbackIcon={CornerLeftUpIcon}
-            status={null}
+          {/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */}
+          <LineageRowBody
+            icon={
+              <ThreadRelationshipIcon
+                anyInstanceBadge={props.anyInstanceBadge}
+                fallbackIcon={CornerLeftUpIcon}
+                dot={false}
+              />
+            }
+            title={title}
+            place={
+              label ? (
+                <T>
+                  on <Var>{label}</Var>
+                </T>
+              ) : null
+            }
+            seed={delegatedFrom.threadId}
           />
-          <span className="min-w-0 flex-1">
-            <span
-              className="block truncate text-left text-sm font-medium leading-4 text-foreground/85"
-              dir={textDirection(title)}
-            >
-              {title}
-            </span>
-          </span>
-          {label ? (
-            <span className="max-w-1/2 shrink-0 truncate text-2xs text-muted-foreground">
-              <T>
-                on <Var>{label}</Var>
-              </T>
-            </span>
-          ) : null}
+          {/* fork:end fork-lineage-status */}
         </TooltipTrigger>
         <TooltipPopup side="left">
           <LineageTooltipContent
@@ -610,9 +565,10 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
   const mergeErrorToastId = useRef<string | null>(null);
   const detachErrorToastId = useRef<string | null>(null);
   const [stoppingId, setStoppingId] = useState<string | null>(null);
-  const [expandedPreviousKey, setExpandedPreviousKey] = useState<string | null>(null);
+  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+  const [agentsExpanded, setAgentsExpanded] = useLineageExpanded();
+  /* fork:end fork-lineage-status */
   const threadScopeKey = scopedThreadKey(ref);
-  const previousExpanded = expandedPreviousKey === threadScopeKey;
   // Derive graphs after hooks to preserve their compiler cache.
   const providers = providersByEnvironment.get(props.environmentId);
   const derivedProviderEntries = deriveProviderInstanceEntries(providers ?? []);
@@ -738,12 +694,14 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       const subagent = subagentsByThreadId.get(threadId);
       return subagent?.origin === "app_owned" && !liveShellIds.has(threadId);
     });
-  // Idle children are omitted from the shell. Load the family once an omitted child row is visible
-  // (typically when Previous agents is expanded).
+  // Idle children are omitted from the shell. Load the family once an omitted child row is visible.
   const family = useEnvironmentQuery(
     props.showLineage &&
-      (hasOmittedAppOwnedChild(active) || (previousExpanded && hasOmittedAppOwnedChild(previous)))
-      ? orchestrationEnvironment.threadFamily({
+      /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+      agentsExpanded &&
+      (hasOmittedAppOwnedChild(active) || hasOmittedAppOwnedChild(previous))
+      ? /* fork:end fork-lineage-status */
+        orchestrationEnvironment.threadFamily({
           environmentId: props.environmentId,
           input: { threadId: props.threadId },
         })
@@ -774,30 +732,33 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
     [...remoteByChild.values()].map((remote) => ({ remote })),
     ({ remote }) => (isFinishedAgentStatus(remote.status) ? "remotePrevious" : "remoteActive"),
   );
-  const groups: ReadonlyArray<{
-    id: string;
-    label: string | null;
-    rows: ReadonlyArray<LineageRow>;
-    expanded: boolean;
-  }> = [
-    { id: "related", label: null, rows: related, expanded: true },
-    { id: "active", label: null, rows: [...active, ...remoteActive], expanded: true },
-    {
-      id: "previous",
-      label: gt`Previous agents`,
-      rows: [...previous, ...remotePrevious],
-      expanded: previousExpanded,
-    },
+  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+  const agents: ReadonlyArray<LineageRow> = [
+    ...active,
+    ...remoteActive,
+    ...previous,
+    ...remotePrevious,
   ];
-  const runningCount =
-    (projection?.subagents.filter(
-      (agent) =>
-        agent.childThreadId === null &&
-        agent.remoteChild === undefined &&
-        agent.status === "running",
-    ).length ?? 0) +
-    active.filter(({ edge }) => edge.status === "running").length +
-    remoteActive.filter(({ remote }) => remote.status === "running").length;
+  const agentStatus = (row: LineageRow | Pick<ThreadRelationshipWalkRow, "threadId" | "edge">) =>
+    "remote" in row
+      ? lineageAgentStatus(row.remote.status)
+      : lineageAgentStatus(
+          threadRelationshipRowStatus(graph, row),
+          subagentsByThreadId.get(row.threadId)?.parked,
+        );
+  // An agent can run before its thread exists; it has no row yet, so only the summary has it.
+  const threadlessRunning = (projection?.subagents ?? []).filter(
+    (agent) =>
+      agent.childThreadId === null && agent.remoteChild === undefined && agent.status === "running",
+  );
+  const agentsSummary = summarizeSubagentStatuses(
+    [
+      ...agents.map((row) => normalizeSubagentStatus(agentStatus(row))),
+      ...threadlessRunning.map(({ status }) => status),
+    ],
+    m,
+  );
+  /* fork:end fork-lineage-status */
 
   // A linked environment's agent may have delegated this thread from there.
   const delegatedFrom = currentThread?.delegatedFrom;
@@ -808,7 +769,9 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
     (related.length > 0 ||
       active.length > 0 ||
       previous.length > 0 ||
-      runningCount > 0 ||
+      /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+      threadlessRunning.length > 0 ||
+      /* fork:end fork-lineage-status */
       remoteActive.length > 0 ||
       remotePrevious.length > 0 ||
       hasProjectionSubagents ||
@@ -816,7 +779,6 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       // Disconnect lives in this heading, so a thread with only side chats still shows it.
       (canDetach && sideChats.length > 0));
   const sideChatsVisible = props.showSideChats && sideChats.length > 0;
-  const runningSideChats = sideChats.filter(({ edge }) => edge.status === "running").length;
 
   if (!lineageVisible && !sideChatsVisible) {
     return null;
@@ -960,7 +922,6 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
     const agent = workflowGroup
       ? projectedAgent
       : (reconcileProjectedSubagent(projectedAgent, childThread) ?? undefined);
-    const failed = rowStatus === "failed" || rowStatus === "error";
     // A parked agent is idle but alive; it reads as waiting instead of its finished time.
     const parked = projectedAgent?.parked === true;
     const canStop =
@@ -996,9 +957,6 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       workflowGroup?.workflow.status === "running" &&
       agent?.origin === "provider_native" &&
       providerDriver === "claudeAgent";
-    const trailingVisibilityClass = (workflowGroup ? canStopWorkflow : canStop)
-      ? "group-hover:opacity-0 group-focus-within:opacity-0 pointer-coarse:opacity-0 [@media(hover:none)]:opacity-0"
-      : "";
     const project = projects.find((project) => project.id === childThread?.projectId);
     const isSideChat = node?.thread?.lineage.sideChat === true && !isParent;
     const hint = relationshipHint(edge, props.threadId, isSideChat, m);
@@ -1033,46 +991,34 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
     ) : (
       <LineageTooltipContent title={threadTitle} hint={hint} />
     );
+    /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+    const shownStatus = isSubagent && !isParent ? agentStatus({ threadId, edge }) : rowStatus;
+    /* fork:end fork-lineage-status */
     const relationshipContent = (
       <>
-        <ThreadRelationshipIcon
-          driver={isSubagent && !isParent ? providerDriver : undefined}
-          provider={provider}
-          providerEntries={providerEntries}
-          fallbackIcon={RelationshipIcon}
-          status={rowStatus}
+        {/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */}
+        <LineageRowBody
+          icon={
+            <ThreadRelationshipIcon
+              driver={isSubagent && !isParent ? providerDriver : undefined}
+              provider={provider}
+              providerEntries={providerEntries}
+              fallbackIcon={RelationshipIcon}
+              dot={false}
+            />
+          }
+          title={threadTitle}
+          status={shownStatus}
+          elapsed={
+            agent && deriveSubagentElapsedMs(agent, 0) !== null ? (
+              <AgentElapsed agent={agent} compact />
+            ) : null
+          }
+          seed={threadId}
+          instanceBadge={hasInstanceBadge(providerEntries)}
+          stoppable={Boolean(workflowGroup ? canStopWorkflow : canStop)}
         />
-        <span className="min-w-0 flex-1">
-          <span
-            className="block truncate text-left text-sm font-medium leading-4 text-foreground/85"
-            dir={textDirection(threadTitle)}
-          >
-            {threadTitle}
-          </span>
-        </span>
-        {agent ? null : (
-          <ArrowRightIcon className="size-3 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-        )}
-        {agent &&
-        !failed &&
-        !parked &&
-        (deriveSubagentElapsedMs(agent, 0) !== null || canStopWorkflow) ? (
-          <span
-            className={`shrink-0 text-2xs font-normal tabular-nums text-muted-foreground ${canStopWorkflow ? "min-w-6 text-end" : ""} ${trailingVisibilityClass}`}
-          >
-            <AgentElapsed agent={agent} compact />
-          </span>
-        ) : !isMergeTarget ? (
-          <span
-            className={
-              workflowGroup
-                ? "sr-only"
-                : `shrink-0 text-2xs ${failed ? "text-destructive" : "text-muted-foreground"} ${trailingVisibilityClass}`
-            }
-          >
-            {threadRelationshipStatusLabel(parked ? "waiting" : rowStatus, m)}
-          </span>
-        ) : null}
+        {/* fork:end fork-lineage-status */}
       </>
     );
     const relationshipLink = (
@@ -1155,7 +1101,9 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
                   {busyAction === "merge" ? (
                     <Spinner size="xs" />
                   ) : (
-                    <PullRequestGlyph.merged className="size-3" />
+                    /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+                    <PullRequestGlyph.merged className="size-4" />
+                    /* fork:end fork-thread-details-alignment */
                   )}
                 </ThreadDetailsControl>
               }
@@ -1168,22 +1116,23 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
               }
               side="left"
             />
-            <span className="shrink-0 border border-transparent ps-1 pe-2.5 text-2xs font-medium text-muted-foreground">
-              {threadRelationshipStatusLabel(rowStatus, m)}
-            </span>
           </div>
         ) : (
           relationshipLink
         )}
         {canStop && agent ? (
-          <div className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100">
+          /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+          <div className={THREAD_DETAILS_PANEL_HOVER_ACTION_CLASS}>
+            {/* fork:end fork-thread-details-alignment */}
             <SharedTooltipTrigger
               render={
                 <ThreadDetailsControl
                   size="icon-xs"
                   variant="ghost"
                   part="icon"
-                  tone="destructive"
+                  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+                  tone="muted"
+                  /* fork:end fork-lineage-status */
                   aria-label={gt`Stop subagent ${{ threadTitle }}`}
                   disabled={stoppingId !== null}
                   onClick={() => void stopSubagent(threadId, agent)}
@@ -1211,6 +1160,17 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
   // Previous rows include archived children, which the Subagents panel leaves out.
   const hasSubagents =
     subagentsOpen || active.length > 0 || remoteActive.length > 0 || threadHasSubagents;
+  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+  const summary =
+    agentsSummary && (!agentsExpanded || threadlessRunning.length > 0) ? (
+      <span
+        id="thread-details-lineage-summary"
+        className={cn("truncate", canDetach ? "max-w-32" : "max-w-38")}
+      >
+        {agentsSummary}
+      </span>
+    ) : null;
+  /* fork:end fork-lineage-status */
   const panelLabel = subagentsOpen ? gt`Close right panel` : gt`Open subagents in panel`;
 
   return (
@@ -1218,24 +1178,14 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
       {lineageVisible ? (
         <ThreadDetailsSection
           headingId="thread-details-lineage-heading"
-          title={
-            runningCount > 0
-              ? gt`Lineage · ${{ runningCount }} running`
-              : gt({ context: "thread details section: parent and child agents" })`Lineage`
-          }
-          // A lone "Previous agents" row names itself; the heading returns for status or actions.
-          showHeading={
-            hasSubagents ||
-            runningCount > 0 ||
-            canDetach ||
-            related.length > 0 ||
-            active.length > 0 ||
-            remoteActive.length > 0 ||
-            delegatedFrom !== undefined
-          }
+          /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+          title={gt({ context: "thread details section: parent and child agents" })`Lineage`}
+          /* fork:end fork-lineage-status */
           data-thread-relationships-panel
           actions={
-            hasSubagents || canDetach ? (
+            /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+            summary || agents.length > 0 || hasSubagents || canDetach ? (
+              /* fork:end fork-lineage-status */
               <div className="flex items-center gap-0.5">
                 {hasSubagents ? (
                   <SharedTooltipTrigger
@@ -1253,7 +1203,9 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
                     label={panelLabel}
                     side="left"
                   >
-                    <PanelRightIcon className="size-3.5" />
+                    {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+                    <PanelRightIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+                    {/* fork:end fork-thread-details-alignment */}
                   </SharedTooltipTrigger>
                 ) : null}
                 {canDetach ? (
@@ -1269,7 +1221,9 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
                         />
                       }
                     >
-                      <MoreHorizontalIcon className="size-3.5" />
+                      {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
+                      <MoreHorizontalIcon className={THREAD_DETAILS_PANEL_ICON_CLASS} />
+                      {/* fork:end fork-thread-details-alignment */}
                     </MenuTrigger>
                     <MenuPopup align="end" className="min-w-60 max-w-(--available-width)">
                       <MenuItem onClick={() => void detach()}>
@@ -1279,6 +1233,33 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
                     </MenuPopup>
                   </Menu>
                 ) : null}
+                {/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */}
+                {agents.length > 0 ? (
+                  <Button
+                    variant="ghost-muted"
+                    size="micro"
+                    className="-me-0.5"
+                    aria-expanded={agentsExpanded}
+                    aria-labelledby="thread-details-lineage-heading thread-details-lineage-summary"
+                    onClick={() => setAgentsExpanded(!agentsExpanded)}
+                  >
+                    {summary}
+                    <span className={THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS}>
+                      <ChevronDownIcon
+                        aria-hidden
+                        className={cn(
+                          "size-4 transition-transform",
+                          !agentsExpanded && "-rotate-90",
+                        )}
+                      />
+                    </span>
+                  </Button>
+                ) : (
+                  <span className="flex text-2xs text-muted-foreground empty:hidden">
+                    {summary}
+                  </span>
+                )}
+                {/* fork:end fork-lineage-status */}
               </div>
             ) : null
           }
@@ -1293,16 +1274,12 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
               />
             </ThreadLineageRowList>
           )}
-          {groups.map((group) => (
-            <ThreadLineageGroup
-              key={`${threadScopeKey}:${group.id}`}
-              {...group}
-              onExpandedChange={
-                group.id === "previous"
-                  ? (expanded) => setExpandedPreviousKey(expanded ? threadScopeKey : null)
-                  : undefined
-              }
-            >
+          {/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */}
+          <ThreadLineageGroup key={`${threadScopeKey}:related`} rows={related}>
+            {(visibleRows) => visibleRows.map(renderRelationshipRow)}
+          </ThreadLineageGroup>
+          {agentsExpanded ? (
+            <ThreadLineageGroup key={`${threadScopeKey}:agents`} rows={agents}>
               {(visibleRows) =>
                 visibleRows.map((row) =>
                   "remote" in row ? (
@@ -1322,23 +1299,19 @@ export const ThreadRelationshipsPanel = memo(function ThreadRelationshipsPanel(p
                 )
               }
             </ThreadLineageGroup>
-          ))}
+          ) : null}
+          {/* fork:end fork-lineage-status */}
         </ThreadDetailsSection>
       ) : null}
       {sideChatsVisible ? (
         <ThreadDetailsSection
           headingId="thread-details-side-chats-heading"
-          title={
-            runningSideChats > 0 ? gt`Side chats · ${{ runningSideChats }} running` : gt`Side chats`
-          }
+          /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+          title={gt`Side chats`}
+          /* fork:end fork-lineage-status */
           data-thread-side-chats-panel
         >
-          <ThreadLineageGroup
-            key={`${scopedThreadKey(ref)}:side-chats`}
-            label={null}
-            rows={sideChats}
-            expanded
-          >
+          <ThreadLineageGroup key={`${scopedThreadKey(ref)}:side-chats`} rows={sideChats}>
             {(visibleRows) => visibleRows.map(renderRelationshipRow)}
           </ThreadLineageGroup>
         </ThreadDetailsSection>
