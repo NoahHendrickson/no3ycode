@@ -1,4 +1,7 @@
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
+/* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+import { FORK_SHOWS_WRAPPED } from "@t3tools/client-runtime/state/wrapped-notice";
+/* fork:end fork-hidden-wrapped */
 import { msg, useGT, useMessages } from "gt-react";
 import {
   legacyThreadPullRequestKey,
@@ -290,13 +293,19 @@ export function useComposerMenuItems({
           label: "/model",
           description: messages(MODEL_COMMAND_DESCRIPTION),
         },
-        {
-          id: "slash:wrapped",
-          type: "slash-command",
-          command: "wrapped",
-          label: "/wrapped",
-          description: messages(WRAPPED_COMMAND_DESCRIPTION),
-        },
+        /* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+        ...(FORK_SHOWS_WRAPPED
+          ? ([
+              {
+                id: "slash:wrapped",
+                type: "slash-command",
+                command: "wrapped",
+                label: "/wrapped",
+                description: messages(WRAPPED_COMMAND_DESCRIPTION),
+              },
+            ] as const)
+          : []),
+        /* fork:end fork-hidden-wrapped */
         ...(secretAvailable
           ? ([
               {

@@ -68,6 +68,9 @@ import {
 } from "@t3tools/client-runtime/state/peerLinks";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { pickTriageEnvironment } from "@t3tools/client-runtime/state/triage-target";
+/* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+import { FORK_SHOWS_WRAPPED } from "@t3tools/client-runtime/state/wrapped-notice";
+/* fork:end fork-hidden-wrapped */
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { serverEnvironment } from "../../state/server";
@@ -401,13 +404,19 @@ export function CommandPalette(props: {
         searchTerms: ["tools", "mcp", "sign in", "oauth"],
         run: () => openSettings(navigation, "SettingsTools"),
       },
-      {
-        key: "wrapped",
-        kind: "action",
-        title: gt`Open Wrapped 2026`,
-        searchTerms: ["wrapped", "year", "recap", "review", "stats", "share"],
-        run: () => navigation.navigate("Wrapped"),
-      },
+      /* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+      ...(FORK_SHOWS_WRAPPED
+        ? [
+            {
+              key: "wrapped",
+              kind: "action" as const,
+              title: gt`Open Wrapped 2026`,
+              searchTerms: ["wrapped", "year", "recap", "review", "stats", "share"],
+              run: () => navigation.navigate("Wrapped"),
+            },
+          ]
+        : []),
+      /* fork:end fork-hidden-wrapped */
       {
         key: "usage",
         kind: "action",

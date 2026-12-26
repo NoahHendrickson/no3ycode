@@ -12484,3 +12484,27 @@
     - apps/web/src/state/linkedThreadView.test.ts
     - apps/mobile/src/state/pending-thread-creation.test.ts
     - apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts
+- id: fork-hidden-wrapped
+  intent: >
+    Upstream's Wrapped year recap has no way in: its story is drawn around the T3 wordmark, which
+    is wrong under the fork's name (2026-12-26, owner's request, for now). One switch,
+    FORK_SHOWS_WRAPPED, gates the sidebar gift, the command palettes, the /wrapped commands and the
+    mobile Usage cards. The /wrapped address and the screens stay. A sync that brings a new way in
+    must gate it too. To bring Wrapped back, redraw its branding, then drop the switch.
+  tier: 4
+  files: []
+  shadows: []
+  watch:
+    - packages/client-runtime/src/state/wrappedNotice.ts
+    - apps/web/src/components/sidebar/SidebarChrome.tsx
+    - apps/web/src/components/CommandPalette.tsx
+    - apps/web/src/components/chat/useComposerMenuItems.ts
+    - apps/mobile/src/features/keyboard/CommandPalette.tsx
+    - apps/mobile/src/features/threads/ThreadComposer.tsx
+    - apps/mobile/src/features/usage/UsageRouteScreen.tsx
+    - apps/mobile-nitro/src/features/keyboard/CommandPalette.tsx
+    - apps/mobile-nitro/src/features/thread/ComposerCommandMenu.tsx
+    - apps/mobile-nitro/src/features/usage/UsageScreen.tsx
+    - docs/user/usage.md
+  verify:
+    - apps/web/src/__fork_guards__/forkHiddenWrapped.test.ts

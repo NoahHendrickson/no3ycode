@@ -12,6 +12,9 @@ import {
   matchComposerThreadItems,
 } from "@t3tools/client-runtime/composerThreadItems";
 import { offersLinkedEnvironments } from "@t3tools/client-runtime/link-request";
+/* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+import { FORK_SHOWS_WRAPPED } from "@t3tools/client-runtime/state/wrapped-notice";
+/* fork:end fork-hidden-wrapped */
 import { projectPanelPath } from "@t3tools/client-runtime/project-entry-path";
 import { pullRequestComposerContext } from "@t3tools/client-runtime/pull-request-agent-tasks";
 import { threadPullRequestKeyOf } from "@t3tools/client-runtime/thread-pull-requests";
@@ -323,7 +326,9 @@ function slashItems(input: {
     }
   };
   // Like /model, /wrapped and /secret work anywhere in a message.
-  local("wrapped", resolve(msg("Open your T3 Code Wrapped 2026")));
+  /* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+  if (FORK_SHOWS_WRAPPED) local("wrapped", resolve(msg("Open your T3 Code Wrapped 2026")));
+  /* fork:end fork-hidden-wrapped */
   if (input.offersSecret) local("secret", resolve(msg("Add a key or password, kept out of chat")));
   // Providers expand commands only at the start of a message, and T3's own run only there too.
   if (input.atPromptStart && input.local.sideChatUnavailableReason === null) {

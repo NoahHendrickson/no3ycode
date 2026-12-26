@@ -142,6 +142,9 @@ import { useScratchProject } from "../hooks/useScratchProject";
 import { useWorkflowEnvironmentIds } from "./workflows/useWorkflowEnvironmentIds";
 import { useStartTriage } from "../hooks/useStartTriage";
 import { pickTriageEnvironment } from "@t3tools/client-runtime/state/triage-target";
+/* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+import { FORK_SHOWS_WRAPPED } from "@t3tools/client-runtime/state/wrapped-notice";
+/* fork:end fork-hidden-wrapped */
 import { useNewProject } from "../hooks/useNewProject";
 import { useSetEnvironmentPinned } from "../hooks/useEnvironmentPin";
 import { useOrderWhileOpen } from "../hooks/useOrderWhileOpen";
@@ -2086,16 +2089,20 @@ function OpenCommandPaletteDialog(props: {
     },
   });
 
-  actionItems.push({
-    kind: "action",
-    value: "action:wrapped",
-    searchTerms: ["wrapped", "year", "recap", "review", "2026", "stats", "share"],
-    title: gt`Open Wrapped 2026`,
-    icon: <GiftIcon className={ITEM_ICON_CLASS} />,
-    run: async () => {
-      await navigate({ to: "/wrapped" });
-    },
-  });
+  /* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+  if (FORK_SHOWS_WRAPPED) {
+    actionItems.push({
+      kind: "action",
+      value: "action:wrapped",
+      searchTerms: ["wrapped", "year", "recap", "review", "2026", "stats", "share"],
+      title: gt`Open Wrapped 2026`,
+      icon: <GiftIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        await navigate({ to: "/wrapped" });
+      },
+    });
+  }
+  /* fork:end fork-hidden-wrapped */
 
   for (const direction of [1, -1] as const) {
     const title =

@@ -5,6 +5,11 @@ import * as Atom from "effect/reactivity/Atom";
 import { type EnvironmentCatalogState, enabledEnvironmentIds } from "./connections.ts";
 import type { EnvironmentThreadShell } from "./models.ts";
 
+/* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped
+   Hides every way into Wrapped. The /wrapped address still opens it. */
+export const FORK_SHOWS_WRAPPED: boolean = false;
+/* fork:end fork-hidden-wrapped */
+
 /**
  * Whether Wrapped has something to tell this person. Reads the thread list the client already has,
  * because Wrapped itself loads no history until someone opens it.
