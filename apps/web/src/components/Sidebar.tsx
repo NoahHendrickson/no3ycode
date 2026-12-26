@@ -444,6 +444,12 @@ import { botWorkRowRef } from "~/custom/bots/botWorkRoster";
 import { openBotThreadsPanel } from "~/custom/bots/botThreadsPanelStore";
 /* fork:end fork-bot-work-threads */
 /* fork:begin sidebar-v2-row-action-hit-area — see .fork/customizations.yaml#sidebar-v2-row-action-hit-area */
+import {
+  SIDEBAR_V2_JUMP_HINT_SLOT_CLASS,
+  SidebarV2JumpHint,
+  SidebarV2JumpHintColumn,
+  THREAD_CARD_JUMP_HINT,
+} from "~/custom/sidebarV2JumpHint";
 import { keepsStatusColumn, SIDEBAR_V2_TRAILING_OFFSET } from "~/custom/sidebarV2TrailingColumn";
 import { SidebarV2IconButton, SidebarV2SlimRowAction } from "~/custom/SidebarV2IconButton";
 /* fork:end sidebar-v2-row-action-hit-area */
@@ -762,18 +768,6 @@ const CARD_INTRINSIC_SIZE: Record<CardShape, string> = {
   /* fork:end fork-sprint-tiles */
 };
 /* fork:end sidebar-v2-card-rows */
-
-function JumpHintBadge(props: { label: string }) {
-  return (
-    <span
-      aria-hidden
-      data-jump-hint
-      className="pointer-events-none absolute right-1.5 top-1/2 z-10 inline-flex h-5 -translate-y-1/2 items-center rounded-full border border-border/80 bg-background/95 px-1.5 font-mono text-3xs font-medium tracking-tight text-foreground shadow-sm"
-    >
-      {props.label}
-    </span>
-  );
-}
 
 function terminalProcessLabel(count: number): string {
   return `${count} terminal ${count === 1 ? "process" : "processes"} running`;
@@ -1854,6 +1848,12 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
     hasMachine: showCardMachine,
   });
   /* fork:end fork-thread-machine */
+  /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows
+     An open snooze menu or a sweep needs the room the jump hint takes. */
+  const jumpHint = snoozeMenuOpen || isSwept ? null : props.jumpLabel;
+  const columnJumpHint = threadCard ? jumpHint : null;
+  const titleJumpHint = threadCard ? null : jumpHint;
+  /* fork:end sidebar-v2-card-rows */
   const cardProjectTitleHidden =
     props.projectTitleHidden === true ||
     /* fork:begin fork-chat-mode — see .fork/customizations.yaml#fork-chat-mode */
@@ -2020,6 +2020,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           <span
             className={cn(
               "relative ml-auto flex h-6 min-w-8 shrink-0 items-center justify-end",
+              /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
+              jumpHint && SIDEBAR_V2_JUMP_HINT_SLOT_CLASS,
+              /* fork:end sidebar-v2-card-rows */
               isSwept && "hidden",
             )}
           >
@@ -2099,9 +2102,11 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               />
             ) : null}
             {/* fork:end sidebar-v2-row-action-hit-area */}
+            {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */}
+            {jumpHint ? <SidebarV2JumpHint label={jumpHint} /> : null}
+            {/* fork:end sidebar-v2-card-rows */}
           </span>
           {isSwept ? sweepBadge : null}
-          {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
           {/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */}
         </div>
         {/* fork:end fork-sidebar-row-hover-card */}
@@ -2168,7 +2173,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
         }
         /* fork:end fork-sprint-tiles */
         aria-busy={isRegeneratingTitle || undefined}
-        className={rowSurfaceClassName}
+        /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
+        className={cn(rowSurfaceClassName, columnJumpHint && THREAD_CARD_JUMP_HINT.surface)}
+        /* fork:end sidebar-v2-card-rows */
         onClick={handleClick}
         onDoubleClick={handleDoubleClick}
         onKeyDown={handleKeyDown}
@@ -2200,6 +2207,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
               ? SIDEBAR_V2_CARD_ALIGNMENT.compactCardPadY
               : SIDEBAR_V2_CARD_ALIGNMENT.cardPadY,
             /* fork:end sidebar-v2-compact-cards */
+            /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
+            columnJumpHint && THREAD_CARD_JUMP_HINT.lines,
+            /* fork:end sidebar-v2-card-rows */
           )}
         >
           {/* fork:end sidebar-v2-card-rows */}
@@ -2300,6 +2310,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   reveal="v2-row"
                   collapsesGap={showCardMachine}
                   open={snoozeMenuOpen}
+                  /* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */
+                  held={jumpHint !== null}
+                  /* fork:end sidebar-v2-card-rows */
                   // The offset is derived in custom/sidebarV2TrailingColumn with the rest of the column's.
                   className={cn(
                     SIDEBAR_V2_TRAILING_OFFSET.cardActions,
@@ -2363,7 +2376,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                     /* fork:begin sidebar-v2-thread-cards — see .fork/customizations.yaml#sidebar-v2-thread-cards */
                     cardStatusClassName,
                     /* fork:end sidebar-v2-thread-cards */
-                    isSwept && "hidden",
+                    (isSwept || jumpHint) && "hidden",
                   )}
                 >
                   {showCardStatus ? (
@@ -2375,6 +2388,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
                   ) : null}
                 </span>
               ) : null}
+              {titleJumpHint ? <SidebarV2JumpHint label={titleJumpHint} /> : null}
               {/* fork:end sidebar-v2-card-rows */}
               {isSwept ? sweepBadge : null}
             </span>
@@ -2432,7 +2446,9 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
           )}
           {/* fork:end sidebar-v2-compact-cards */}
         </div>
-        {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
+        {/* fork:begin sidebar-v2-card-rows — see .fork/customizations.yaml#sidebar-v2-card-rows */}
+        {columnJumpHint ? <SidebarV2JumpHintColumn label={columnJumpHint} /> : null}
+        {/* fork:end sidebar-v2-card-rows */}
         {/* fork:begin fork-sidebar-row-hover-card — see .fork/customizations.yaml#fork-sidebar-row-hover-card */}
       </div>
       {/* fork:end fork-sidebar-row-hover-card */}

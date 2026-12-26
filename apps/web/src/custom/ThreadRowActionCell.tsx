@@ -18,21 +18,24 @@ import { SnoozeMenuButton } from "./SidebarSnoozeMenuButton";
 import { SidebarV2IconButton } from "./SidebarV2IconButton";
 import { SIDEBAR_V2_TITLE_GLYPH_CLASS } from "./sidebarV2TrailingColumn";
 
+const FOCUS_REVEAL =
+  "focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100" as const;
+
 /** Which row's hover reveals the cell. Each is a literal so Tailwind sees its classes. */
-const REVEAL = {
+const HOVER_REVEAL = {
   // The sidebar card (group/v2-row).
-  "v2-row":
-    "focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 group-any-hover/v2-row:w-auto group-any-hover/v2-row:opacity-100",
-  // A bot panel's card (group/bot-row), in its time's slot: -my-1 keeps the 24px targets from
-  // growing its title line; open, -me-1.5 ends the last glyph where the time ended.
+  "v2-row": "group-any-hover/v2-row:w-auto group-any-hover/v2-row:opacity-100",
+  // A bot panel's card (group/bot-row), in its time's slot: open, -me-1.5 ends the last glyph
+  // where the time ended.
   "bot-row":
-    "-my-1 focus-within:-me-1.5 focus-within:w-auto focus-within:overflow-visible focus-within:opacity-100 group-any-hover/bot-row:-me-1.5 group-any-hover/bot-row:w-auto group-any-hover/bot-row:opacity-100",
+    "group-any-hover/bot-row:-me-1.5 group-any-hover/bot-row:w-auto group-any-hover/bot-row:opacity-100",
 } as const;
 
-/** At rest the zero-width cell takes back its row's gap-1.5, and gives it out again as REVEAL does. */
-const COLLAPSED_GAP = {
-  "v2-row": "-ms-1.5 focus-within:ms-0 group-any-hover/v2-row:ms-0",
-  "bot-row": "-ms-1.5 focus-within:ms-0 group-any-hover/bot-row:ms-0",
+/** At rest the zero-width cell takes back its row's gap-1.5, and gives it out again as it reveals. */
+const COLLAPSED_GAP = "-ms-1.5 focus-within:ms-0";
+const HOVER_GAP = {
+  "v2-row": "group-any-hover/v2-row:ms-0",
+  "bot-row": "group-any-hover/bot-row:ms-0",
 } as const;
 
 /** The hover actions: pin, snooze, settle, then `children`. */
@@ -40,6 +43,7 @@ export function ThreadRowActionCell({
   reveal,
   collapsesGap = false,
   open,
+  held = false,
   onPin,
   snooze,
   onSettle,
@@ -48,11 +52,13 @@ export function ThreadRowActionCell({
   children,
   ...rest
 }: Omit<ComponentProps<"span">, "children"> & {
-  readonly reveal: keyof typeof REVEAL;
+  readonly reveal: keyof typeof HOVER_REVEAL;
   /** Marks sit on both sides of the cell, so at rest it must not double the gap between them. */
   readonly collapsesGap?: boolean;
   /** Held out while a menu inside it is open. */
   readonly open: boolean;
+  /** Hover leaves the cell collapsed, for a row whose room something else has taken. */
+  readonly held?: boolean;
   readonly onPin: ((event: ReactMouseEvent) => void) | null;
   readonly snooze: ComponentProps<typeof SnoozeMenuButton> | null;
   readonly onSettle: ((event: ReactMouseEvent) => void) | null;
@@ -67,8 +73,12 @@ export function ThreadRowActionCell({
         // focus-within:overflow-visible because the clip that collapses it would cut the focus
         // ring off the one control a keyboard user is on.
         "flex h-6 w-0 shrink-0 items-center gap-0.5 overflow-hidden opacity-0 transition-opacity",
-        REVEAL[reveal],
-        collapsesGap && COLLAPSED_GAP[reveal],
+        FOCUS_REVEAL,
+        // -my-1 keeps the 24px targets from growing a bot card's title line.
+        reveal === "bot-row" && "-my-1 focus-within:-me-1.5",
+        !held && HOVER_REVEAL[reveal],
+        collapsesGap && COLLAPSED_GAP,
+        collapsesGap && !held && HOVER_GAP[reveal],
         className,
         open && "w-auto opacity-100",
         open && collapsesGap && "ms-0",

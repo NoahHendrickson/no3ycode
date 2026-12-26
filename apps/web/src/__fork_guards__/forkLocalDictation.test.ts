@@ -94,7 +94,7 @@ describe("fork local dictation", () => {
     // meter, then a blue check circle at its right end, where the mic was,
     // so finishing needs no pointer travel. The check spins while transcribing.
     expect(control).toMatch(
-      /if \(live\) \{[\s\S]*?data-fork-dictation-live=""[\s\S]*?<VoiceLevelMeter level=\{dictation\.level\} \/>\s*<DictationDoneButton dictation=\{dictation\} \/>/u,
+      /if \(live\) \{[\s\S]*?data-fork-dictation-live=""[\s\S]*?<VoiceLevelMeter \/>\s*<DictationDoneButton dictation=\{dictation\} \/>/u,
     );
     expect(control).toContain('data-fork-dictation-action="done"');
     expect(control).toMatch(/rounded-full bg-sidebar-v2-status-done text-white/u);
@@ -132,6 +132,11 @@ describe("fork local dictation", () => {
     expect(control).not.toContain("data-fork-dictation-closing");
     expect(control).toContain('data-fork-dictation-meter=""');
     expect(control).toContain("const METER_CENTRE_BIAS");
+    // The level comes from the recording: useEnvironmentSpeechInput's is 0 unless an editor opts
+    // in to a re-render per level (#55959), which left the bars flat.
+    expect(control).toContain("return subscribe?.(() => {");
+    expect(control).toContain("session?.subscribeLevel");
+    expect(control).not.toContain("dictation.level");
     // The meter undoes upstream's level easing so bars drop the moment speech
     // stops; its constants must match the worklet's, or the bars misread.
     const worklet = read("../speech/pcmWorklet.ts");
