@@ -2866,14 +2866,10 @@
     and corners over 160ms; the sidebar's open row and its bridge land at
     once, like a tab switch.
     Every hung menu goes further (the Threads header, a bot's Threads panel, tab strip, composer
-    chips, model, mode and usage menus, and the thread details card, popover
-    or docked; the docked card stays mounted through its close via
-    useInletMorphPresence, fenced in ThreadDetailsCard.tsx):
+    chips, model, mode and usage menus, and the thread details popover):
     custom/inletMenuMorph.ts, installed
     once from main.tsx and woken by a 1ms detect animation on those popups,
-    finds the button through aria-controls (the docked card through the
-    details toggle's fenced data-fork-details-toggle in PanelLayoutControls)
-    and draws menu, button and tab as
+    finds the button through aria-controls and draws menu, button and tab as
     one SVG path on a layer one step under the popup's own positioner, flipped for menus above
     their button, filled with the menu's own background and padded by
     --fork-inlet-tab-pad, and morphs it (width leads, height
@@ -2898,10 +2894,9 @@
     prompt) and the prompt square their top corners, and the prompt's focus
     hairline keeps its resting colour. The layer restates the panel's ink,
     since the body's is the frame's.
-    The thread details card hangs from its toggle too: the card is placed
+    The thread details popover hangs from its toggle too: the card is placed
     against the header, so the open toggle takes the card's fill and its
-    ::after carries it down (half the header row less half the button, plus
-    12px for the inline card, 0 for the popover) into the card's top with a
+    ::after carries it down (half the header row less half the button) into the card's top with a
     concave corner either side; the card drops its hairline, and the join is
     skipped while the find bar pushes the card down.
     The tab strip's open tab is connective, as a browser's tabs are: it takes
@@ -5037,10 +5032,9 @@
     material it never blurs the rows on screen (tested with plain squares
     in the root and in a body surface, with stacked layers, and with the
     list composited on its own). The thread details card joins that recipe
-    and the cutout once a thread has started, as a popover only (its popup
+    and the cutout once a thread has started (its popup
     is upstream's bare panel variant, so the arm names the card inside
-    it); docked inline it lives inside #root, where no hole can open
-    beneath it, and on a new agent's draft it stays frosted over the
+    it; the docked details are a stage column, fork-details-side-panel); on a new agent's draft it stays frosted over the
     picture, which the header's panel toggles match
     (fork-glass-new-agent-stage). The gate is data-fork-popup on the
     portaled popover wrapper, set from ChatView's !isDraftHeroState through
@@ -7545,8 +7539,8 @@
     in the column or either side changes thread. It shows no right panel,
     terminal or details card; their state is kept, proactive panels hold off
     while it floats, and a panel or terminal opened while it has input docks
-    it. Drafts do not float, since promotion runs on their route. On Glass the window is the docked details card's material
-    (its wash and hairline straight on the stage). It sits inside #root, so
+    it. Drafts do not float, since promotion runs on their route. On Glass the window is a card on the stage
+    (the composer vessel's wash and hairline straight on it). It sits inside #root, so
     no popup cutout opens beneath it and a backdrop-filter never blurs over
     the native material; instead the column's panes, boxed while a window
     floats, mask a rounded hole at its frame so only the stage is behind it.
@@ -8259,6 +8253,9 @@
     turn fold and an opened tool group) keep theirs inward too: they fill a
     lane that clips sideways, inside virtualized containers that clip all
     round.
+    A list item with content-visibility: auto (thread, PR and issue rows) clips
+    a ring outside its row down to the corners, so the item holding keyboard
+    focus gives up that paint clip and shows the whole ring.
   tier: 3
   files:
     - apps/web/src/theme.custom.focus-rings.css
@@ -8268,6 +8265,26 @@
     - apps/web/src/main.tsx
   verify:
     - apps/web/src/__fork_guards__/forkOutsetFocusRings.test.ts
+
+- id: fork-rename-row-focus
+  intent: >
+    Enter or Escape in a sidebar thread's rename field returns keyboard focus
+    to that thread's row (owner 2026-12-25). Upstream lets the field unmount
+    with focus, and workspaceFocus.ts then recovers to the nearest control,
+    which is the row's Pin button or PR badge, so a second Enter pinned the
+    thread or opened its PR. A rename committed by clicking elsewhere leaves
+    focus where the click put it. The row's hover card stays closed on that
+    return, since it would open over the conversation.
+  tier: 4
+  files:
+    - apps/web/src/custom/SidebarRowHoverCard.tsx
+  shadows: []
+  watch:
+    # Fenced: the row's rename keydown handler.
+    - apps/web/src/components/Sidebar.tsx
+  verify:
+    - apps/web/src/__fork_guards__/sidebarV2CardRows.test.ts
+    - apps/web/src/custom/SidebarRowHoverCard.browser.test.tsx
 
 - id: fork-sidebar-update-label
   intent: >
@@ -8387,9 +8404,8 @@
     data-fork-draft-hero-shown, all from stable module-level refs so a render
     never re-stamps :root; ChatView (fenced) stamps its column with
     data-fork-draft-hero and marks its workspace root and messages wrapper.
-    The docked
-    details panel and the find bar (fenced) stamp their column with
-    data-fork-has-docked-details and data-fork-has-find-bar. The fork's own
+    The find
+    bar (fenced) stamps its column with data-fork-has-find-bar. The fork's own
     markup carries data-fork-thread-list (Sidebar, fenced),
     data-fork-chrome-rows, data-fork-dictation-mic, data-fork-tab-has-mark,
     and inletMenuMorph.ts's data-fork-morph-failed on the button of a menu it
@@ -8409,7 +8425,6 @@
     - apps/web/src/components/ChatView.tsx
     - apps/web/src/components/Sidebar.tsx
     - apps/web/src/components/chat/MessagesTimeline.tsx
-    - apps/web/src/components/chat/ThreadDetailsCard.tsx
     - apps/web/src/components/chat/ThreadFindBar.tsx
     - apps/web/src/components/usage/UsagePage.tsx
     - apps/web/src/components/pullRequest/PullRequestsColumn.tsx
@@ -8460,33 +8475,43 @@
     - apps/web/src/__fork_guards__/forkInletBlackTexture.test.ts
     - apps/web/src/custom/pixelTexture/textureModel.test.ts
 
-- id: fork-details-card-overlay
+- id: fork-details-side-panel
   intent: >
-    The docked thread details card floats over the chat instead of pushing
-    it aside: the chat lane is laid out as if the card were not there, so
-    the transcript stays centred and the card sits on top of it, also while a
-    panel opens or closes. The card
-    still counts as an obstacle for the preview mini player, and whether the
-    card docks or opens as a popover is upstream's rule, unchanged. Where the
-    card overlaps the lane (canvases up to about 1320px wide) it stops above
-    the measured composer, so it never covers the send controls.
+    The thread details are a side panel of their own: a full-height stage column between the
+    conversation (and a project's Threads panel) and the right panel, which pushes the chat left
+    instead of floating over it (owner, 2026-12-25; it replaced the card that floated over the
+    chat). It is the right panel's shell with a title and a close button, resizable, one
+    width for every thread. It docks where the stage row seats the conversation at 480px and
+    every open column at its minimum (stageFitsDetailsPanel); narrower than that, and while the
+    right panel is maximized, the details stay upstream's popover. The rows are still rendered
+    where upstream renders them, inside the chat, and ThreadDetailsCard portals them into the
+    column (ThreadDetailsDock), so upstream's canvas never holds a card: ChatCanvas gets a null
+    threadRef and its card layout is upstream's, unused. The column borrows the preview's shell
+    but is the chat's: its keys, pastes and history swipes go to the chat, focus returns to the
+    details toggle, and a file dropped on it is refused rather than attached.
   tier: 4
-  files: []
+  files:
+    - apps/web/src/custom/stageColumns/ThreadDetailsDock.tsx
+    - apps/web/src/custom/bots/stagePanels.ts
+    - apps/web/src/theme.custom.css
   shadows: []
   watch:
-    - apps/web/src/components/chat/chatCanvasLayout.ts
-    - apps/web/src/components/chat/chatCanvasLayout.test.ts
-    - apps/web/src/components/chat/canvasStore.ts
-    - apps/web/src/components/chat/canvasStore.test.ts
-    - apps/web/src/components/chat/threadDetailsCardLayout.ts
+    - apps/web/src/components/ChatView.tsx
+    - apps/web/src/components/chat/ThreadDetailsCard.tsx
+    - apps/web/src/components/chat/ThreadDetailsPanel.tsx
+    - apps/web/src/components/preview/PreviewPanelShell.tsx
+    - apps/web/src/components/preview/PreviewView.tsx
+    - apps/web/src/components/HistorySwipeNavigation.tsx
+    - apps/web/src/lib/previewFocus.ts
   verify:
-    - apps/web/src/__fork_guards__/forkDetailsCardOverlay.test.ts
-    - apps/web/src/components/chat/canvasStore.test.ts
-    - apps/web/src/components/chat/chatCanvasLayout.test.ts
+    - apps/web/src/__fork_guards__/forkDetailsSidePanel.test.ts
+    - apps/web/src/components/HistorySwipeNavigation.browser.test.tsx
+    - apps/web/src/components/chat/ThreadDetailsCard.browser.test.tsx
+    - apps/web/src/components/chat/ThreadDetailsPanel.browser.test.tsx
 
 - id: fork-details-card-closed
   intent: >
-    A thread's details card (docked, or its popover where there is no room)
+    A thread's details (their column, or the popover where there is no room)
     starts closed, so moving to another thread never opens it. Upstream opens
     the docked card by default and remembers the threads it was closed on;
     the fork flips the default in rightPanelStore (DEFAULT_THREAD_PANEL_VISIBILITY,
@@ -8924,7 +8949,8 @@
 
     Window chrome: the macOS traffic lights keep the headers' collapsed-sidebar inset as before;
     on Windows the rightmost column's header keeps clear of the caption buttons (the
-    conversation's while no panel is open, else the Threads panel's or the right panel's); every
+    conversation's while no panel is open, else the Threads panel's, the thread details' or the
+    right panel's); every
     header is a drag region with its controls marked no-drag, and since the cluster now sits in
     the conversation header's own flow, no later drag region overlaps it. With the right panel
     maximized the conversation and its header are hidden, so the cluster moves into the panel's

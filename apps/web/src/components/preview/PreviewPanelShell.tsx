@@ -78,7 +78,11 @@ function returnFocus(host: HTMLElement, origin: HTMLElement | null) {
   const toggle = ownerDocument.querySelector<HTMLButtonElement>(
     host.dataset.previewPanelSide === "left"
       ? "[data-project-chat-toggle]"
-      : "[data-right-panel-toggle]",
+      : /* fork:begin fork-details-side-panel — see .fork/customizations.yaml#fork-details-side-panel */
+        host.querySelector("[data-thread-details-panel]")
+        ? "[data-thread-panel-toggle] button"
+        : /* fork:end fork-details-side-panel */
+          "[data-right-panel-toggle]",
   );
   /* fork:end fork-sprint-thread-split */
   toggle?.focus();

@@ -344,7 +344,9 @@
 
   /* The new-agent draft's vessel draws its ring on top of its contents, in the theme's
      --fork-draft-vessel-ring. */
-  & [data-chat-composer-overlay="true"][data-draft-hero] [data-fork-composer-vessel] {
+  &
+    [data-chat-composer-overlay="true"][data-draft-hero]
+    :is([data-fork-composer-vessel], [data-composer-stash-drawer]) {
     position: relative;
     box-shadow: none;
 
@@ -353,10 +355,16 @@
       position: absolute;
       inset: 0;
       z-index: 2;
+      height: auto;
       border-radius: inherit;
       box-shadow: inset 0 0 0 1px var(--fork-draft-vessel-ring, var(--fork-composer-border));
       pointer-events: none;
     }
+  }
+
+  /* The open stash's banner fill draws its own hairline; the ring above replaces it. */
+  & [data-chat-composer-overlay="true"][data-draft-hero] [data-composer-stash-drawer]::before {
+    box-shadow: none;
   }
 
   /* Settings' outline buttons and select triggers (fork-settings-glass): upstream's 1px top
@@ -1345,9 +1353,8 @@
 
 /* Popups under glass (theme.custom.css, fork-popup-surface) are the
    cards on the stage, floating: the vessel wash over the stage's own
-   tint, straight on the native material, so a menu reads exactly like the
-   docked thread details card (below), which is that wash over the stage
-   itself. The ramp's floor read lighter and took more of the
+   tint, straight on the native material, so a menu reads exactly like a
+   card on the stage, which is that wash over the stage itself. The ramp's floor read lighter and took more of the
    wallpaper's colour than the stage around it. Nothing in the page
    shows through because nothing is painted there —
    custom/forkGlassPopupCutout.ts masks a popup-shaped hole out of #root and
@@ -1403,32 +1410,14 @@
   backdrop-filter: none;
 }
 
-/* The thread details card docked inline is a card on the stage, so it wears
-   the composer vessel's wash straight over it. It lives inside #root, where
-   no hole can open beneath it, and the base recipe's backdrop-filter over
-   the cleared stage flattened it to a neutral grey slab; the measured floor
-   was no better, since it is sampled beside the sidebar and painted the
-   wallpaper's colour wherever the card sat. The wash can stay translucent
-   because the card only docks where the chat lane clears it
-   (threadDetailsCardLayout.ts), so nothing but the stage is behind it.
-   Over the new-agent picture the stage restores the blur, which has the
-   picture to work on (theme.custom.glass.css). */
-:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
-  [data-thread-details-panel="inline"]
-  > [data-thread-details-card].dropdown-glass {
-  background: linear-gradient(var(--fork-composer-vessel-bg), var(--fork-composer-vessel-bg));
-  border-color: var(--fork-white-8);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-/* The floating thread window (fork-split-threads) is that card at a
-   window's size, with the details popover's soft drop shadow, since it
-   floats over the chat rather than docking beside it. It lives inside #root
-   too, so no cutout opens beneath it (fork-glass-popup-cutout); instead the
-   panes behind it cut their own rounded hole at its frame, leaving only the
-   stage under its wash, exactly what the card sits on. SplitThreadPanes
-   sets the frame on each pane in its own coordinates. */
+/* The floating thread window (fork-split-threads) is a card on the stage, so
+   it wears the composer vessel's wash straight over it, with the details
+   popover's soft drop shadow, since it floats over the chat. It lives inside
+   #root, so no cutout opens beneath it (fork-glass-popup-cutout), and a
+   backdrop-filter over the cleared stage flattens to a neutral grey slab;
+   instead the panes behind it cut their own rounded hole at its frame,
+   leaving only the stage under its wash. SplitThreadPanes sets the frame
+   on each pane in its own coordinates. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
   [data-fork-split-pane="floating"] {
   background: linear-gradient(var(--fork-composer-vessel-bg), var(--fork-composer-vessel-bg));
@@ -1639,11 +1628,7 @@
 :root[data-fork="noahhendrickson-t3code"][data-fork-glass-picture="off"].dark[data-fork-theme="cool-darker"]
   [data-fork-opaque-backdrop]
   ~ *
-  :is(
-    [data-fork-composer-vessel],
-    [data-fork-composer-status-chip="stash"],
-    [data-fork-draft-launchpad-card]
-  ) {
+  [data-fork-glass-host] {
   -webkit-backdrop-filter: var(--fork-glass-picture-blur);
   backdrop-filter: var(--fork-glass-picture-blur);
 }
@@ -2193,13 +2178,28 @@
     color: var(--fork-white);
   }
 
-  & :is([data-fork-draft-launchpad-card], [data-fork-composer-status-chip="stash"]) {
+  &
+    :is(
+      [data-fork-draft-launchpad-card],
+      [data-fork-composer-status-chip="stash"],
+      [data-composer-stash-drawer]
+    ) {
     --contrast-muted-foreground: rgb(255 255 255 / 92%);
   }
 
   & [data-fork-composer-status-chip="stash"] {
     --fork-composer-control-hover: var(--fork-black-16);
     box-shadow: inset 0 0 0 1px var(--fork-white-16);
+  }
+
+  /* The open stash takes the vessel's fill in place of its banner's. Over the portrait the frost
+     (theme.custom.glass.css) outranks this and draws its copy in the same ::before. */
+  & [data-composer-stash-drawer] {
+    background: var(--fork-composer-vessel-bg);
+
+    &::before {
+      content: none;
+    }
   }
 
   & [data-fork-draft-launchpad-card] {
@@ -2225,11 +2225,8 @@
     [data-fork-sidebar-vibrancy="true"]
   ).dark[data-fork-theme="cool-darker"]
   [data-chat-column-maximized-away][data-fork-draft-hero]
-  :is(
-    [data-fork-composer-stack="true"] [data-fork-composer-vessel],
-    [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
-    [data-fork-draft-launchpad-card]
-  ) {
+  [data-fork-composer-stack="true"]
+  [data-fork-glass-host] {
   background: var(--fork-composer-vessel-bg);
   -webkit-backdrop-filter: blur(50px);
   backdrop-filter: blur(50px);
@@ -2281,7 +2278,7 @@
   [data-chat-composer-overlay="true"][data-draft-hero] {
   --fork-composer-vessel-bg: transparent;
 
-  & :is([data-fork-composer-vessel], [data-fork-draft-launchpad-card]) {
+  & [data-fork-glass-host]:not([data-fork-composer-status-chip]) {
     background: transparent;
     border-color: transparent;
     box-shadow: none;
@@ -2298,7 +2295,7 @@
     scale: none;
   }
 
-  & [data-fork-composer-vessel]::after {
+  & :is([data-fork-composer-vessel], [data-composer-stash-drawer])::after {
     content: none;
   }
 }

@@ -33,9 +33,6 @@ export function resolveThreadDetailsCardLayout({
 }) {
   const gap = THREAD_DETAILS_CARD_GAP;
   const x = container.width - width - gap;
-  /* fork:begin fork-details-card-overlay — see .fork/customizations.yaml#fork-details-card-overlay
-     Upstream's dock threshold, kept on purpose though the card now floats over the chat. */
-  /* fork:end fork-details-card-overlay */
   // The transition ends are sampled once, so a resize mid-animation can leave them
   // wider than the container is now.
   const fitWidth = Math.min(narrowestWidth, container.width);

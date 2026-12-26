@@ -243,7 +243,7 @@
    its own composite and the screen shows it sharp (the "NO backdrop-filter"
    note in theme.custom.palettes.css, re-confirmed here with blur(40px) on
    the vessel — capturePage blurred, the window did not). So every frosted
-   element — the composer vessel, each context pill and each header pill —
+   element — the composer's cards and each header pill —
    carries a second copy of the picture, pre-blurred, and the trick is only
    to put it exactly where the stage's copy is: a
    `position: fixed` pseudo-element whose four insets come from the chat
@@ -257,7 +257,10 @@
 
    One recipe, one rule: the hosts differ only in the wash on top, the
    radius they clip at and whether they carry the fade mask, and each host
-   states those three as tokens below. The copy's box is the whole card and
+   states those three as tokens below. The composer's hosts carry
+   data-fork-glass-host, which every glass fallback and the native layer
+   (custom/forkDraftLiquidGlass.ts) read, so a new card needs only the stamp
+   and its tokens. The copy's box is the whole card and
    each host paints one, but the host's clip-path is the cull rect
    Chromium rasterises within, so each copy costs its own chip-sized area
    and a hover repaints that, not the card.
@@ -279,12 +282,14 @@
      editor is left out of that test: an editing host matches :focus-visible
      on every click, not only from the keyboard, and it draws no ring, so
      counting it haloed the whole vessel whenever the caret sat in the prompt.
+     So is the open stash, whose rings all sit inside its own overflow clip.
 
    The hosts' floor sits on the host itself, unmasked, so where the fade
    thins the copy the host shows the stage's colour and never the sharp
    picture behind. The lone header pill's ::before is upstream's variant
    overlay, which the fork already empties (theme.custom.css) — repurposed
-   rather than fought; the Groups' and the chips' are free.
+   rather than fought. The open stash's is its banner surface (ComposerBanner), so
+   the copy resets each property that surface sets. The other hosts' are free.
 
    glass-hero-frost.png is glass-hero.png Gaussian-blurred at σ=8px and
    stored at a quarter of the size (396×264, RGBA, 131 KB) with a baked 45%
@@ -298,9 +303,7 @@
     ).dark[data-fork-theme="cool-darker"]
     [data-chat-column-maximized-away][data-fork-draft-hero]
     :is(
-      [data-fork-composer-stack="true"] [data-fork-composer-vessel],
-      [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
-      [data-fork-draft-launchpad-card],
+      [data-fork-composer-stack="true"] [data-fork-glass-host],
       [data-chat-header] [data-fork-pill]
     ) {
     isolation: isolate;
@@ -314,9 +317,7 @@
     ).dark[data-fork-theme="cool-darker"]
     [data-chat-column-maximized-away][data-fork-draft-hero]
     :is(
-      [data-fork-composer-stack="true"] [data-fork-composer-vessel],
-      [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
-      [data-fork-draft-launchpad-card],
+      [data-fork-composer-stack="true"] [data-fork-glass-host],
       [data-chat-header] [data-fork-pill]
     ) {
     clip-path: inset(0 round var(--fork-glass-frost-radius));
@@ -328,8 +329,8 @@
     ).dark[data-fork-theme="cool-darker"]
     [data-chat-column-maximized-away][data-fork-draft-hero]
     :is(
-      [data-fork-composer-stack="true"] [data-fork-composer-vessel],
-      [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
+      [data-fork-composer-stack="true"]
+        [data-fork-glass-host]:not([data-fork-draft-launchpad-card]),
       [data-chat-header] [data-fork-pill]
     ) {
     background: var(--fork-glass-frost-floor);
@@ -340,9 +341,7 @@
     ).dark[data-fork-theme="cool-darker"]
     [data-chat-column-maximized-away][data-fork-draft-hero]
     :is(
-      [data-fork-composer-stack="true"] [data-fork-composer-vessel],
-      [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
-      [data-fork-draft-launchpad-card],
+      [data-fork-composer-stack="true"] [data-fork-glass-host]:not([data-composer-stash-drawer]),
       [data-chat-header] [data-fork-pill]
     ):is(:focus-visible, :has(:focus-visible:not([data-testid="composer-editor"]))) {
     clip-path: inset(-4px round calc(var(--fork-glass-frost-radius) + 4px));
@@ -353,9 +352,7 @@
     ).dark[data-fork-theme="cool-darker"]
     [data-chat-column-maximized-away][data-fork-draft-hero]
     :is(
-      [data-fork-composer-stack="true"] [data-fork-composer-vessel],
-      [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
-      [data-fork-draft-launchpad-card],
+      [data-fork-composer-stack="true"] [data-fork-glass-host],
       [data-chat-header] [data-fork-pill]
     )::before {
     content: "";
@@ -381,7 +378,7 @@
     ).dark[data-fork-theme="cool-darker"]
     [data-chat-column-maximized-away][data-fork-draft-hero]
     [data-fork-composer-stack="true"]
-    [data-fork-composer-vessel] {
+    :is([data-fork-composer-vessel], [data-composer-stash-drawer]) {
     --fork-glass-frost-wash: var(--fork-composer-vessel-bg);
     --fork-glass-frost-radius: var(--fork-composer-radius);
   }
@@ -468,26 +465,6 @@
   backdrop-filter: blur(28px) saturate(1.4);
 }
 
-/* The thread details card docked inline keeps the base popup frost over
-   the picture. Under Glass the palettes sheet paints it as the vessel's
-   wash over the stage, since over the bare stage its blur flattens the
-   native material to grey; here the picture is in the page, so the blur
-   has it to work on, as the panel toggles' does. Not while a desktop tab
-   floats, when the stage drops its picture (above) and the wash applies. */
-:root[data-fork="noahhendrickson-t3code"]:where(
-    :not([data-fork-glass-picture="off"])
-  ).dark[data-fork-theme="cool-darker"]
-  [data-chat-column-maximized-away][data-fork-draft-hero]:not(
-    :has([data-preview-mini-player] [data-browser-surface-slot])
-  )
-  [data-thread-details-panel="inline"]
-  > [data-thread-details-card].dropdown-glass {
-  background: var(--fork-popup-fill);
-  border-color: rgb(from var(--contrast-foreground) r g b / 12%);
-  -webkit-backdrop-filter: blur(28px) saturate(1.4);
-  backdrop-filter: blur(28px) saturate(1.4);
-}
-
 /* The copy's four layers — the host's wash, the floor's veil, the scrim
    and the blurred picture — once, for the composer's hosts and the popups
    below alike. Declared on every element that states a wash rather than on
@@ -500,9 +477,7 @@
   ).dark[data-fork-theme="cool-darker"]
   [data-chat-column-maximized-away][data-fork-draft-hero]
   :is(
-    [data-fork-composer-stack="true"] [data-fork-composer-vessel],
-    [data-fork-composer-stack="true"] [data-fork-composer-status-chip="stash"],
-    [data-fork-draft-launchpad-card],
+    [data-fork-composer-stack="true"] [data-fork-glass-host],
     [data-chat-header] [data-fork-pill]
   ),
 :root[data-fork="noahhendrickson-t3code"]:where(
