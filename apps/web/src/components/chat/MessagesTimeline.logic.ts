@@ -1611,8 +1611,16 @@ function deriveTurnFolds(input: {
       continue;
     }
 
-    const firstEntry = group.entries[0];
-    const lastEntry = group.entries.at(-1);
+    /* fork:begin fork-subagent-spawn-card — see .fork/customizations.yaml#fork-subagent-spawn-card
+       Upstream: group.entries. Subagents sit after later steps, so time the turn in launch order. */
+    const forkTimed = group.entries.some(
+      (entry) => entry.kind === "event" && entry.projectedItem.item.type === "subagent",
+    )
+      ? group.entries.toSorted((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+      : group.entries;
+    const firstEntry = forkTimed[0];
+    const lastEntry = forkTimed.at(-1);
+    /* fork:end fork-subagent-spawn-card */
     if (!firstEntry || !lastEntry) {
       continue;
     }
@@ -1633,18 +1641,11 @@ function deriveTurnFolds(input: {
       ),
     );
     const lastTurnEntry =
-      group.entries.findLast((entry) => !lateSubagentIds.has(entry.id)) ?? lastEntry;
-    const stoppedAt = stoppedAtByRunId.get(runId) ?? null;
-    /* fork:begin fork-subagent-spawn-card — see .fork/customizations.yaml#fork-subagent-spawn-card
-       Upstream: the last entry's end. Subagents sit after later steps, so the latest end counts. */
-    const lastWorkEnd = group.entries.reduce(
-      (end, entry) =>
-        lateSubagentIds.has(entry.id)
-          ? end
-          : (maxIsoTimestamp(end, timelineEntryEnd(entry)) ?? end),
-      timelineEntryEnd(lastTurnEntry),
-    );
+      /* fork:begin fork-subagent-spawn-card — see .fork/customizations.yaml#fork-subagent-spawn-card */
+      forkTimed.findLast((entry) => !lateSubagentIds.has(entry.id)) ?? lastEntry;
     /* fork:end fork-subagent-spawn-card */
+    const stoppedAt = stoppedAtByRunId.get(runId) ?? null;
+    const lastWorkEnd = timelineEntryEnd(lastTurnEntry);
     const lastEntryEnd = maxIsoTimestamp(lastWorkEnd, stoppedAt) ?? lastWorkEnd;
     const turnEnd =
       maxIsoTimestamp(terminalEntry?.message.updatedAt ?? null, lastEntryEnd) ?? lastEntryEnd;
@@ -2274,8 +2275,12 @@ export function deriveMessagesTimelineRows(
   const forkUnshownEntryIds = new Set<string>();
   const forkHeldReplyId = input.forkShowLatestHeldReply === true ? undefined : forkHeld.newest;
   if (forkHeldReplyId !== undefined) forkUnshownEntryIds.add(forkHeldReplyId);
+  const forkHosted = input.forkHosted === true;
+  const forkQuiet = forkQuietCompactions(forkRowEntries, forkHosted);
+  for (const id of forkQuiet.entryIds) forkUnshownEntryIds.add(id);
   /* fork:end fork-quiet-live-turn */
-  /* fork:begin fork-subagent-spawn-card — see .fork/customizations.yaml#fork-subagent-spawn-card */
+  /* fork:begin fork-subagent-spawn-card — see .fork/customizations.yaml#fork-subagent-spawn-card
+     Hidden thread reports join the unshown entries below: one starts its wake's turn, so it stays first. */
   for (const id of finishNoticesOnLines(forkRowEntries)) forkUnshownEntryIds.add(id);
   const forkOrderedEntries = subagentsAfterSteps(forkRowEntries, {
     working: input.isWorking,
@@ -2285,7 +2290,6 @@ export function deriveMessagesTimelineRows(
   /* fork:begin fork-thread-launch-cards — see .fork/customizations.yaml#fork-thread-launch-cards
      A running turn's launches leave its steps for one row under the working line, until its reply
      can carry them; a turn that ended without one keeps them there until it settles. */
-  const forkHosted = input.forkHosted === true;
   // From every entry: steps the user hides still count as work.
   const forkStoppedAtWork = runsStoppedAtWork(withoutSupersededBlankReplies(input.timelineEntries));
   const { entries: timelineEntries, liveRow: forkLiveLaunches } = splitLiveLaunches(
@@ -2302,10 +2306,6 @@ export function deriveMessagesTimelineRows(
   const forkLaunched = forkLaunchedThreads(forkRowEntries, forkHosted);
   for (const id of forkLaunched.hiddenReportIds) forkUnshownEntryIds.add(id);
   /* fork:end fork-thread-launch-cards */
-  /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn */
-  const forkQuiet = forkQuietCompactions(timelineEntries, forkHosted);
-  for (const id of forkQuiet.entryIds) forkUnshownEntryIds.add(id);
-  /* fork:end fork-quiet-live-turn */
   const embeddedResultRunIds = new Set<RunId>();
   for (const entry of timelineEntries) {
     if ((entry.kind === "html-render" || entry.kind === "mcp-app") && entry.runId !== null) {

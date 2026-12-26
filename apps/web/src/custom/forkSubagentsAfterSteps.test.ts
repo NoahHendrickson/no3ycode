@@ -64,7 +64,7 @@ const order = (entries: ReadonlyArray<object>, working: boolean, ...unshown: str
     .map((entry) => entry.id)
     .join(" ");
 
-const settledRows = (timelineEntries: ReadonlyArray<object>) =>
+const settledRows = (timelineEntries: ReadonlyArray<object>, options: object = {}) =>
   deriveMessagesTimelineRows({
     timelineEntries: timelineEntries as never,
     latestRun: null,
@@ -72,6 +72,7 @@ const settledRows = (timelineEntries: ReadonlyArray<object>) =>
     activeTurnStartedAt: null,
     turnDiffSummaries: [],
     supportsConversationRollback: false,
+    ...options,
   });
 
 describe("subagentsAfterSteps", () => {
@@ -137,14 +138,48 @@ describe("subagentsAfterSteps", () => {
     });
   });
 
-  it("times a turn without a reply to its latest step, not to the subagent drawn last", () => {
-    const later = { ...step("s1"), createdAt: "2026-01-01T00:00:05Z" };
+  it("times a turn in launch order, not in the order it draws", () => {
+    const at = (entry: object, second: number) => ({
+      ...entry,
+      createdAt: `2026-01-01T00:00:0${second}Z`,
+    });
+    // Interrupted hours later: only the turn's last entry may end it.
+    const stoppedLater = step("s1", {
+      projectedItem: {
+        item: {
+          type: "command_execution",
+          status: "interrupted",
+          completedAt: DateTime.makeUnsafe("2026-01-01T03:00:00Z"),
+        },
+      },
+    });
     const rows = settledRows([
-      { ...reply("ask"), message: { ...reply("ask").message, role: "user", runId: null } },
-      agent("a1", "run-1", "completed"),
-      later,
+      at(agent("a1", "run-1", "completed"), 1),
+      at(stoppedLater, 2),
+      at(step("s2"), 6),
     ]);
     expect(rows.find((row) => row.kind === "turn-fold")).toMatchObject({ label: "Worked for 5s" });
+  });
+
+  it("keeps one batch around a compaction a host does not show", () => {
+    const compaction = step("c1", {
+      itemType: undefined,
+      sourceActivityKind: "context-compaction",
+      structuredPayload: { type: "compaction", status: "completed", runId: "run-1" },
+    });
+    const entries = [
+      agent("a1", "run-1", "completed"),
+      compaction,
+      step("s1"),
+      agent("a2", "run-1", "completed"),
+      reply("final"),
+    ];
+    const batches = (forkHosted: boolean) =>
+      settledRows(entries, { forkHosted, expandedRunIds: new Set(["run-1"]) }).filter(
+        (row) => row.kind === "event",
+      ).length;
+    expect(batches(true)).toBe(1);
+    expect(batches(false)).toBe(2);
   });
 
   it("keeps a stopped subagent out of Show more", () => {

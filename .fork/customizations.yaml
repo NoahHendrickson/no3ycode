@@ -6413,7 +6413,9 @@
     MessagesTimeline.logic.ts). A reply that shows, a question, an approval, an
     error item, a notice or a compaction ends a stretch. While the turn works, the
     steps since the last launch stay below the batch, where the status line reads
-    the running one; the next launch or held reply moves them up into the summary.
+    the running one; the next launch, held reply or finished subagent moves them up into the
+    summary. So the entries behind the rows are not in time order: read a turn's start
+    and end by createdAt, as deriveTurnFolds does (fenced).
 
     A subagent's start line stays in its batch once it settles: the turn
     fold never hides a subagent item (fenced in MessagesTimeline.logic.ts), so

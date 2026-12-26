@@ -54,8 +54,8 @@ export function finishNoticesOnLines(entries: ReadonlyArray<TimelineEntry>): Rea
     const agents =
       source.kind === "delegated_task"
         ? source.taskIds
-        : source.kind === "subagent"
-          ? [source.childThreadId ?? ""]
+        : source.kind === "subagent" && source.childThreadId !== undefined
+          ? [source.childThreadId]
           : [];
     const shown = agents.every((id) => {
       const line = lines.get(id);
