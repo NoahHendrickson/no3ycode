@@ -42,7 +42,12 @@ import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "../ui/to
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
-import { THREAD_DETAILS_PANEL_ICON_CLASS } from "./threadDetailsPanelStyles";
+/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+import {
+  THREAD_DETAILS_PANEL_END_ACTION_CLASS,
+  THREAD_DETAILS_PANEL_ICON_CLASS,
+} from "./threadDetailsPanelStyles";
+/* fork:end fork-thread-details-alignment */
 
 const SERVER_PAGE_COUNT = 4;
 
@@ -254,7 +259,8 @@ function ThreadServersList(props: ThreadServersPanelProps) {
                 <div
                   className={cn(
                     /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
-                    "absolute right-1.75 top-1/2 flex -translate-y-1/2 items-center gap-0.5",
+                    THREAD_DETAILS_PANEL_END_ACTION_CLASS,
+                    "flex items-center gap-0.5",
                     /* fork:end fork-thread-details-alignment */
                     // A forward stays visible: it holds a port on this machine.
                     !forward &&

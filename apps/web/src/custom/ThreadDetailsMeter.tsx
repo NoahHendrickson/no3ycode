@@ -4,6 +4,10 @@
  */
 import { cn } from "~/lib/utils";
 
+/** Context and machine load are separate grids; the shared column floors line their bars up. */
+export const THREAD_DETAILS_METER_GRID_CLASS =
+  "grid grid-cols-[minmax(3.5rem,auto)_minmax(1.5rem,1fr)_minmax(7.5rem,auto)] gap-x-3 text-xs";
+
 const FILL = {
   error: "bg-error",
   warning: "bg-warning",

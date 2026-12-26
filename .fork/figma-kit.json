@@ -302,7 +302,7 @@
     "reason": "Checked 4:2482 (2026-12-23): it draws the provider marks without the account initials that upstream sync #6 added beside them. The marks are unchanged."
   },
   "apps/fork-storybook/stories/fork/LineageRowBody.stories.tsx": {
-    "hash": "6e8043b44872a869",
+    "hash": "8e441780780b18e0",
     "node": null,
     "reason": "the kit has no thread details panel, so nothing draws its Lineage rows"
   },
@@ -402,7 +402,7 @@
     "node": "563:11362"
   },
   "apps/fork-storybook/stories/fork/StatusMark.stories.tsx": {
-    "hash": "170c792ec5a259fb",
+    "hash": "21b74986dcd19db3",
     "node": "91:738"
   },
   "apps/fork-storybook/stories/fork/SubagentLine.stories.tsx": {
@@ -434,12 +434,12 @@
     "node": "54:1391"
   },
   "apps/fork-storybook/stories/fork/ThreadDetailsMeter.stories.tsx": {
-    "hash": "34ca4e89d6ae35be",
+    "hash": "cffcb161ed3b543c",
     "node": null,
     "reason": "the kit has no thread details panel, so nothing draws its meters"
   },
   "apps/fork-storybook/stories/fork/ThreadHookRow.stories.tsx": {
-    "hash": "9d485e5e84d6642a",
+    "hash": "9142410bdfc1b250",
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadModelMenu.stories.tsx": {

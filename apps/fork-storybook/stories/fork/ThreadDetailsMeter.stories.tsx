@@ -10,12 +10,11 @@ import { userEvent, within } from "storybook/test";
 
 import { ThreadDetailsSection } from "~/components/chat/ThreadDetailsSection";
 import {
-  THREAD_DETAILS_METER_GRID_CLASS,
   ThreadDetailsContext,
   ThreadDetailsUsage,
   UsageRow,
 } from "~/components/chat/ThreadDetailsUsage";
-import { ThreadDetailsMeter } from "~/custom/ThreadDetailsMeter";
+import { THREAD_DETAILS_METER_GRID_CLASS, ThreadDetailsMeter } from "~/custom/ThreadDetailsMeter";
 
 import { Row, Stack } from "../Specimen.tsx";
 

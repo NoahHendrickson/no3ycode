@@ -10,7 +10,10 @@ import { type TaskListPlan } from "../../session-logic";
 import { Button } from "../ui/button";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
 /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
-import { THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS } from "./threadDetailsPanelStyles";
+import {
+  THREAD_DETAILS_PANEL_INSET_CLASS,
+  THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS,
+} from "./threadDetailsPanelStyles";
 /* fork:end fork-thread-details-alignment */
 
 const STATUS_LABEL = {
@@ -55,7 +58,12 @@ export function ThreadDetailsTasks({
         data-thread-details-compact-rows
       >
         {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
-        <div className="flex h-6 min-w-0 items-center gap-2 px-2.75 text-xs">
+        <div
+          className={cn(
+            "flex h-6 min-w-0 items-center gap-2 text-xs",
+            THREAD_DETAILS_PANEL_INSET_CLASS,
+          )}
+        >
           {/* fork:end fork-thread-details-alignment */}
           <span className="shrink-0 text-muted-foreground">{gt`Tasks`}</span>
           <span
@@ -107,12 +115,20 @@ export function ThreadDetailsTasks({
       >
         {!expanded && !current ? (
           /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
-          <li className="px-2.75 py-1 text-muted-foreground/60">{gt`All done`}</li>
+          <li
+            className={cn("py-1 text-muted-foreground/60", THREAD_DETAILS_PANEL_INSET_CLASS)}
+          >{gt`All done`}</li>
         ) : /* fork:end fork-thread-details-alignment */
         null}
         {(expanded ? plan.steps : current ? [current] : []).map((step) => (
           /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
-          <li key={step.id} className="flex min-w-0 items-start gap-2.5 px-2.75 py-1">
+          <li
+            key={step.id}
+            className={cn(
+              "flex min-w-0 items-start gap-2.5 py-1",
+              THREAD_DETAILS_PANEL_INSET_CLASS,
+            )}
+          >
             {/* fork:end fork-thread-details-alignment */}
             <span
               aria-hidden

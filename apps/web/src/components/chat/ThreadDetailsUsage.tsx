@@ -35,7 +35,10 @@ import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { formatContextWindowTokens } from "../../lib/contextWindow";
 import { cn } from "../../lib/utils";
 /* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters */
-import { ThreadDetailsMeter } from "../../custom/ThreadDetailsMeter";
+import {
+  THREAD_DETAILS_METER_GRID_CLASS,
+  ThreadDetailsMeter,
+} from "../../custom/ThreadDetailsMeter";
 /* fork:end fork-thread-details-meters */
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { providerClients } from "../settings/providerDriverMeta";
@@ -51,6 +54,7 @@ import { ThreadDetailsControl } from "./ThreadDetailsControl";
 /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
 import {
   THREAD_DETAILS_PANEL_CHEVRON_CLASS,
+  THREAD_DETAILS_PANEL_INSET_CLASS,
   THREAD_DETAILS_PANEL_TRAILING_CLASS,
 } from "./threadDetailsPanelStyles";
 /* fork:end fork-thread-details-alignment */
@@ -328,7 +332,12 @@ function UsageAccessRow({
   return (
     <>
       {/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */}
-      <div className="col-span-3 grid h-6 grid-cols-subgrid items-center px-2.75">
+      <div
+        className={cn(
+          "col-span-3 grid h-6 grid-cols-subgrid items-center",
+          THREAD_DETAILS_PANEL_INSET_CLASS,
+        )}
+      >
         {/* fork:end fork-thread-details-alignment */}
         <span className="text-muted-foreground">
           {gt({ context: "usage limits row label" })`Limits`}
@@ -590,12 +599,6 @@ function LimitRow({
   );
 }
 
-/* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters
-   Context and machine load are separate grids; the shared column floors line their bars up. */
-export const THREAD_DETAILS_METER_GRID_CLASS =
-  "grid grid-cols-[minmax(3.5rem,auto)_minmax(1.5rem,1fr)_minmax(7.5rem,auto)] gap-x-3 text-xs";
-/* fork:end fork-thread-details-meters */
-
 /** One label, hairline, and value row; the whole row opens the details tooltip. With `opensUsage` it links to the usage page. */
 export function UsageRow({
   label,
@@ -629,7 +632,8 @@ export function UsageRow({
     "aria-label": [gt`${{ label }}: ${{ value: ariaValue }}`, ...description].join(". "),
     className: cn(
       /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
-      "col-span-3 grid h-6 grid-cols-subgrid items-center rounded-lg px-2.75 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
+      "col-span-3 grid h-6 grid-cols-subgrid items-center rounded-lg outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
+      THREAD_DETAILS_PANEL_INSET_CLASS,
       /* fork:end fork-thread-details-alignment */
       opensUsage
         ? "group cursor-pointer active:bg-black/[0.06] dark:active:bg-white/[0.12]"

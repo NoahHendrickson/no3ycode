@@ -12,7 +12,6 @@ const meta = {
     icon: <BotIcon className="size-4 text-muted-foreground" />,
     title: "Generate OG images",
     status: "running",
-    statusLabel: "Running",
     elapsed: "2m",
     seed: "story",
   },
@@ -33,11 +32,11 @@ type Story = StoryObj<typeof meta>;
 export const Running: Story = {};
 
 /** A queued, waiting or stopped agent has no mark: its word stands in for the time. */
-export const Waiting: Story = { args: { status: "waiting", statusLabel: "Waiting" } };
+export const Waiting: Story = { args: { status: "waiting" } };
 
-export const Failed: Story = { args: { status: "failed", statusLabel: "Failed" } };
+export const Failed: Story = { args: { status: "failed" } };
 
-export const Done: Story = { args: { status: "completed", statusLabel: "Done", elapsed: "4m" } };
+export const Done: Story = { args: { status: "completed", elapsed: "4m" } };
 
 /** An agent on a linked environment adds where it runs. */
 export const Linked: Story = { args: { place: "on Mac Studio" } };

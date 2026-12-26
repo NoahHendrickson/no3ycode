@@ -22,12 +22,12 @@ export function CollapsibleSectionHeader({
   accessory?: ReactNode;
 }) {
   const className = cn(
-    "flex h-8 w-full items-center rounded-md text-left text-xs font-medium",
+    "flex h-8 w-full items-center gap-2 rounded-md text-left text-xs font-medium",
     expanded !== undefined
       ? "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
       : "select-none",
     /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
-    variant === "panel" ? "gap-1.5 ps-2 pe-2.75" : "gap-2 px-2",
+    variant === "panel" ? "gap-1.5 ps-2 pe-2.75" : "px-2",
     /* fork:end fork-thread-details-alignment */
     tones[tone].label,
   );

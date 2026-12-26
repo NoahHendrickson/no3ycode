@@ -18,7 +18,6 @@ import { SubagentRowHoverCardPopup } from "~/custom/SubagentRowHoverCardPopup";
 /* fork:end fork-inlet-theme */
 import { ThreadRelationshipIcon } from "./ThreadRelationshipIcon";
 /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
-import { threadRelationshipStatusLabel } from "./ThreadRelationshipIcon";
 import { lineageStatusMark } from "~/custom/lineageStatus";
 import { LineageRowBody } from "~/custom/LineageRowBody";
 import { SidebarV2StatusMark } from "~/custom/SidebarV2StatusIndicator";
@@ -33,6 +32,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Spinner } from "../ui/spinner";
 import {
   /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+  THREAD_DETAILS_PANEL_HOVER_ACTION_CLASS,
   THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS,
   /* fork:end fork-thread-details-alignment */
   THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS,
@@ -92,9 +92,6 @@ function WorkflowMemberRow({
   onOpen: (threadId: string, intent: SideThreadOpenIntent) => void;
 }) {
   const gt = useGT();
-  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
-  const m = useMessages();
-  /* fork:end fork-lineage-status */
   const trigger = useSideThreadTrigger();
   const threadId = member.childThreadId;
   const canOpen = threadId !== null;
@@ -122,11 +119,11 @@ function WorkflowMemberRow({
                 driver={driver}
                 provider={provider}
                 providerEntries={providerEntries}
+                dot={false}
               />
             }
             title={member.title}
             status={member.status}
-            statusLabel={threadRelationshipStatusLabel(member.status, m)}
             elapsed={
               member.cached || deriveSubagentElapsedMs(member, 0) !== null ? (
                 <WorkflowMemberElapsed member={member} compact />
@@ -195,7 +192,7 @@ export function ThreadLineageWorkflowRow({
         {header}
         {onStop ? (
           /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
-          <div className="pointer-events-none absolute right-11.5 top-1/2 -translate-y-1/2 opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100">
+          <div className={cn(THREAD_DETAILS_PANEL_HOVER_ACTION_CLASS, "right-11.5")}>
             {/* fork:end fork-thread-details-alignment */}
             <SharedTooltipTrigger
               render={
@@ -203,7 +200,9 @@ export function ThreadLineageWorkflowRow({
                   size="icon-xs"
                   variant="ghost"
                   part="icon"
+                  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
                   tone="muted"
+                  /* fork:end fork-lineage-status */
                   aria-label={gt`Stop workflow ${{ label }}`}
                   disabled={stopDisabled}
                   onClick={onStop}
@@ -275,14 +274,14 @@ export function ThreadLineageWorkflowRow({
                       {/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */}
                       <span className="shrink-0 text-2xs font-normal tabular-nums empty:hidden">
                         {status === "stopped" ? (
-                          threadRelationshipStatusLabel("cancelled", m)
+                          m(PHASE_STATUS_LABEL.stopped)
                         ) : (
                           <AgentElapsed agent={phaseElapsed(phase)} />
                         )}
                       </span>
                       {status === "running" || status === "failed" ? (
                         <SectionHeaderStatus>
-                          <span className={THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS}>
+                          <span aria-hidden className={THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS}>
                             <SidebarV2StatusMark
                               status={lineageStatusMark(status, m(PHASE_STATUS_LABEL[status]))}
                               seed={String(phase.index)}

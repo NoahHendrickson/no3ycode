@@ -1,6 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 
 import { cn } from "../../lib/utils";
+/* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
+import { THREAD_DETAILS_PANEL_INSET_CLASS } from "./threadDetailsPanelStyles";
+/* fork:end fork-thread-details-alignment */
 
 export function ThreadDetailsSection({
   headingId,
@@ -32,7 +35,8 @@ export function ThreadDetailsSection({
       <div
         className={cn(
           /* fork:begin fork-thread-details-alignment — see .fork/customizations.yaml#fork-thread-details-alignment */
-          "mb-1 flex min-h-8 min-w-0 items-center justify-between gap-2 px-2.75",
+          "mb-1 flex min-h-8 min-w-0 items-center justify-between gap-2",
+          THREAD_DETAILS_PANEL_INSET_CLASS,
           /* fork:end fork-thread-details-alignment */
           !showHeading && "hidden",
         )}

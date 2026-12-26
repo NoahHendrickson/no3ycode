@@ -24,6 +24,12 @@ export const THREAD_DETAILS_PANEL_ROW_CONTENT_CLASS = "gap-2.5 px-2.5 text-left"
 export const THREAD_DETAILS_PANEL_TRAILING_CLASS = "flex shrink-0 items-center gap-1.5";
 export const THREAD_DETAILS_PANEL_TRAILING_SLOT_CLASS =
   "flex size-4 shrink-0 items-center justify-center";
+/** The same 11px inset, for rows that have no border. */
+export const THREAD_DETAILS_PANEL_INSET_CLASS = "px-2.75";
+/** A 24px action over a row's end, centred on the trailing column. */
+export const THREAD_DETAILS_PANEL_END_ACTION_CLASS = "absolute right-1.75 top-1/2 -translate-y-1/2";
+/** One that waits for hover or focus, and always shows on touch. */
+export const THREAD_DETAILS_PANEL_HOVER_ACTION_CLASS = `${THREAD_DETAILS_PANEL_END_ACTION_CLASS} pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 pointer-coarse:pointer-events-auto pointer-coarse:opacity-100 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100`;
 /* fork:end fork-thread-details-alignment */
 
 export const THREAD_DETAILS_PANEL_LABEL_CLASS =

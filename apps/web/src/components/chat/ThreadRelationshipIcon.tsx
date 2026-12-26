@@ -58,7 +58,10 @@ export function ThreadRelationshipIcon({
   provider,
   providerEntries = [],
   anyInstanceBadge = hasInstanceBadge(providerEntries),
-  status,
+  status = null,
+  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+  dot = true,
+  /* fork:end fork-lineage-status */
   fallbackIcon: FallbackIcon = BotIcon,
 }: {
   driver?: ProviderDriverKind | undefined;
@@ -66,9 +69,10 @@ export function ThreadRelationshipIcon({
   providerEntries?: ReadonlyArray<ProviderInstanceEntry>;
   /** For rows that can't take `providerEntries` but sit in the same list as rows that do. */
   anyInstanceBadge?: boolean;
-  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
-  /** Left out, the icon draws no status dot: the row shows its status elsewhere. */
   status?: string | null;
+  /* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */
+  /** Off where the row shows its status itself. */
+  dot?: boolean;
   /* fork:end fork-lineage-status */
   fallbackIcon?: LucideIcon;
 }) {
@@ -95,7 +99,7 @@ export function ThreadRelationshipIcon({
         <FallbackIcon className={iconClassName} />
       )}
       {/* fork:begin fork-lineage-status — see .fork/customizations.yaml#fork-lineage-status */}
-      {status === undefined ? null : (
+      {!dot ? null : (
         <span
           className={cn(
             "absolute left-3 size-2 rounded-full border-2 border-card",

@@ -3,8 +3,10 @@
  * mark with the status in its corner, then "<title> · 2m" on one muted line. See
  * `.fork/customizations.yaml#fork-lineage-status`.
  */
+import { useMessages } from "gt-react";
 import type { ReactNode } from "react";
 
+import { threadRelationshipStatusLabel } from "~/components/chat/ThreadRelationshipIcon";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { lineageStatusMark, lineageStatusReplacesTime } from "./lineageStatus";
@@ -14,7 +16,6 @@ export function LineageRowBody({
   icon,
   title,
   status = null,
-  statusLabel = "",
   elapsed,
   place,
   seed,
@@ -23,36 +24,34 @@ export function LineageRowBody({
 }: {
   readonly icon: ReactNode;
   readonly title: string;
-  readonly status?: string | null | undefined;
-  /** The status in words: read out, and shown where a time would say nothing. */
-  readonly statusLabel?: string;
+  readonly status?: string | null;
   readonly elapsed?: ReactNode;
   /** The linked environment the thread lives on. */
   readonly place?: ReactNode;
   readonly seed: string;
   /** Marks sit above the logo when any row in the list has account initials below it. */
   readonly instanceBadge?: boolean;
-  /** Keeps the text clear of the row's stop button while that shows. */
+  /** Keeps room for the row's stop button, so the text holds still when it shows. */
   readonly stoppable?: boolean;
 }) {
-  const mark = lineageStatusMark(status, statusLabel);
-  const detail = lineageStatusReplacesTime(status) ? statusLabel : elapsed;
+  const label = threadRelationshipStatusLabel(status, useMessages());
+  const mark = lineageStatusMark(status, label);
+  const worded =
+    status !== null && mark === null && (lineageStatusReplacesTime(status) || !elapsed);
+  const detail = worded ? label : elapsed;
   return (
     <>
       <SidebarV2StatusBadge
         status={mark ? { mark, seed, celebrate: false } : undefined}
-        className={cn(
-          "w-auto min-w-4",
-          instanceBadge && "[&>:nth-child(2)]:-top-1 [&>:nth-child(2)]:bottom-auto",
-        )}
+        className="w-auto min-w-4"
+        markPlacement={instanceBadge ? "top" : "bottom"}
       >
         {icon}
       </SidebarV2StatusBadge>
       <span
         className={cn(
           "flex min-w-0 flex-1 items-center gap-1 text-left leading-5 font-normal text-muted-foreground",
-          stoppable &&
-            "group-focus-within:pe-6 group-hover:pe-6 pointer-coarse:pe-6 [@media(hover:none)]:pe-6",
+          stoppable && "pe-6",
         )}
       >
         <span className="min-w-0 truncate text-foreground" dir={textDirection(title)}>
@@ -60,9 +59,7 @@ export function LineageRowBody({
         </span>
         {place ? <span className="max-w-1/2 shrink-0 truncate">{place}</span> : null}
         {detail ? <span className="shrink-0 tabular-nums">· {detail}</span> : null}
-        {status !== null && detail !== statusLabel ? (
-          <span className="sr-only">{statusLabel}</span>
-        ) : null}
+        {status !== null && !worded ? <span className="sr-only">{label}</span> : null}
       </span>
     </>
   );

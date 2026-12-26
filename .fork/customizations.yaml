@@ -3364,7 +3364,8 @@
     Lineage in the thread details is one collapsing section, closed until
     opened and remembered, with every agent in one list (owner, 2026-12-26:
     "the previous agents thing is stupid"). Closed, its heading sums the
-    agents up ("2 working · 1 done"); the parent and fork rows stay visible.
+    agents up ("2 working · 1 done"), with any running agent that has no thread
+    yet; the parent and fork rows stay visible.
     A row reads like the transcript's inline subagent line: the provider mark
     with the sidebar's status mark in its corner, then "title · 2m" in muted
     text, with a word in place of the time only for waiting, queued and
@@ -3379,6 +3380,7 @@
   files:
     - apps/web/src/custom/lineageStatus.ts
     - apps/web/src/custom/LineageRowBody.tsx
+    - apps/web/src/custom/useLineageExpanded.ts
   shadows: []
   watch:
     - apps/web/src/components/chat/ThreadRelationshipIcon.tsx

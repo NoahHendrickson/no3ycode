@@ -19,8 +19,9 @@ import { environmentHostPressureAtom, environmentPresentations } from "../../sta
 import { serverEnvironment } from "../../state/server";
 import { HiddenThreadContext } from "./backgroundThread";
 import { ThreadDetailsSection } from "./ThreadDetailsSection";
+import { UsageRow, type UsageTone } from "./ThreadDetailsUsage";
 /* fork:begin fork-thread-details-meters — see .fork/customizations.yaml#fork-thread-details-meters */
-import { THREAD_DETAILS_METER_GRID_CLASS, UsageRow, type UsageTone } from "./ThreadDetailsUsage";
+import { THREAD_DETAILS_METER_GRID_CLASS } from "../../custom/ThreadDetailsMeter";
 /* fork:end fork-thread-details-meters */
 
 const IDLE_HOST_RESOURCES_ATOM = Atom.make(
