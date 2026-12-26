@@ -105,7 +105,13 @@ import {
 } from "./folderDrop";
 import { wslImagePasteReader } from "./composerFocusRedirect";
 import { splitTransferredFiles } from "./workspaceFileDrop";
-import { createModelSelection, normalizeModelSlug } from "@t3tools/shared/model";
+import {
+  createModelSelection,
+  normalizeModelSlug,
+  /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
+  normalizeSelectionOptions,
+  /* fork:end fork-model-picker */
+} from "@t3tools/shared/model";
 import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";
 import {
   memo,
@@ -290,6 +296,9 @@ import { FileLinkOpenerContext } from "../files/fileLinkOpener";
 import { openFileLinkFromChat } from "../files/FilePreviewDialog";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
+/* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
+import { rememberedModelOptions } from "./useComposerSelection";
+/* fork:end fork-model-picker */
 import { getComposerPromptInjectionState, getComposerReasoningStep } from "./composerProviderState";
 import { readPromptUltrathink } from "./TraitsPicker";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
@@ -5251,11 +5260,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 : {}),
               onToggleModel: (instanceId: ProviderInstanceId, model: string) => {
                 const current = multipleModelSelections ?? [selectedModelSelection];
+                const entry = providerInstanceEntries.find(
+                  (entry) => entry.instanceId === instanceId,
+                );
                 const matchesModel = (selection: ModelSelection) => {
                   if (selection.instanceId !== instanceId) return false;
-                  const entry = providerInstanceEntries.find(
-                    (entry) => entry.instanceId === selection.instanceId,
-                  );
                   const resolvedModel = resolveModelPickerSelectedModel({
                     driverKind: entry?.driverKind,
                     model: selection.model,
@@ -5266,7 +5275,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 const exists = current.some(matchesModel);
                 const next = exists
                   ? current.filter((selection) => !matchesModel(selection))
-                  : [...current, createModelSelection(instanceId, model)];
+                  : [
+                      ...current,
+                      normalizeSelectionOptions(
+                        createModelSelection(
+                          instanceId,
+                          model,
+                          rememberedModelOptions(instanceId, model),
+                        ),
+                        entry?.driverKind,
+                        entry?.models.find((candidate) => candidate.slug === model)?.capabilities,
+                      ),
+                    ];
                 if (next.length > 1) {
                   handleMultipleModelSelectionsChangeStable(next);
                 } else {

@@ -357,7 +357,11 @@ export const ChatHeader = memo(function ChatHeader({
       {/* fork:end fork-scheduled-runs-off-sidebar */}
       {/* fork:begin fork-stage-header — see .fork/customizations.yaml#fork-stage-header
           Inlet hides the parent crumb, so the way back is a button beside the title. */}
-      <StageHeaderBackButton parent={parentThreadLink} onOpen={onOpenOrigin} />
+      <StageHeaderBackButton
+        parent={parentThreadLink}
+        onOpen={onOpenOrigin}
+        onContextMenu={handleOriginContextMenu}
+      />
       {/* fork:end fork-stage-header */}
       <WorkspaceBreadcrumb
         ariaLabel={gt`Thread breadcrumb`}

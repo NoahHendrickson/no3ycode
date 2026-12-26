@@ -404,6 +404,9 @@ export function No3yThreadsListView(props: {
         project={
           props.projectByKey.get(scopedProjectKey(thread.environmentId, thread.projectId)) ?? null
         }
+        projectTitle={props.projectDisplayNameByKey.get(
+          scopedProjectKey(thread.environmentId, thread.projectId),
+        )}
         providerInstance={resolveProviderInstance(thread)}
         providers={props.providersByEnvironmentId.get(thread.environmentId)}
         environmentLabel={
