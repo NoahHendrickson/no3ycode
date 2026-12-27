@@ -33,8 +33,8 @@ describe("iPhone dock", () => {
   });
 
   it("reserves space only once for Home, threads and Settings pages", () => {
-    expect(no3yDockClearance(no3yDockPage("Home", 84), 34)).toBe(92);
-    expect(no3yDockClearance(no3yDockPage("Thread", 84), 8)).toBe(92);
+    expect(no3yDockClearance(no3yDockPage("Home", 84), 34)).toBe(90);
+    expect(no3yDockClearance(no3yDockPage("Thread", 84), 8)).toBe(90);
     for (const page of ["Settings", "SettingsEnvironments"]) {
       expect(no3yDockClearance(no3yDockPage(page, 84), 80, 0)).toBe(0);
     }

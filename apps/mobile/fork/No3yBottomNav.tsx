@@ -1,6 +1,6 @@
 /**
- * The dock: four filled icon items (Threads, Projects, New agent, Chat) with a soft pill behind the
- * selected one, and a long-press peek card anchored above Threads, Projects and Chat — see
+ * The dock: four outline icon items (Threads, Projects, New agent, Chat), the selected one filled on
+ * a soft pill, and a long-press peek card anchored above Threads, Projects and Chat — see
  * `.fork/customizations.yaml#no3y-mobile-redesign`. Settings lives in the Threads header, and
  * Automations in Settings.
  */
@@ -34,7 +34,10 @@ import { useServerConfigs } from "../src/state/entities";
 import { steadyNavigationThreadShellsAtom } from "../src/state/threads";
 import {
   flatGlassPalette,
+  NO3Y_DOCK_BAR_GAP,
   NO3Y_DOCK_HEIGHT,
+  NO3Y_DOCK_ITEM_BOTTOM,
+  NO3Y_DOCK_ITEM_HEIGHT,
   no3yDockBottom,
   type FlatGlassPalette,
 } from "./flatGlassTheme";
@@ -68,9 +71,9 @@ import { No3yStatusMark } from "./No3yStatusMark";
 import { No3ySprintTile } from "./No3ySprintTile";
 import { liftedHostStatus } from "./no3yHostThreads";
 
-const DOCK_ITEM_WIDTH = 48;
-const DOCK_ITEM_HEIGHT = 36;
-const DOCK_GAP = 20;
+const DOCK_ITEM_WIDTH = 60;
+const DOCK_ITEM_RADIUS = 16;
+const DOCK_GAP = 8;
 const PEEK_CARD_MAX_WIDTH = 300;
 const PEEK_EDGE = 12;
 
@@ -116,8 +119,8 @@ function DockItem(props: {
       onLongPress={props.hasPeek ? props.onLongPress : undefined}
       style={({ pressed }) => ({
         width: DOCK_ITEM_WIDTH,
-        height: DOCK_ITEM_HEIGHT,
-        borderRadius: 12,
+        height: NO3Y_DOCK_ITEM_HEIGHT,
+        borderRadius: DOCK_ITEM_RADIUS,
         alignItems: "center",
         justifyContent: "center",
         borderWidth: 1.5,
@@ -125,9 +128,9 @@ function DockItem(props: {
         backgroundColor: pressed && !props.active ? palette.rowPressed : "transparent",
       })}
     >
-      {props.active || props.peeking ? <No3yGlassLayer radius={12} /> : null}
+      {props.active || props.peeking ? <No3yGlassLayer radius={DOCK_ITEM_RADIUS} /> : null}
       <View>
-        <HugeIcon icon={props.icon} size={24} color={palette.foreground} filled />
+        <HugeIcon icon={props.icon} size={24} color={palette.foreground} filled={props.active} />
         {props.badgeColor ? (
           <View
             style={{
@@ -417,6 +420,8 @@ function No3yBottomNavContent(props: {
 
   const dockBottom = no3yDockBottom(insets.bottom);
   const dockHeight = NO3Y_DOCK_HEIGHT + dockBottom;
+  // A thread's question card rests 6pt over the dock, closer than the other bars.
+  const fadeHeight = props.visibleRoutes.at(-1)?.name === "Thread" ? 6 : NO3Y_DOCK_BAR_GAP;
   const { progress } = useReanimatedKeyboardAnimation();
   const keyboardStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: progress.value * dockHeight }],
@@ -472,7 +477,7 @@ function No3yBottomNavContent(props: {
           icon={peekDockItem.icon}
           entries={peekEntries}
           anchorX={dockRowStart + peekIndex * (DOCK_ITEM_WIDTH + DOCK_GAP) + DOCK_ITEM_WIDTH / 2}
-          bottom={dockBottom + (NO3Y_DOCK_HEIGHT + DOCK_ITEM_HEIGHT) / 2 + 8}
+          bottom={dockHeight + 8}
           palette={palette}
           onClose={() => setPeekItem(null)}
           onOpenThread={handleOpenThread}
@@ -495,19 +500,19 @@ function No3yBottomNavContent(props: {
         pointerEvents="box-none"
         style={[{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 60 }, keyboardStyle]}
       >
-        {/* The fade stays inside the dock so it never dims the bars that sit 8pt above it. */}
-        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          <No3yBottomFade color={palette.stageBackground} />
+        {/* Fades in the gap over the dock: solid behind the items, never over the bars above. */}
+        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { top: -fadeHeight }]}>
+          <No3yBottomFade color={palette.stageBackground} height={fadeHeight} />
           <View style={{ flex: 1, backgroundColor: palette.stageBackground }} />
         </View>
         <View
           style={{
             flexDirection: "row",
-            alignItems: "center",
+            alignItems: "flex-end",
             justifyContent: "center",
             gap: DOCK_GAP,
             height: dockHeight,
-            paddingBottom: dockBottom,
+            paddingBottom: dockBottom + NO3Y_DOCK_ITEM_BOTTOM,
           }}
         >
           {DOCK_ITEMS.map((item) => (

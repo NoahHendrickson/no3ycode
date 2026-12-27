@@ -24,7 +24,7 @@ export function no3yDockPage(name: string, height: number): No3yDock {
   return overlayPages.has(name) ? { kind: "overlay", height } : { kind: "reserved" };
 }
 
-export function no3yDockClearance(dock: No3yDock, fallback: number, gap = 8) {
+export function no3yDockClearance(dock: No3yDock, fallback: number, gap = 6) {
   if (dock.kind === "none") return fallback;
   return dock.kind === "overlay" ? dock.height + gap : gap;
 }
