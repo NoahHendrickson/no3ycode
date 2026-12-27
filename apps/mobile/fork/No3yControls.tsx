@@ -11,10 +11,8 @@ import { NO3Y_CONTROL_SIZE, NO3Y_FONT, type FlatGlassPalette } from "./flatGlass
 import { No3yGlassLayer } from "./No3yGlass";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
 
+/** Whether a No3yButtonGroup already draws the glass behind a button. */
 const ButtonGroupContext = createContext(false);
-
-/** Whether a No3yButtonGroup already draws the glass behind this button. */
-export const useInNo3yButtonGroup = () => useContext(ButtonGroupContext);
 
 /** One glass pill behind neighbouring icon buttons; a lone button keeps its circle. */
 export function No3yButtonGroup(props: { readonly children: ReactNode }) {
@@ -30,8 +28,8 @@ export function No3yButtonGroup(props: { readonly children: ReactNode }) {
 
 const SELECTED_WASH_INSET = 4;
 
-/** Marks a grouped button as on, where a lone circle draws a ring round its own glass. */
-export function No3yGroupedSelectedWash(props: { readonly palette: FlatGlassPalette }) {
+/** Marks a button as on, inside the glass it shares with its neighbours. */
+export function No3ySelectedWash(props: { readonly palette: FlatGlassPalette }) {
   return (
     <View
       pointerEvents="none"
@@ -56,20 +54,17 @@ export function No3yCircleButton(props: {
   readonly onPress?: () => void;
 }) {
   const { palette } = props;
-  const grouped = useInNo3yButtonGroup();
+  const grouped = useContext(ButtonGroupContext);
   return (
     <View
       style={{
         width: NO3Y_CONTROL_SIZE,
         height: NO3Y_CONTROL_SIZE,
-        borderRadius: NO3Y_CONTROL_SIZE / 2,
-        borderWidth: props.selected && !grouped ? 1.5 : 0,
-        borderColor: palette.peekRing,
         opacity: props.disabled ? 0.4 : 1,
       }}
     >
       {grouped ? null : <No3yGlassLayer control radius={NO3Y_CONTROL_SIZE / 2} />}
-      {grouped && props.selected ? <No3yGroupedSelectedWash palette={palette} /> : null}
+      {props.selected ? <No3ySelectedWash palette={palette} /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={props.accessibilityLabel}

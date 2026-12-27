@@ -1,50 +1,38 @@
 /**
- * A 44pt glass button whose menu morphs out of it, iOS 26 style — see
- * `.fork/customizations.yaml#no3y-mobile-redesign`. On iOS 26 it is a SwiftUI Menu with the glass
- * button style (@expo/ui, already in the app), which is what grows into the menu and collapses
- * back; inside a No3yButtonGroup the menu is plain and opens from the group's pill. Earlier iOS keeps the RN glass button under @react-native-menu's menu, which only pops.
+ * An icon button that opens a menu, for a No3yButtonGroup, which draws the glass — see
+ * `.fork/customizations.yaml#no3y-mobile-redesign`. On iOS 26 it is a plain SwiftUI Menu (@expo/ui,
+ * already in the app), whose glass menu grows out of the button and collapses back; earlier iOS
+ * keeps an RN button under @react-native-menu's menu, which only pops.
  */
 import { Host, Menu as SwiftUIMenu, RNHostView, Section } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
-  buttonBorderShape,
   buttonStyle,
   contentShape,
-  controlSize,
   menuIndicator,
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import type { MenuAction } from "@react-native-menu/menu";
 import * as Equal from "effect/Equal";
-import { memo, useCallback, useLayoutEffect, useRef, type ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { memo, useCallback, useLayoutEffect, useRef } from "react";
+import { View } from "react-native";
 
 import { Menu } from "../src/components/ui/Menu";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../src/native/native-glass";
 import { NO3Y_CONTROL_SIZE, type FlatGlassPalette } from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
-import { No3yCircleButton, No3yGroupedSelectedWash, useInNo3yButtonGroup } from "./No3yControls";
-import { No3yGlassLayer } from "./No3yGlass";
+import { No3yCircleButton, No3ySelectedWash } from "./No3yControls";
 import { No3yMenuItems } from "./No3yMenuItems";
 
 const ICON_SIZE = 20;
-const LABEL_GAP = 6;
-/** The glass button style's padding on each side at `controlSize("regular")`, at every text size. */
-const GLASS_PADDING = 7;
 
-type Trigger =
-  /** A 44pt glass circle around a 20pt icon. */
-  | { readonly icon: HugeIconData; readonly filled?: boolean; readonly label?: undefined }
-  /** A 44pt glass capsule around RN content (icon and text, laid out in a row). */
-  | { readonly label: ReactNode; readonly icon?: undefined; readonly filled?: undefined };
-
-type GlassMenuButtonProps = Trigger & {
+type GlassMenuButtonProps = {
+  readonly icon: HugeIconData;
+  readonly filled?: boolean;
   readonly palette: FlatGlassPalette;
   readonly accessibilityLabel: string;
   readonly title?: string;
   readonly selected?: boolean;
-  /** Defaults to the 44pt header control; the composer's are 40pt. */
-  readonly size?: number;
   readonly actions: ReadonlyArray<MenuAction>;
   readonly onPressAction: (id: string) => void;
 };
@@ -58,18 +46,14 @@ function glassMenuButtonPropsEqual(
     prev.accessibilityLabel === next.accessibilityLabel &&
     prev.title === next.title &&
     prev.selected === next.selected &&
-    prev.size === next.size &&
     prev.icon === next.icon &&
     prev.filled === next.filled &&
-    prev.label === next.label &&
     Equal.equals(prev.actions, next.actions)
   );
 }
 
 function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
   const { palette, onPressAction } = props;
-  const size = props.size ?? NO3Y_CONTROL_SIZE;
-  const grouped = useInNo3yButtonGroup();
   const items =
     props.title === undefined ? (
       <No3yMenuItems actions={props.actions} onPressAction={onPressAction} />
@@ -78,17 +62,14 @@ function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
         <No3yMenuItems actions={props.actions} onPressAction={onPressAction} />
       </Section>
     );
-  const content =
-    props.icon !== undefined ? (
-      <HugeIcon
-        icon={props.icon}
-        size={ICON_SIZE}
-        color={palette.foreground}
-        filled={props.filled ?? true}
-      />
-    ) : (
-      props.label
-    );
+  const content = (
+    <HugeIcon
+      icon={props.icon}
+      size={ICON_SIZE}
+      color={palette.foreground}
+      filled={props.filled ?? true}
+    />
+  );
 
   if (!NATIVE_LIQUID_GLASS_SUPPORTED) {
     return (
@@ -97,86 +78,48 @@ function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
         actions={[...props.actions]}
         onPressAction={({ nativeEvent }) => onPressAction(nativeEvent.event)}
       >
-        {props.icon !== undefined ? (
-          <No3yCircleButton
-            palette={palette}
-            accessibilityLabel={props.accessibilityLabel}
-            {...(props.selected === undefined ? {} : { selected: props.selected })}
-          >
-            {content}
-          </No3yCircleButton>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={props.accessibilityLabel}
-            style={{
-              height: NO3Y_CONTROL_SIZE,
-              flexDirection: "row",
-              alignItems: "center",
-              gap: LABEL_GAP,
-              paddingHorizontal: 14,
-              borderRadius: NO3Y_CONTROL_SIZE / 2,
-            }}
-          >
-            <No3yGlassLayer control radius={NO3Y_CONTROL_SIZE / 2} />
-            {content}
-          </Pressable>
-        )}
+        <No3yCircleButton
+          palette={palette}
+          accessibilityLabel={props.accessibilityLabel}
+          {...(props.selected === undefined ? {} : { selected: props.selected })}
+        >
+          {content}
+        </No3yCircleButton>
       </Menu>
     );
   }
 
-  const circle = props.icon !== undefined;
-  // SwiftUI sizes the glass from its own padding around the label, not from this host, so the
-  // label takes the slot less that padding and the glass comes out the slot's size.
-  const labelSize = grouped ? size : size - 2 * GLASS_PADDING;
   return (
     <Host
-      // A circle has the control's size; a capsule takes its width from its label.
-      {...(circle ? {} : { matchContents: { horizontal: true } })}
       // The hosting view otherwise insets its content for the home indicator and keyboard,
-      // lifting the glass off its slot: 1pt at rest, much more while the keyboard moves.
+      // lifting the button off its slot: 1pt at rest, much more while the keyboard moves.
       ignoreSafeArea="all"
       alignment="center"
-      style={{
-        ...(circle ? { width: size } : null),
-        height: size,
-        borderRadius: size / 2,
-        borderWidth: props.selected && !grouped ? 1.5 : 0,
-        borderColor: palette.peekRing,
-      }}
+      style={{ width: NO3Y_CONTROL_SIZE, height: NO3Y_CONTROL_SIZE }}
     >
       <SwiftUIMenu
         label={
-          // Sized to its own content, so SwiftUI centres it in the glass; a host the size of
-          // the label's frame drew a 20pt icon at that frame's top-left, about 3pt off centre.
+          // Sized to its own content, so SwiftUI centres it in the button.
           <RNHostView matchContents>
             {/* The SwiftUI button takes the tap; the content only draws. */}
             <View
               pointerEvents="none"
               accessible={false}
               style={{
-                ...(circle ? { width: labelSize } : null),
-                height: labelSize,
-                flexDirection: "row",
+                width: NO3Y_CONTROL_SIZE,
+                height: NO3Y_CONTROL_SIZE,
                 alignItems: "center",
                 justifyContent: "center",
-                gap: LABEL_GAP,
               }}
             >
-              {grouped && props.selected ? <No3yGroupedSelectedWash palette={palette} /> : null}
+              {props.selected ? <No3ySelectedWash palette={palette} /> : null}
               {content}
             </View>
           </RNHostView>
         }
         modifiers={[
-          ...(grouped
-            ? [buttonStyle("plain"), contentShape(shapes.rectangle())]
-            : [
-                buttonStyle("glass"),
-                buttonBorderShape(circle ? "circle" : "capsule"),
-                controlSize("regular"),
-              ]),
+          buttonStyle("plain"),
+          contentShape(shapes.rectangle()),
           menuIndicator("hidden"),
           accessibilityLabel(props.accessibilityLabel),
         ]}

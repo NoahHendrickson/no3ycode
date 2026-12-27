@@ -577,10 +577,11 @@ export function No3yThreadHeader(props: {
                   ? "Usage"
                   : `${remaining}% of the ${windowLabel ?? ""} usage limit left`
               }
-              {...(remaining === null ? { icon: GaugeIcon } : {})}
               onPress={() => openUsage()}
             >
-              {remaining === null ? null : (
+              {remaining === null ? (
+                <HugeIcon icon={GaugeIcon} size={20} color={palette.foreground} filled />
+              ) : (
                 <No3yUsageRing palette={palette} remainingPercent={remaining} />
               )}
             </No3yCircleButton>
@@ -624,6 +625,7 @@ function No3yThreadsButton(props: {
           pointerEvents="none"
           style={{
             position: "absolute",
+            // On the 20pt icon's top right corner, inside the pill's 44pt slot.
             left: 25,
             top: 6,
             minWidth: 16,
