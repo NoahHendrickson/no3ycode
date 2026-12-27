@@ -40,7 +40,7 @@ import {
   THREAD_LIST_SETTLED_PAGE_COUNT,
 } from "@t3tools/client-runtime/state/thread-list";
 import type { ThreadMoveDestination } from "../src/features/threads/threadOrder";
-import { requestThreadMessageJump } from "../src/features/threads/threadMessageJump";
+import { requestThreadMessageJump } from "@t3tools/client-runtime/thread-message-jump";
 import { useThreadListShelfPreferences } from "../src/features/threads/use-thread-list-shelf-preferences";
 import { useOpenThreadPullRequests } from "../src/features/threads/use-open-thread-pull-requests";
 import { useFabScroll } from "../src/features/home/FabScrollContext";
@@ -118,7 +118,7 @@ export function No3yThreadsListView(props: {
   readonly projectScopes: ReadonlyArray<HomeProjectScope>;
   readonly scopedProjectGroup: HomeProjectScope | null;
   readonly projectByKey: ReadonlyMap<string, EnvironmentProject>;
-  readonly projectTitleByProjectKey: ReadonlyMap<string, string>;
+  readonly projectDisplayNameByKey: ReadonlyMap<string, string>;
   readonly pendingTasks: ReadonlyArray<PendingNewTask>;
   readonly environmentLabelsById: ReadonlyMap<EnvironmentId, string>;
   readonly environments: ReadonlyArray<
@@ -369,7 +369,7 @@ export function No3yThreadsListView(props: {
                 props.selectedThreadKey)
           }
           project={props.projectByKey.get(pendingScopeKey) ?? null}
-          projectTitle={props.projectTitleByProjectKey.get(pendingScopeKey)}
+          projectTitle={props.projectDisplayNameByKey.get(pendingScopeKey)}
           environmentLabel={
             props.environmentLabelsById.size > 1
               ? (props.environmentLabelsById.get(item.pendingTask.environmentId) ?? null)
@@ -404,6 +404,9 @@ export function No3yThreadsListView(props: {
         project={
           props.projectByKey.get(scopedProjectKey(thread.environmentId, thread.projectId)) ?? null
         }
+        projectTitle={props.projectDisplayNameByKey.get(
+          scopedProjectKey(thread.environmentId, thread.projectId),
+        )}
         providerInstance={resolveProviderInstance(thread)}
         providers={props.providersByEnvironmentId.get(thread.environmentId)}
         environmentLabel={
@@ -537,7 +540,7 @@ export function No3yThreadsListView(props: {
                   activeNewTask,
                   projectByKey: props.projectByKey,
                   providersByEnvironmentId: props.providersByEnvironmentId,
-                  projectTitleByProjectKey: props.projectTitleByProjectKey,
+                  projectDisplayNameByKey: props.projectDisplayNameByKey,
                   environmentLabelsById: props.environmentLabelsById,
                   searchQuery: props.searchQuery,
                   selectedThreadKey: props.selectedThreadKey,

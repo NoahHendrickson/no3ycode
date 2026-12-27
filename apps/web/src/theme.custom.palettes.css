@@ -1214,6 +1214,25 @@
   background-color: var(--fork-white-5);
 }
 
+/* The sticky code header (theme.custom.css) covers scrolled code, but the stage and the bubble's
+   5% wash let the wallpaper through. So it stands on the wallpaper estimate, moved from the
+   panel's tint alpha (60%) to the stage's (68%). */
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
+  .chat-markdown-codeblock-header.sticky {
+  --fork-code-stage: color-mix(
+    in srgb,
+    rgb(var(--fork-glass-tint)) 20%,
+    var(--fork-popup-glass-floor)
+  );
+  --fork-code-base: var(--fork-code-stage);
+}
+
+:root[data-fork="noahhendrickson-t3code"][data-fork-sidebar-vibrancy="true"].dark[data-fork-theme="cool-darker"]
+  .bg-message
+  .chat-markdown-codeblock-header.sticky {
+  --fork-code-base: color-mix(in srgb, var(--fork-white) 5%, var(--fork-code-stage));
+}
+
 /* Every other card in the stage, by class for the reason the `.bg-background`
    clear gives: the right panel's "Open a surface" tiles, and 30-odd more, all
    paint the opaque `--card` and each one reads as a rectangle of

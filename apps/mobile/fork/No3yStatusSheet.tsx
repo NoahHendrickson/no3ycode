@@ -3,6 +3,8 @@
  * everything the pill counts, one glass card per kind, with the upstream control's actions, read
  * live from no3yStatusSheetStore.ts. It opens at half height and pulls up to full.
  */
+import { toServerClock } from "@t3tools/client-runtime/clock";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
 import ComputerTerminal01Icon from "@hugeicons/core-free-icons/ComputerTerminal01Icon";
 import Globe02Icon from "@hugeicons/core-free-icons/Globe02Icon";
@@ -279,7 +281,7 @@ function statusSection(model: No3yStatusSheetModel, palette: FlatGlassPalette) {
   }
   return (
     <Section key="status" palette={palette} title="Status">
-      <StatusRow palette={palette} status={status} />
+      <StatusRow environmentId={model.environmentId} palette={palette} status={status} />
     </Section>
   );
 }
@@ -501,8 +503,12 @@ function Row(props: {
   );
 }
 
-function WorkingSince(props: { readonly startedAt: string; readonly palette: FlatGlassPalette }) {
-  const nowMs = useVisibleSecondClock(true);
+function WorkingSince(props: {
+  readonly environmentId: EnvironmentId;
+  readonly startedAt: string;
+  readonly palette: FlatGlassPalette;
+}) {
+  const nowMs = toServerClock(props.environmentId, useVisibleSecondClock(true));
   return (
     <Row
       palette={props.palette}
@@ -519,6 +525,7 @@ function WorkingSince(props: { readonly startedAt: string; readonly palette: Fla
 
 /** The transient status, its full message, and the action the floating control offered. */
 function StatusRow(props: {
+  readonly environmentId: EnvironmentId;
   readonly palette: FlatGlassPalette;
   readonly status: Exclude<No3yPillStatus, { kind: "background" | "child-input" }>;
 }) {
@@ -526,7 +533,13 @@ function StatusRow(props: {
   const leading = <No3yStatusGlyph status={status} palette={palette} />;
   switch (status.kind) {
     case "working":
-      return <WorkingSince startedAt={status.startedAt} palette={palette} />;
+      return (
+        <WorkingSince
+          environmentId={props.environmentId}
+          startedAt={status.startedAt}
+          palette={palette}
+        />
+      );
     case "compacting":
       return <Row palette={palette} leading={leading} title="Compacting…" />;
     case "connection":

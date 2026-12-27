@@ -1,4 +1,10 @@
-import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ChartNoAxesColumnIcon,
+  SettingsIcon,
+  GiftIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { T, useGT } from "gt-react";
 import { memo } from "react";
@@ -15,6 +21,10 @@ import {
 } from "../../navigationHistory";
 import { hasMcpFailuresAtom } from "../../state/presentation";
 import { primaryServerKeybindingsAtom } from "../../state/server";
+import { useWrappedUnopened } from "../../state/wrappedNotice";
+/* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+import { FORK_SHOWS_WRAPPED } from "@t3tools/client-runtime/state/wrapped-notice";
+/* fork:end fork-hidden-wrapped */
 import { cn } from "../../lib/utils";
 import {
   resolveEnvironmentIdentificationPillLabel,
@@ -251,6 +261,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
     select: (location) => isSidebarUtilityPage(location.pathname),
   });
   const hasMcpFailures = useAtomValue(hasMcpFailuresAtom);
+  const isWrappedUnopened = useWrappedUnopened();
   const [hiddenEntries] = useHiddenNavigationEntries();
   const closeMobileSidebar = () => {
     if (isMobile) {
@@ -267,6 +278,11 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
       setOpenMobile(false);
     }
     void navigate({ to: "/usage" });
+  };
+
+  const handleWrappedClick = () => {
+    closeMobileSidebar();
+    void navigate({ to: "/wrapped" });
   };
 
   const handleBackClick = () => {
@@ -324,17 +340,36 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
               onClick={handleUsageClick}
             />
           ) : null}
+          {/* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */}
+          {FORK_SHOWS_WRAPPED ? (
+            <SidebarUtilityItem
+              icon={
+                <>
+                  <GiftIcon />
+                  {isWrappedUnopened ? (
+                    <span
+                      aria-hidden
+                      className="absolute right-1 top-1 size-2 rounded-full bg-primary ring-2 ring-sidebar"
+                    />
+                  ) : null}
+                </>
+              }
+              label={gt`Wrapped 2026`}
+              onClick={handleWrappedClick}
+            />
+          ) : null}
+          {/* fork:end fork-hidden-wrapped */}
         </>
       )}
       {/* fork:begin fork-music-panel — see .fork/customizations.yaml#fork-music-panel */}
       <SidebarMusicButton />
       {/* fork:end fork-music-panel */}
       <SidebarThreadUndoNotice />
+      <SidebarHostPressureWarning />
       {/* fork:begin fork-separate-provider-updates — see .fork/customizations.yaml#fork-separate-provider-updates */}
       <SidebarProviderUpdatesButton />
       {/* fork:end fork-separate-provider-updates */}
       <SidebarUpdatePill />
-      <SidebarHostPressureWarning />
     </SidebarMenu>
   );
 });

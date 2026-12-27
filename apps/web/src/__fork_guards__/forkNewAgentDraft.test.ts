@@ -159,7 +159,7 @@ describe("fork guard: fork-new-agent-draft", () => {
       "const draftProjectAssignmentPending = useDraftProjectAssignmentPending(draftId) !== null;",
     );
     expect(chatView).toMatch(
-      /sendDisabledReason=\{[\s\S]{0,1400}?draftProjectAssignmentPending\s*\?\s*(?:\/\*[^*]*\*\/\s*)?"Preparing folder"/u,
+      /sendDisabledReason=\{[\s\S]{0,1700}?draftProjectAssignmentPending\s*\?\s*(?:\/\*[^*]*\*\/\s*)?"Preparing folder"/u,
     );
     const choices = readSibling("../custom/useDraftProjectChoices.ts");
     const pill = readSibling("../custom/DraftProjectPill.tsx");
@@ -332,12 +332,16 @@ describe("fork guard: fork-new-agent-draft", () => {
     // A view-transition-name puts its element on its own compositing
     // surface; the glass composer's backdrop-filter under a named wrapper had
     // an empty backdrop on desktop (Westworld showed crisp dither through the
-    // chips on screen). The morph only runs below 640px, so the names are
-    // gated on the same viewport query it checks.
+    // chips on screen). The morph only runs below 640px, so the headline's name is
+    // gated on the same viewport query it checks. Upstream names the composer
+    // itself only while the morph runs.
     const names = [
       ...chatView.matchAll(/viewTransitionName: MOBILE_[A-Z_]+_VIEW_TRANSITION_NAME/gu),
     ];
-    expect(names.length).toBeGreaterThanOrEqual(2);
+    expect(names.length).toBeGreaterThanOrEqual(1);
+    expect(chatView).toContain(
+      '"in-data-[mobile-composer-route-transition=true]:[view-transition-name:t3-mobile-composer]"',
+    );
     expect(
       [...chatView.matchAll(/forceExpandedMobileComposer && isMobileViewport\s*\?/gu)].length,
     ).toBe(names.length);

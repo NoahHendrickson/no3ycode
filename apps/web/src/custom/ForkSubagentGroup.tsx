@@ -117,7 +117,7 @@ const LiveSubagentLine = memo(function LiveSubagentLine(props: {
   const { item, titleId, environmentId, onOpenThread } = props;
   const parentRef = scopeThreadRef(environmentId, item.threadId);
   const live = useAtomValue(
-    environmentThreadDetails.threadAtom(parentRef),
+    environmentThreadDetails.threadOutlineAtom(parentRef),
     (thread) => thread?.projection.subagents.find((agent) => agent.id === item.subagentId) ?? null,
   );
   const member = resolveForkSubagentRow(item, live);
@@ -192,7 +192,7 @@ export function ForkSubagentNotice(notice: ComponentProps<typeof SubagentNotific
   const { parentRef, childThreadId, taskIds, outcome } = notice;
   // Follow-up tasks share a child conversation; the notice reports one task's result.
   const agent = useAtomValue(
-    environmentThreadDetails.threadAtom(parentRef),
+    environmentThreadDetails.threadOutlineAtom(parentRef),
     (thread) =>
       thread?.projection.subagents.find((candidate) =>
         taskIds === undefined
@@ -274,7 +274,7 @@ function ForkSubagentLine(props: {
         {member.startedAt ? (
           <span className="shrink-0 tabular-nums">
             {"· "}
-            <AgentElapsed agent={member} />
+            <AgentElapsed environmentId={props.environmentId} agent={member} />
           </span>
         ) : null}
       </span>
@@ -365,7 +365,7 @@ function SubagentBatchLead(props: {
 }) {
   const { id, members, environmentId } = props;
   const liveAgents = useAtomValue(
-    environmentThreadDetails.threadAtom(scopeThreadRef(environmentId, members[0]!.threadId)),
+    environmentThreadDetails.threadOutlineAtom(scopeThreadRef(environmentId, members[0]!.threadId)),
     (thread) => thread?.projection.subagents,
   );
   const tree = resolveForkSubagentTree(members, liveAgents);
@@ -382,7 +382,7 @@ function SubagentBatchLead(props: {
           <span>{tree.summary}</span>
           {tree.timing ? (
             <span className="tabular-nums">
-              <AgentElapsed agent={tree.timing} />
+              <AgentElapsed environmentId={environmentId} agent={tree.timing} />
             </span>
           ) : null}
         </span>

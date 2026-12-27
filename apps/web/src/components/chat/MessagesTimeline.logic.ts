@@ -23,6 +23,7 @@ import {
   IDLE_COMPACTING_LABELS,
   IDLE_COMPACTION_TITLES,
 } from "@t3tools/client-runtime/user-message";
+import type { CutOffRun } from "@t3tools/client-runtime/state/thread-history-merge";
 import type { HandoffTimelineRun } from "@t3tools/client-runtime/handoff";
 import { renderCodexDirectivesForCopy } from "~/markdown/markdownText";
 import {
@@ -88,7 +89,7 @@ import { resolveT3McpToolDefinition } from "@t3tools/shared/t3McpToolPresentatio
 import { compactDynamicToolOutput } from "@t3tools/shared/toolOutput";
 import { htmlRenderReferencesEqual, type HtmlRenderReference } from "@t3tools/shared/htmlRender";
 import { mcpAppReferencesEqual, type McpAppReference } from "@t3tools/shared/mcpApp";
-import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
+import { formatWholeSecondsDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
 import type { MessageResolver } from "../../i18n/messages";
 import { collectToolFilePaths } from "@t3tools/shared/toolActivity";
@@ -552,7 +553,9 @@ export function resolveTimelineMinimapCurrentIndex(input: {
 }
 
 export function resolveTimelineMinimapHasPersistentGutter(sideGutter: number): boolean {
-  return sideGutter >= TIMELINE_MINIMAP_PERSISTENT_GUTTER;
+  // ChatCanvas subtracts half of a scrollbar width measured in whole pixels, so under
+  // browser zoom a 48px gutter can measure up to half a pixel off.
+  return Math.round(sideGutter) >= TIMELINE_MINIMAP_PERSISTENT_GUTTER;
 }
 
 /* fork:begin fork-minimap-left-edge — see .fork/customizations.yaml#fork-minimap-left-edge */
@@ -1511,6 +1514,7 @@ function deriveTurnFolds(input: {
   turnGroups?: ReturnType<typeof groupTimelineEntriesByTurn>;
   terminalAssistantMessageIds: ReadonlySet<string>;
   latestRun: TimelineLatestRun | null;
+  cutOffRun?: CutOffRun | undefined;
   unfoldedRunIds: ReadonlySet<RunId>;
   runlessWorkActive: boolean;
   liveSubagentEntryIds: ReadonlySet<string>;
@@ -1649,9 +1653,11 @@ function deriveTurnFolds(input: {
     const lastEntryEnd = maxIsoTimestamp(lastWorkEnd, stoppedAt) ?? lastWorkEnd;
     const turnEnd =
       maxIsoTimestamp(terminalEntry?.message.updatedAt ?? null, lastEntryEnd) ?? lastEntryEnd;
+    const cutOffStart = input.cutOffRun?.id === runId && input.cutOffRun.startedAt;
+    const firstStart = cutOffStart ? DateTime.formatIso(cutOffStart) : firstEntry.createdAt;
     // Wake runs folded into this turn count their own time, not the wait before them.
     const runSpans = [
-      { runId, startIndex: 0, start: group.startBoundary ?? firstEntry.createdAt },
+      { runId, startIndex: 0, start: group.startBoundary ?? firstStart },
       ...group.wakeSegments.map((segment) => ({
         ...segment,
         start: group.entries[segment.startIndex]?.createdAt ?? firstEntry.createdAt,
@@ -1676,7 +1682,7 @@ function deriveTurnFolds(input: {
       return total === null || spanMs === null ? null : total + spanMs;
     }, 0);
     const { resolve } = input;
-    const duration = elapsedMs !== null ? formatDuration(elapsedMs, resolve) : null;
+    const duration = elapsedMs !== null ? formatWholeSecondsDuration(elapsedMs, resolve) : null;
     const label = isStoppedTurn
       ? duration
         ? resolve(msg`You stopped after ${{ duration }}`)
@@ -1750,7 +1756,9 @@ function deriveTurnFolds(input: {
         entryIds: new Set(entries.map((entry) => entry.id)),
         label:
           segmentMs !== null
-            ? resolve(msg`Continued for ${{ duration: formatDuration(segmentMs, resolve) }}`)
+            ? resolve(
+                msg`Continued for ${{ duration: formatWholeSecondsDuration(segmentMs, resolve) }}`,
+              )
             : resolve(msg("Continued")),
         /* fork:begin fork-turn-fold-summary — see .fork/customizations.yaml#fork-turn-fold-summary */
         ...forkSegmentSummary(entries, segmentMs),
@@ -2213,6 +2221,7 @@ export function deriveMessagesTimelineRows(
     timelineEntries: ReadonlyArray<TimelineEntry>;
     pendingApprovalRequestIds?: ReadonlySet<RuntimeRequestId>;
     latestRun?: TimelineLatestRun | null;
+    cutOffRun?: CutOffRun | undefined;
     runningRunId?: RunId | null;
     expandedRunIds?: ReadonlySet<RunId>;
     subagentRequests?: ReadonlyMap<ThreadId, "approval" | "user_input"> | undefined;
@@ -2366,6 +2375,7 @@ export function deriveMessagesTimelineRows(
           turnGroups,
           terminalAssistantMessageIds,
           latestRun: input.latestRun ?? null,
+          cutOffRun: input.cutOffRun,
           /* fork:begin fork-quiet-live-turn — see .fork/customizations.yaml#fork-quiet-live-turn
              Upstream: activeVisualResponseRunIds. */
           unfoldedRunIds: forkFoldableActiveRunIds(activeVisualResponseRunIds, input),

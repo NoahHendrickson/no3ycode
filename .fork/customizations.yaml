@@ -338,10 +338,10 @@
     The Release workflow never runs on this fork. Upstream releases on a
     3-hourly cron and on version tags, publishing the CLI to npm and cutting
     GitHub Releases; neither is this fork's job, and the fork has no npm or
-    release credentials. Both entry-point jobs (resolve_commit, preflight) are
-    gated on the repository being upstream, and every downstream job already
-    requires preflight to have succeeded, so the gate cascades to the whole
-    workflow. Until this gate existed the runs did not publish only because
+    release credentials. The entry-point job (preflight) is gated on the
+    repository being upstream, and every downstream job requires preflight, or a
+    job behind it, to have succeeded or to have named a tag, so the gate cascades
+    to the whole workflow (upstream's update_feed carries its own gate). Until this gate existed the runs did not publish only because
     they hung forever on Blacksmith runners the fork cannot schedule (see
     ci-runners) — an accident, not a safeguard. Keep the gate independent of
     the runner labels so retiring ci-runners can never start publishing from
@@ -3248,6 +3248,8 @@
     - apps/web/src/theme.custom.css
   shadows: []
   watch:
+    # The ported scope-reveal case sets the folder scope from the view menu.
+    - apps/web/src/components/Sidebar.browser.test.tsx
     - apps/web/src/components/threadActionMenu.logic.ts
     # Fenced knip ignore: upstream's SidebarThreadHeader has no caller behind
     # the fork chrome rows.
@@ -9112,6 +9114,8 @@
   watch:
     - apps/web/src/components/ChatView.tsx
     - apps/web/src/components/chat/ChatHeader.tsx
+    # Fenced: upstream's parent right-click case passes the fork's parentThreadLink.
+    - apps/web/src/components/chat/ChatHeader.browser.test.tsx
     - apps/web/src/theme.custom.inlet.css
     - apps/web/src/theme.custom.inlet-menus.css
   verify:
@@ -9687,8 +9691,8 @@
     the same editor, an image or PDF says it cannot be shown) and outputs its threads save,
     copied into context/ in its folder (the folder keeps its first name so existing sprints'
     hooks and paths hold; custom/sprints/sprintContextFiles: text up to 1 MB as UTF-8, anything
-    else up to 20 MB as base64, through projects.writeFile's optional `encoding`, which the
-    server decodes, fenced in contracts project.ts and server WorkspaceFileSystem). A turn hook
+    else up to 20 MB as base64, through projects.writeFile's `encoding`, which is
+    upstream's own since the 2026-12-26 sync: base64 only, omitted for text). A turn hook
     names the files added, changed or removed since it last looked, newest first, subfolders
     included (by their path in context/, hidden files left out), so files added between turns are
     seen without the whole list on every message. There is no
@@ -10202,8 +10206,8 @@
     the back swipe stays native. Hiding the bar disables UIKit's back swipe,
     so apps/mobile/deps carries a react-native-screens build whose pop
     gesture delegate stops forwarding the UIKit hook that drops it: branch
-    no3y/hidden-bar-back-swipe-t3.63 of NoahHendrickson/react-native-screens
-    (commit 65619e99), on Julius's t3.63. When upstream bumps the tarball,
+    no3y/hidden-bar-back-swipe-t3.64 of NoahHendrickson/react-native-screens
+    (commit 150c52d9), on Julius's t3.64. When upstream bumps the tarball,
     rebuild this change on top of theirs rather than taking theirs, or the
     thread loses its back swipe. Because the bubbles are not in a UIKit
     navigation bar, iOS 27's scroll-to-top-on-bar-tap never fires from them.
@@ -11765,9 +11769,9 @@
     adoptedStyleSheets, so Blink stops matching the other palettes' rules. A file
     moved whole into one palette's sheet must hold only that palette's rules
     (forkCssOptimize.test.ts); Storybook registers the same plugin. (2) Sidebar
-    stabilizes handleThreadClick and skips draftRows when no drafts exist,
-    narrowChatOverlay keeps its observers across route switches, and
-    MessagesTimeline shares one lane ResizeObserver. (3) ChatComposer drops its
+    stabilizes handleThreadClick and skips draftRows when no drafts exist, and
+    narrowChatOverlay keeps its observers across route switches (upstream now
+    measures the transcript lane through one probe of its own). (3) ChatComposer drops its
     keystroke render-phase setState, ChatView derives the workspace drag state,
     DiffPanel gates hidden projection and branch-ref queries on visible, Hugeicons
     skips palette subscriptions on non-themed icons and useId on unmasked icons,
@@ -12573,3 +12577,27 @@
     - apps/web/src/state/linkedThreadView.test.ts
     - apps/mobile/src/state/pending-thread-creation.test.ts
     - apps/mobile/src/state/threadOutboxDelivery.permissions.test.ts
+- id: fork-hidden-wrapped
+  intent: >
+    Upstream's Wrapped year recap has no way in: its story is drawn around the T3 wordmark, which
+    is wrong under the fork's name (2026-12-26, owner's request, for now). One switch,
+    FORK_SHOWS_WRAPPED, gates the sidebar gift, the command palettes, the /wrapped commands and the
+    mobile Usage cards. The /wrapped address and the screens stay. A sync that brings a new way in
+    must gate it too. To bring Wrapped back, redraw its branding, then drop the switch.
+  tier: 4
+  files: []
+  shadows: []
+  watch:
+    - packages/client-runtime/src/state/wrappedNotice.ts
+    - apps/web/src/components/sidebar/SidebarChrome.tsx
+    - apps/web/src/components/CommandPalette.tsx
+    - apps/web/src/components/chat/useComposerMenuItems.ts
+    - apps/mobile/src/features/keyboard/CommandPalette.tsx
+    - apps/mobile/src/features/threads/ThreadComposer.tsx
+    - apps/mobile/src/features/usage/UsageRouteScreen.tsx
+    - apps/mobile-nitro/src/features/keyboard/CommandPalette.tsx
+    - apps/mobile-nitro/src/features/thread/ComposerCommandMenu.tsx
+    - apps/mobile-nitro/src/features/usage/UsageScreen.tsx
+    - docs/user/usage.md
+  verify:
+    - apps/web/src/__fork_guards__/forkHiddenWrapped.test.ts

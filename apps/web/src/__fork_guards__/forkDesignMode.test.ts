@@ -552,12 +552,16 @@ describe("fork guard: design mode", () => {
     // Upstream moved queued-run editing out of ChatView (#20304).
     const queuedEdit = read("src/components/chat/useQueuedRunEdit.ts");
     expect(queuedEdit).toContain(
-      // `text` is upstream's request.text with the attachment-only placeholder stripped.
-      "const forkQueuedEdit = splitTrailingDesignChangeRun(text);",
+      // `hydrated.text` is upstream's request text with its chips turned back into references.
+      "const forkQueuedEdit = splitTrailingDesignChangeRun(hydrated.text);",
     );
     expect(queuedEdit).toContain("store.setPrompt(target, forkQueuedEdit.promptText);");
-    expect(queuedEdit).toContain("originalText: forkQueuedEdit.promptText,");
+    expect(queuedEdit).toContain(
+      "const originalText = hydratedDraft?.prompt ?? forkQueuedEdit.promptText;",
+    );
     expect(queuedEdit).toContain("forkDesignChangeRun: forkQueuedEdit.run,");
+    // A stash entry holds only the draft, so stashing would drop the held run.
+    expect(queuedEdit).toContain("editing.forkDesignChangeRun.length === 0 &&");
     expect(queuedEdit).toMatch(
       /const editText = appendDesignChangeRun\(\s*trimMessageText\(content\.prompt\),\s*editing\.forkDesignChangeRun,\s*\);/u,
     );

@@ -1,10 +1,6 @@
 /**
- * The jump shortcut a sidebar row shows while the jump modifier is held — see
- * `.fork/customizations.yaml#sidebar-v2-card-rows`.
- *
- * Always in flow, never floated over the row: its marks and second line would run under it. A
- * thread card gives it the status mark's column, a Projects card the mark's place in the title
- * line, and a slim row its time slot.
+ * A sidebar row's held-modifier jump shortcut — see `.fork/customizations.yaml#sidebar-v2-card-rows`.
+ * Always in flow, never floated over the row: its marks and second line would run under it.
  */
 import { cn } from "~/lib/utils";
 

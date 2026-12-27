@@ -58,7 +58,7 @@ import { readNewThreadProject } from "../../state/new-thread-project";
 import { environmentPresentations } from "../../state/presentation";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
 import { useThreadSearch } from "../../state/queries";
-import { requestThreadMessageJump } from "../threads/threadMessageJump";
+import { requestThreadMessageJump } from "@t3tools/client-runtime/thread-message-jump";
 import { useCanShareWithGuest } from "../threads/useCanShareWithGuest";
 import { useCanMoveThreads } from "../../state/threadHandoff";
 import { useCanMoveThreadWorkspace } from "../threads/useThreadWorkspace";
@@ -68,6 +68,9 @@ import {
 } from "@t3tools/client-runtime/state/peerLinks";
 import { threadRuntimeCanArchive } from "@t3tools/client-runtime/state/models";
 import { pickTriageEnvironment } from "@t3tools/client-runtime/state/triage-target";
+/* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+import { FORK_SHOWS_WRAPPED } from "@t3tools/client-runtime/state/wrapped-notice";
+/* fork:end fork-hidden-wrapped */
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { serverEnvironment } from "../../state/server";
@@ -110,6 +113,7 @@ const ACTION_ICONS: Record<string, AppSymbolName> = {
   toggleBoringSidebar: "folder",
   environments: "desktopcomputer",
   usage: "chart.bar.xaxis",
+  wrapped: "star",
   archive: "archivebox",
   files: "doc.text",
   agents: "person.2",
@@ -400,6 +404,19 @@ export function CommandPalette(props: {
         searchTerms: ["tools", "mcp", "sign in", "oauth"],
         run: () => openSettings(navigation, "SettingsTools"),
       },
+      /* fork:begin fork-hidden-wrapped — see .fork/customizations.yaml#fork-hidden-wrapped */
+      ...(FORK_SHOWS_WRAPPED
+        ? [
+            {
+              key: "wrapped",
+              kind: "action" as const,
+              title: gt`Open Wrapped 2026`,
+              searchTerms: ["wrapped", "year", "recap", "review", "stats", "share"],
+              run: () => navigation.navigate("Wrapped"),
+            },
+          ]
+        : []),
+      /* fork:end fork-hidden-wrapped */
       {
         key: "usage",
         kind: "action",

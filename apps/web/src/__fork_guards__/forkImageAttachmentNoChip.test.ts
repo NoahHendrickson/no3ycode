@@ -27,7 +27,7 @@ describe("fork-image-attachment-no-chip", () => {
       "if (storedImages.length > 0 && imageAttachmentsGetChips && !movedThread) {",
     );
     expect(composer.match(/storedImages\.map\(imageContextReference\)/gu)).toHaveLength(1);
-    // The import, the gated insertion above, and removeComposerImage's lookup.
-    expect(composer.match(/\bimageContextReference\b/gu)).toHaveLength(3);
+    // The import and the gated insertion above.
+    expect(composer.match(/\bimageContextReference\b/gu)).toHaveLength(2);
   });
 });

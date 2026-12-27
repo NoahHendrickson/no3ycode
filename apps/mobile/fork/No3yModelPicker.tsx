@@ -240,6 +240,7 @@ function rowAccessibility(props: ModelRowProps) {
       props.option.label,
       props.providerLabel,
       props.favorite ? "Favorite" : null,
+      props.option.notice,
     ]
       .filter(Boolean)
       .join(", "),
@@ -650,6 +651,7 @@ export function No3yModelPicker(props: {
   };
 
   const models = modelsFor(session, group);
+  const notice = models.find(({ option }) => session.isDisplayed(option))?.option.notice;
   const effort = effortControl(session);
   const tier = session.displayedDescriptors.find(isServiceTier);
   const hasFooter = !props.modelOnly || tier !== undefined;
@@ -822,6 +824,21 @@ export function No3yModelPicker(props: {
             })
           )}
         </Animated.ScrollView>
+        {/* Under the list, not in the row: the reasoning meter needs every row the same height. */}
+        {notice ? (
+          <Text
+            style={{
+              ...NO3Y_FONT.regular,
+              fontSize: 13,
+              lineHeight: 17,
+              color: palette.metaInk,
+              paddingHorizontal: 22,
+              paddingBottom: hasFooter ? 10 : insets.bottom + 10,
+            }}
+          >
+            {notice}
+          </Text>
+        ) : null}
         {hasFooter ? (
           <View
             style={{

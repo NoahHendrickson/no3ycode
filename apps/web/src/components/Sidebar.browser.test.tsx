@@ -144,6 +144,48 @@ function threadShell(projectId: ProjectId, index: number): EnvironmentThreadShel
 // which the fork's Sidebar.tsx rows replace.
 // fork:end sidebar-v2-card-rows
 
+// regression: #33251 opening a thread outside the project filter reset it to All projects
+it("keeps unrelated projects filtered out when a thread outside the filter opens", async () => {
+  using stack = new DisposableStack();
+  const [filtered, opened, unrelated] = [project("web"), project("api"), project("docs")];
+  const openedThread = threadShell(opened.id, 1);
+  vi.mocked(useProjects).mockReturnValue([filtered, opened, unrelated]);
+  vi.mocked(useQuietThreadShells).mockReturnValue([
+    threadShell(filtered.id, 0),
+    openedThread,
+    threadShell(unrelated.id, 2),
+  ]);
+  vi.mocked(useThreadRouteTarget).mockReturnValue(null);
+  stack.defer(() => vi.mocked(useProjects).mockRestore());
+  stack.defer(() => vi.mocked(useQuietThreadShells).mockRestore());
+  stack.defer(() => vi.mocked(useThreadRouteTarget).mockRestore());
+  const routeReveal = { observedKey: null, pendingKey: null };
+  const sidebar = () => (
+    <SidebarProvider>
+      <Sidebar routeReveal={routeReveal} />
+    </SidebarProvider>
+  );
+
+  await using screen = await render(sidebar());
+  // fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
+  // The fork's folder scope lives in the sidebar, not the store, so the view menu sets it.
+  await userEvent.click(screen.getByTestId("sidebar-v2-project-filter"));
+  await userEvent.click(page.getByRole("menuitemcheckbox", { name: /^web/ }));
+  await userEvent.keyboard("{Escape}");
+  // fork:end fork-sidebar-chrome
+  await expect.element(screen.getByText("Thread 0").first()).toBeInTheDocument();
+  await expect.element(screen.getByText("Thread 1")).not.toBeInTheDocument();
+  await expect.element(screen.getByText("Thread 2")).not.toBeInTheDocument();
+
+  vi.mocked(useThreadRouteTarget).mockReturnValue({
+    kind: "server",
+    threadRef: scopeThreadRef(openedThread.environmentId, openedThread.id),
+  });
+  await screen.rerender(sidebar());
+  await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
+  await expect.element(screen.getByText("Thread 2")).not.toBeInTheDocument();
+});
+
 describe("sidebar settle sweep", () => {
   // regression: #53960 dragging off the Settle button into the chat pane settled every row the cursor's y crossed
   it("settles nothing when the press is released outside the sidebar", async () => {

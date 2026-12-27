@@ -213,6 +213,7 @@ describe("SidebarUpdatePill install", () => {
 describe("SidebarChromeFooter at the narrowest sidebar", () => {
   it.each([
     // fork:begin fork-sidebar-chrome — see .fork/customizations.yaml#fork-sidebar-chrome
+    // The counts leave out the hidden Wrapped gift (#fork-hidden-wrapped).
     ["one update button", "up-to-date", 4],
     ["the manual update notice and Update everything", "manual", 5],
     // fork:end fork-sidebar-chrome

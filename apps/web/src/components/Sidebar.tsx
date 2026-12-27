@@ -184,8 +184,8 @@ import { useSidebarRowHoverCard } from "../custom/SidebarRowHoverCard";
 import {
   /* fork:begin sidebar-v2-project-grouping — see .fork/customizations.yaml#sidebar-v2-project-grouping */
   /* fork:end sidebar-v2-project-grouping */
-  isSubfolderOfRepositoryGroup,
   pickableProjectGroups,
+  projectDisplayNamesByKey,
   selectProjectGroupingSettings,
 } from "@t3tools/client-runtime/state/project-grouping";
 import {
@@ -267,6 +267,7 @@ import {
   useQuietThreadShells,
   useServerConfigEnvironmentIds,
 } from "../state/entities";
+import { usePagePanelRef } from "../state/pagePanel";
 import { environmentPresentations } from "../state/presentation";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import { environmentProjects, projectIconFallbacksByKeyAtom } from "../state/projects";
@@ -692,19 +693,13 @@ function useSidebarLookups() {
   const projectByKey = new Map(
     projects.map((project) => [`${project.environmentId}:${project.id}`, project] as const),
   );
-  const projectDisplayNameByKey = new Map(
-    projectGroups.flatMap((group) =>
-      group.memberProjectRefs.map((ref) => {
-        const key = `${ref.environmentId}:${ref.projectId}` as const;
-        const project = projectByKey.get(key);
-        return [
-          key,
-          project && isSubfolderOfRepositoryGroup(group.projectKey, project)
-            ? project.title
-            : group.displayName,
-        ] as const;
-      }),
-    ),
+  const projectDisplayNameByKey = projectDisplayNamesByKey(
+    projects,
+    projectGroups.map((group) => ({
+      key: group.projectKey,
+      label: group.displayName,
+      memberProjectRefs: group.memberProjectRefs,
+    })),
   );
   return {
     environments,
@@ -1660,7 +1655,7 @@ const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThreadRowP
   /* fork:end sidebar-v2-compact-cards */
   const rowSurfaceClassName = cn(
     /* fork:begin fork-thread-machine — see .fork/customizations.yaml#fork-thread-machine */
-    machine && "@container/thread",
+    machine && "@container/thread container-unskipped",
     /* fork:end fork-thread-machine */
 
     threadRowSurfaceClassName({
@@ -2695,6 +2690,8 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   }, [routeDraftRedirect, routeDraftThread, routeTarget]);
   /* fork:end sidebar-v2-draft-rows */
   const routeThreadKey = routeThreadRef ? scopedThreadKey(routeThreadRef) : null;
+  const pagePanelRef = usePagePanelRef();
+  const shortcutPanelRef = routeThreadRef ?? pagePanelRef;
   // An open subagent has no row of its own; the ancestor row stands in for it.
   const routeListedThreadRef =
     routeThreadRef === null ? null : resolveListedAncestorThreadRef(routeThreadRef, threads);
@@ -2842,7 +2839,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   /* fork:end fork-sidebar-chrome */
   // History, the palette and links can open a thread the scope hides. Render
   // decides the widening; the open row's ref scrolls to it once it mounts.
-  const { widensScope: revealWidensScope } = resolveSidebarRouteReveal({
+  const { hiddenThread: revealHiddenThread } = resolveSidebarRouteReveal({
     reveal: routeReveal,
     routeKey: routeRevealKey,
     routeKeyInPlace,
@@ -2864,8 +2861,19 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   });
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a route reveal widens the session project scope so the open thread's row lists
   useEffect(() => {
-    if (revealWidensScope) setProjectScopeKeys(EMPTY_PROJECT_SCOPE);
-  }, [revealWidensScope]);
+    if (revealHiddenThread === null) return;
+    const group = pickableProjectGroups(projectGroups).find((candidate) =>
+      candidate.memberProjectRefs.some(
+        (ref) =>
+          ref.environmentId === revealHiddenThread.environmentId &&
+          ref.projectId === revealHiddenThread.projectId,
+      ),
+    );
+    // A thread of an archived or missing project has no scope to add, so all projects show.
+    setProjectScopeKeys((keys) =>
+      group === undefined ? EMPTY_PROJECT_SCOPE : new Set([...keys, group.projectKey]),
+    );
+  }, [projectGroups, revealHiddenThread]);
   const revealActiveRow = useActiveRowReveal(routeReveal, routeRevealKey, routeKeyInPlace);
   const [departingThreadKey, setDepartingThreadKey] = useState<string | null>(null);
   if (departingThreadKey !== null && departingThreadKey !== routeThreadKey) {
@@ -5258,7 +5266,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
           capture
             ? threadTraversalDirectionFromCommand(candidate) !== null
             : threadJumpIndexFromCommand(candidate) !== null,
-        readContext: () => threadShortcutContext(routeThreadRef),
+        readContext: () => threadShortcutContext(shortcutPanelRef),
       });
       const navigateToThreadKey = (targetThreadKey: string | null) => {
         if (!targetThreadKey) return false;
@@ -5301,14 +5309,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     navigateToThread,
     orderedThreadKeys,
     routeRowThreadKey,
-    routeThreadRef,
+    shortcutPanelRef,
     threadByKey,
   ]);
 
   // Same predicate as v1: hints show only while the held modifiers exactly
   // match a thread-jump binding. Adding Shift (screenshots) or Alt no
   // longer matches ⌘1..9, so the overlay hides for chords like ⌘⇧4.
-  const showJumpHints = useThreadJumpHintsVisible(keybindings, routeThreadRef);
+  const showJumpHints = useThreadJumpHintsVisible(keybindings, shortcutPanelRef);
 
   /* fork:begin sidebar-v2-list-animation — see .fork/customizations.yaml#sidebar-v2-list-animation */
   const listMotionRef = useRef<ReturnType<typeof createSidebarV2ListMotion> | null>(null);

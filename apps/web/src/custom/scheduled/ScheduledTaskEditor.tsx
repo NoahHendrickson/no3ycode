@@ -134,7 +134,10 @@ export function useScheduledTaskModel(input: {
     activeSelection?.instanceId ?? firstInstance?.instanceId ?? ProviderInstanceId.make("");
   const activeModel = activeSelection?.model ?? "";
   const modelOptionsByInstance = useMemo(
-    () => getCustomModelOptionsByInstance(settings, providers, activeInstanceId, activeModel),
+    () =>
+      getCustomModelOptionsByInstance(settings, providers, activeInstanceId, activeModel, {
+        keepHiddenSelection: true,
+      }),
     [settings, providers, activeInstanceId, activeModel],
   );
   return {

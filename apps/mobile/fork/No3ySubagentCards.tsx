@@ -3,6 +3,7 @@
  * the provider's mark in a tile with the Threads list's status mark at its corner, the title over
  * model and effort, and the elapsed time; no activity line. A tap opens the agent's thread.
  */
+import { toServerClock } from "@t3tools/client-runtime/clock";
 import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
 import Robot01Icon from "@hugeicons/core-free-icons/Robot01Icon";
 import { useAtomValue } from "@effect/atom-react";
@@ -65,7 +66,9 @@ function No3ySubagentCards(props: CardsProps) {
     projectedItem.item.type === "subagent" ? [projectedItem.item] : [],
   );
   const liveAgents = useAtomValue(
-    environmentThreadDetails.threadAtom(scopeThreadRef(props.environmentId, members[0]!.threadId)),
+    environmentThreadDetails.threadOutlineAtom(
+      scopeThreadRef(props.environmentId, members[0]!.threadId),
+    ),
     (thread) => thread?.projection.subagents,
   );
   const agents = members.map((item) => {
@@ -94,7 +97,7 @@ function No3ySubagentCards(props: CardsProps) {
               </Text>
               {` · ${summarizeSubagentStatuses(agents.map((agent) => agent.status))}`}
             </Text>
-            <Elapsed agents={agents} palette={palette} />
+            <Elapsed environmentId={props.environmentId} agents={agents} palette={palette} />
           </View>
         ) : null}
         <View
@@ -122,11 +125,12 @@ function No3ySubagentCards(props: CardsProps) {
 }
 
 export function Elapsed(props: {
+  readonly environmentId: EnvironmentId;
   readonly agents: ReadonlyArray<AgentTiming>;
   readonly palette: FlatGlassPalette;
 }) {
   const live = props.agents.some((agent) => isActiveSubagentStatus(agent.status));
-  const nowMs = useVisibleSecondClock(live);
+  const nowMs = toServerClock(props.environmentId, useVisibleSecondClock(live));
   const messages = useMessages();
   const locale = useLocale();
   const elapsed = subagentCardElapsed(props.agents, nowMs, messages, locale);
@@ -252,7 +256,9 @@ function SubagentRow(props: {
             {presentation.runsOn !== null ? ` · on ${presentation.runsOn}` : ""}
           </Text>
         </View>
-        {agent.startedAt ? <Elapsed agents={[agent]} palette={palette} /> : null}
+        {agent.startedAt ? (
+          <Elapsed environmentId={props.environmentId} agents={[agent]} palette={palette} />
+        ) : null}
         {target !== null ? (
           <HugeIcon icon={ArrowRight01Icon} size={13} color={palette.faintInk} />
         ) : null}

@@ -1,6 +1,7 @@
 /** Per-thread status sheet store (`.fork/customizations.yaml#no3y-mobile-redesign`). */
 import type { PendingBackgroundWorkItem } from "@t3tools/client-runtime/state/thread-execution";
 import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
+import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import { useSyncExternalStore } from "react";
 
@@ -13,6 +14,7 @@ export interface No3yStatusOpener {
 }
 
 export interface No3yStatusSheetModel {
+  readonly environmentId: EnvironmentId;
   readonly status: No3yPillStatus | null;
   readonly extension: { readonly label: string; readonly onPress: () => void } | null;
   readonly background: {

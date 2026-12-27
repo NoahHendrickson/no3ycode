@@ -201,6 +201,7 @@ function No3yStatusPill(props: UpstreamProps & No3yPillExtras) {
   });
 
   const model: No3yStatusSheetModel = {
+    environmentId: props.environmentId,
     status,
     extension,
     background:

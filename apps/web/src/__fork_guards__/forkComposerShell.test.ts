@@ -268,7 +268,9 @@ describe("fork guard: fork-composer-shell", () => {
       /showComposerContextStrip\s*=\s*!embedded &&\s*shouldShowComposerContextStrip/u,
     );
     expect(chatView).toMatch(/hasActiveProject:\s*activeProject !== null/u);
-    expect(chatView).toMatch(/isGitRepo:\s*isGitRepo \|\| activeThreadWorktreePath !== null/u);
+    expect(chatView).toMatch(
+      /workspaceModesOffered:\s*workspaceModesOffered \|\| activeThreadWorktreePath !== null/u,
+    );
   });
 
   it("shows a server thread's project and branch read-only once the strip retreats", () => {

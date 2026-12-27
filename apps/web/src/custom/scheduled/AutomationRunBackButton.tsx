@@ -39,6 +39,7 @@ export function AutomationRunBackButton() {
             size="icon-xs"
             aria-label="Back to Automations"
             data-testid="automation-run-back"
+            data-abandons-rename=""
             onClick={() => router.history.back()}
           />
         }

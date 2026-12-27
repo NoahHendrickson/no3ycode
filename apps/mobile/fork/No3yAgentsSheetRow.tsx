@@ -3,6 +3,7 @@
  * the provider tile with its status mark, the title over model and effort, the elapsed time, and a
  * quiet round stop button while the agent can be stopped. Workflow groups keep upstream's rows.
  */
+import { toServerClock } from "@t3tools/client-runtime/clock";
 import ArrowRight01Icon from "@hugeicons/core-free-icons/ArrowRight01Icon";
 import { useAtomValue } from "@effect/atom-react";
 import {
@@ -14,10 +15,16 @@ import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { OrchestrationV2Subagent } from "@t3tools/contracts/orchestrationV2";
 import { T, useGT, useLocale, useMessages, Var } from "gt-react-native";
 import { useState, type ReactElement } from "react";
-import { Pressable, View } from "react-native";
+import {
+  Pressable,
+  View,
+  type AccessibilityActionEvent,
+  type AccessibilityProps,
+} from "react-native";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import * as Dialog from "../src/components/ui/Dialog";
+import { TreeRowDeleteMenu } from "../src/components/ui/TreeRow.shared";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
 import {
   resolveSubagentStopTarget,
@@ -51,6 +58,8 @@ interface RowProps {
   readonly onOpen: (child: SubagentThreadTarget, title: string | null) => void;
   /** Draws the hairline above this row when it follows another row in the card. */
   readonly divider?: boolean;
+  /** Deletes the finished agent's thread, behind upstream's confirmation. */
+  readonly onDelete?: (() => void) | null;
 }
 
 /** Draws the no3y card in place of the upstream row it wraps while the redesign is on. */
@@ -65,6 +74,7 @@ export function No3yAgentsSheetRowSwap(props: RowProps & { readonly children: Re
         environmentId={props.environmentId}
         subagent={props.subagent}
         onOpen={props.onOpen}
+        onDelete={props.onDelete ?? null}
       />
     </No3yGlassCard>
   );
@@ -115,7 +125,7 @@ export function No3yAgentsSheetRow(props: RowProps) {
     presentation.live || failed || target === null ? subagentCardDetail(presentation.detail) : null;
   const elapsed = subagentCardElapsed(
     [subagent],
-    useVisibleSecondClock(presentation.live),
+    toServerClock(props.environmentId, useVisibleSecondClock(presentation.live)),
     messages,
     locale,
   );
@@ -123,120 +133,151 @@ export function No3yAgentsSheetRow(props: RowProps) {
     provider?.driver ?? (subagent.remoteChild === undefined ? subagent.driver : undefined);
   const stop = useNo3yAgentStop(props.environmentId, subagent, presentation.title);
 
+  const open = () => {
+    if (target !== null) props.onOpen(target, subagent.title);
+  };
+  const { onDelete } = props;
+  const deleteLabel = gt({ context: "verb, thread action" })`Delete`;
+  const accessibility: AccessibilityProps = {
+    accessibilityRole: target === null ? undefined : "link",
+    accessibilityLabel: [
+      presentation.title,
+      presentation.statusLabel,
+      spec === presentation.statusLabel ? null : spec,
+      presentation.runsOn === null ? null : `${gt`Runs on`} ${presentation.runsOn}`,
+      elapsed,
+      detail,
+    ]
+      .filter(Boolean)
+      .join(", "),
+    accessibilityHint:
+      target === null
+        ? gt`Provider-managed agent. Its work appears in the transcript.`
+        : target.linked === undefined
+          ? gt`Opens this agent's thread`
+          : gt`Opens a read-only view of this agent's thread on ${{ label: target.linked.label }}`,
+    ...(onDelete
+      ? {
+          accessible: true,
+          accessibilityActions: [{ name: "activate" }, { name: "delete", label: deleteLabel }],
+          onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) => {
+            if (nativeEvent.actionName === "activate") open();
+            if (nativeEvent.actionName === "delete") onDelete();
+          },
+        }
+      : null),
+  };
+
   // The stop button sits beside the link, not inside it, so VoiceOver reaches both. Elapsed time
   // and the stop button or arrow share the title's line; the trailing slot is one width either way.
-  return (
-    <View style={[{ flexDirection: "row" }, no3yCardDivider(palette, props.divider)]}>
-      <Pressable
-        accessibilityRole={target === null ? undefined : "link"}
-        accessibilityLabel={[
-          presentation.title,
-          presentation.statusLabel,
-          spec === presentation.statusLabel ? null : spec,
-          presentation.runsOn === null ? null : `${gt`Runs on`} ${presentation.runsOn}`,
-          elapsed,
-          detail,
-        ]
-          .filter(Boolean)
-          .join(", ")}
-        accessibilityHint={
-          target === null
-            ? gt`Provider-managed agent. Its work appears in the transcript.`
-            : target.linked === undefined
-              ? gt`Opens this agent's thread`
-              : gt`Opens a read-only view of this agent's thread on ${{ label: target.linked.label }}`
-        }
-        disabled={target === null}
-        onPress={() => {
-          if (target !== null) props.onOpen(target, subagent.title);
-        }}
-        style={({ pressed }) => ({
-          flex: 1,
-          minWidth: 0,
-          flexDirection: "row",
-          alignItems: "flex-start",
-          gap: 10,
-          paddingLeft: 12,
-          paddingRight: stop === null ? 8 : 10,
-          paddingVertical: ROW_PADDING_Y,
-          backgroundColor: pressed ? palette.rowSelected : "transparent",
-        })}
-      >
-        <View style={{ marginTop: 3 }}>
-          <No3ySubagentTile
-            driver={driver}
-            iconUrl={provider?.iconUrl}
-            knownProvider={provider !== undefined}
-            mark={mark}
-            palette={palette}
-          />
-        </View>
-        <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-          <View
-            style={{ minHeight: TITLE_LINE, flexDirection: "row", alignItems: "center", gap: 10 }}
-          >
-            <Text
-              numberOfLines={1}
-              style={{
-                flex: 1,
-                fontSize: 15,
-                lineHeight: TITLE_LINE,
-                ...NO3Y_FONT.medium,
-                color: palette.titleInk,
-              }}
-            >
-              {presentation.title}
-            </Text>
-            {subagent.startedAt ? <Elapsed agents={[subagent]} palette={palette} /> : null}
-            {stop === null ? (
-              <View style={{ width: NO3Y_TRAILING_SLOT, alignItems: "center" }}>
-                {target !== null ? (
-                  <HugeIcon icon={ArrowRight01Icon} size={14} color={palette.faintInk} />
-                ) : null}
-              </View>
-            ) : null}
-          </View>
+  const link = (
+    <Pressable
+      {...accessibility}
+      disabled={target === null}
+      onPress={open}
+      style={({ pressed }) => ({
+        flex: 1,
+        minWidth: 0,
+        flexDirection: "row",
+        alignItems: "flex-start",
+        gap: 10,
+        paddingLeft: 12,
+        paddingRight: stop === null ? 8 : 10,
+        paddingVertical: ROW_PADDING_Y,
+        backgroundColor: pressed ? palette.rowSelected : "transparent",
+      })}
+    >
+      <View style={{ marginTop: 3 }}>
+        <No3ySubagentTile
+          driver={driver}
+          iconUrl={provider?.iconUrl}
+          knownProvider={provider !== undefined}
+          mark={mark}
+          palette={palette}
+        />
+      </View>
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <View
+          style={{ minHeight: TITLE_LINE, flexDirection: "row", alignItems: "center", gap: 10 }}
+        >
           <Text
             numberOfLines={1}
             style={{
-              fontSize: 13,
-              color:
-                failed && spec === presentation.statusLabel
-                  ? palette.statusFailed
-                  : palette.metaInk,
+              flex: 1,
+              fontSize: 15,
+              lineHeight: TITLE_LINE,
+              ...NO3Y_FONT.medium,
+              color: palette.titleInk,
             }}
           >
-            {spec}
-            {outcome !== null ? (
-              <Text style={{ color: failed ? palette.statusFailed : palette.metaInk }}>
-                {` · ${outcome}`}
-              </Text>
-            ) : null}
-            {presentation.runsOn !== null ? (
-              <>
-                {" · "}
-                <T>
-                  on <Var>{presentation.runsOn}</Var>
-                </T>
-              </>
-            ) : null}
+            {presentation.title}
           </Text>
-          {detail ? (
-            <Text
-              numberOfLines={2}
-              style={{
-                marginTop: 6,
-                marginRight: 4,
-                fontSize: 13,
-                lineHeight: 18,
-                color: failed ? palette.statusFailed : palette.metaInk,
-              }}
-            >
-              {detail}
-            </Text>
+          {subagent.startedAt ? (
+            <Elapsed environmentId={props.environmentId} agents={[subagent]} palette={palette} />
+          ) : null}
+          {stop === null ? (
+            <View style={{ width: NO3Y_TRAILING_SLOT, alignItems: "center" }}>
+              {target !== null ? (
+                <HugeIcon icon={ArrowRight01Icon} size={14} color={palette.faintInk} />
+              ) : null}
+            </View>
           ) : null}
         </View>
-      </Pressable>
+        <Text
+          numberOfLines={1}
+          style={{
+            fontSize: 13,
+            color:
+              failed && spec === presentation.statusLabel ? palette.statusFailed : palette.metaInk,
+          }}
+        >
+          {spec}
+          {outcome !== null ? (
+            <Text style={{ color: failed ? palette.statusFailed : palette.metaInk }}>
+              {` · ${outcome}`}
+            </Text>
+          ) : null}
+          {presentation.runsOn !== null ? (
+            <>
+              {" · "}
+              <T>
+                on <Var>{presentation.runsOn}</Var>
+              </T>
+            </>
+          ) : null}
+        </Text>
+        {detail ? (
+          <Text
+            numberOfLines={2}
+            style={{
+              marginTop: 6,
+              marginRight: 4,
+              fontSize: 13,
+              lineHeight: 18,
+              color: failed ? palette.statusFailed : palette.metaInk,
+            }}
+          >
+            {detail}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+  return (
+    <View style={[{ flexDirection: "row" }, no3yCardDivider(palette, props.divider)]}>
+      {onDelete ? (
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <TreeRowDeleteMenu
+            title={presentation.title}
+            onDelete={{ label: deleteLabel, onPress: onDelete }}
+            accessibility={accessibility}
+          >
+            {link}
+          </TreeRowDeleteMenu>
+        </View>
+      ) : (
+        link
+      )}
       {stop !== null ? (
         <View
           style={{

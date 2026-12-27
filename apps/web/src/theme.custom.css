@@ -2754,11 +2754,11 @@
 
     /* A scrolling list clears the scrollbar inside each row, so the rules and highlights still
        reach the card's edge. */
-    & [data-slot="scroll-area-viewport"][data-has-overflow-y] > div {
+    & [data-slot="scroll-area-viewport"]:is([data-overflow-y-start], [data-overflow-y-end]) > div {
       padding-inline-end: 0;
     }
 
-    & [data-has-overflow-y] li[data-composer-banner-row] {
+    & :is([data-overflow-y-start], [data-overflow-y-end]) li[data-composer-banner-row] {
       padding-inline-end: calc(var(--spacing) * 4);
     }
   }
@@ -3370,7 +3370,9 @@
     [data-slot="menu-sub-trigger"],
     [data-slot="select-item"],
     [data-slot="combobox-item"]
-  ):is([data-highlighted], [data-popup-open], :hover:not(:where([data-context-menu] *))),
+  ):is([data-highlighted], [data-popup-open], :hover:not(:where([data-context-menu] *))):not(
+    :where([data-disabled]:hover)
+  ),
 :root[data-fork="noahhendrickson-t3code"].dark [data-slot="list-item"]:is(:hover, :focus-visible),
 /* A model row stays lit while the menu its control opened is open, the pointer inside that menu
    (fork-model-picker); dark palettes light rows with this wash over the row's own --accent. */
@@ -3389,7 +3391,7 @@
   ):is([data-selected], [data-checked]):is(
     [data-highlighted],
     :hover:not(:where([data-context-menu] *))
-  ) {
+  ):not(:where([data-disabled]:hover)) {
   background: color-mix(in oklab, var(--foreground) 12%, transparent);
 }
 
@@ -3576,6 +3578,30 @@
   padding: 0;
 }
 /* fork:end fork-composer-approval-notice */
+
+/* Sticky code header — see `.fork/customizations.yaml#fork-surface-palette`.
+   It covers scrolled code, so it needs an opaque fill, and upstream's bg-code is another colour
+   than the block's own fill on the fork's palettes. A message bubble is a third colour,
+   so there the fill sits on the bubble's paint (fork-message-bubble-shape). */
+:root[data-fork="noahhendrickson-t3code"]:not([data-theme-id])
+  .chat-markdown-codeblock-header.sticky {
+  --fork-code-fill: var(--secondary);
+  background:
+    linear-gradient(var(--fork-code-fill), var(--fork-code-fill)),
+    var(--fork-code-base, var(--background));
+}
+
+:root[data-fork="noahhendrickson-t3code"].dark:not([data-theme-id])
+  .chat-markdown-codeblock-header.sticky {
+  --fork-code-fill: color-mix(in oklab, var(--input) 32%, transparent);
+}
+
+:root[data-fork="noahhendrickson-t3code"] .bg-message .chat-markdown-codeblock-header.sticky {
+  --fork-code-base: var(
+    --basic-shade,
+    color-mix(in srgb, var(--fork-white) var(--fork-message-bubble-lift, 0%), var(--card))
+  );
+}
 
 /* File and thread links in chat — see `.fork/customizations.yaml#fork-file-link-ink`.
    Upstream inks the chip in its own accent; the fork inks it like every other

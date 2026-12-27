@@ -128,14 +128,14 @@ export function resolveSidebarRouteReveal<T extends RevealableThread>(input: {
   /* fork:begin fork-sidebar-profiles — see .fork/customizations.yaml#fork-sidebar-profiles */
   readonly pinnedProjectWorkLists?: boolean;
   /* fork:end fork-sidebar-profiles */
-}): { readonly pendingKey: string | null; readonly widensScope: boolean } {
+}): { readonly pendingKey: string | null; readonly hiddenThread: T | null } {
   const { reveal, routeKey, isSearching, scopedProjectKeys, delegatedUnderParent, findThread } =
     input;
   const pendingKey = pendingSidebarRouteReveal(reveal, routeKey, input.routeKeyInPlace);
   // Search results replace the thread list; the reveal waits for it to return.
   const thread = pendingKey === null || isSearching ? undefined : findThread(pendingKey);
   /* fork:begin fork-bot-work-threads — see .fork/customizations.yaml#fork-bot-work-threads
-     With its bot beside it, a bot's work the sidebar leaves out never widens the scope. */
+     With its bot beside it, a bot's work the sidebar leaves out never counts as hidden by it. */
   const lists = (keys: ReadonlySet<string> | null): boolean =>
     thread !== undefined &&
     filterSidebarV2VisibleThreads(
@@ -145,8 +145,8 @@ export function resolveSidebarRouteReveal<T extends RevealableThread>(input: {
       undefined,
       input.pinnedProjectWorkLists,
     ).includes(thread);
-  const widensScope =
+  const hiddenByScope =
     thread !== undefined && scopedProjectKeys !== null && !lists(scopedProjectKeys) && lists(null);
   /* fork:end fork-bot-work-threads */
-  return { pendingKey, widensScope };
+  return { pendingKey, hiddenThread: hiddenByScope ? thread : null };
 }

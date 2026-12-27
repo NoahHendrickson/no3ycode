@@ -45,7 +45,6 @@ export const KEPT_PHRASES: ReadonlyArray<string> = [
   "Turn into a project",
   "Sort and filter projects",
   "Expo project",
-  "GCP project",
   "Google Cloud project",
   "Jira project",
   "Project Skill",

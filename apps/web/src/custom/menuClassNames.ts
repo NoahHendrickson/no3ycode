@@ -11,7 +11,7 @@ export const menuRowClassName =
 export const menuRowToneClassName = { default: "", muted: "text-muted-foreground" } as const;
 
 export const menuRowStateClassName =
-  "data-highlighted:bg-accent data-inset:ps-8 data-[variant=destructive]:text-destructive-foreground data-highlighted:text-accent-foreground data-[variant=destructive]:[&>svg:not([class*='text-'])]:text-current";
+  "data-highlighted:bg-accent data-disabled:hover:bg-transparent data-inset:ps-8 data-[variant=destructive]:text-destructive-foreground data-highlighted:text-accent-foreground data-[variant=destructive]:[&>svg:not([class*='text-'])]:text-current";
 
 export const forcedColorsHighlightClassName =
   "forced-colors:data-highlighted:bg-[Highlight]! forced-colors:data-highlighted:text-[HighlightText]! forced-colors:data-highlighted:forced-color-adjust-none forced-colors:data-highlighted:[&_*]:text-[HighlightText]! forced-colors:data-highlighted:[&_[data-slot=kbd]]:bg-transparent!";

@@ -133,7 +133,7 @@ describe("fork local dictation", () => {
     expect(control).toContain('data-fork-dictation-meter=""');
     expect(control).toContain("const METER_CENTRE_BIAS");
     // The level comes from the recording: useEnvironmentSpeechInput's is 0 unless an editor opts
-    // in to a re-render per level (#55959), which left the bars flat.
+    // in to a re-render per level, which left the bars flat.
     expect(control).toContain("return subscribe?.(() => {");
     expect(control).toContain("session?.subscribeLevel");
     expect(control).not.toContain("dictation.level");
