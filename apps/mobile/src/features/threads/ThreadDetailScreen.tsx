@@ -281,6 +281,7 @@ import { threadOpens } from "../../state/threadOpens";
 import { reviewPrompt } from "../app-store/reviewPrompt";
 import { McpServerIconsProvider } from "./McpServerIconsContext";
 /* fork:begin no3y-mobile-redesign — see .fork/customizations.yaml#no3y-mobile-redesign */
+import { NO3Y_DOCK_CARD_GAP } from "../../../fork/flatGlassTheme";
 import { no3yDockClearance, no3yDraftContentBottomInset } from "../../../fork/no3yDockMove";
 import { useNo3yBottomNavEnabled, useNo3yDock } from "../../../fork/no3yBottomNavEnabled";
 import {
@@ -811,6 +812,7 @@ function ThreadDetailBody(
   const composerBottomInset = no3yDockClearance(
     dock,
     no3yBottomNav ? Math.max(upstreamComposerBottomInset - 20, 8) : upstreamComposerBottomInset,
+    NO3Y_DOCK_CARD_GAP,
   );
   const feedStatusCoverage = no3yFeedStatusCoverage(
     FLOATING_WORKING_CONTROL_COVERAGE,
