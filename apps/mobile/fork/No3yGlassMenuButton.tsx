@@ -2,15 +2,17 @@
  * A 44pt glass button whose menu morphs out of it, iOS 26 style — see
  * `.fork/customizations.yaml#no3y-mobile-redesign`. On iOS 26 it is a SwiftUI Menu with the glass
  * button style (@expo/ui, already in the app), which is what grows into the menu and collapses
- * back; earlier iOS keeps the RN glass button under @react-native-menu's menu, which only pops.
+ * back; inside a No3yButtonGroup the menu is plain and opens from the group's pill. Earlier iOS keeps the RN glass button under @react-native-menu's menu, which only pops.
  */
 import { Host, Menu as SwiftUIMenu, RNHostView, Section } from "@expo/ui/swift-ui";
 import {
   accessibilityLabel,
   buttonBorderShape,
   buttonStyle,
+  contentShape,
   controlSize,
   menuIndicator,
+  shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import type { MenuAction } from "@react-native-menu/menu";
 import * as Equal from "effect/Equal";
@@ -21,7 +23,7 @@ import { Menu } from "../src/components/ui/Menu";
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../src/native/native-glass";
 import { NO3Y_CONTROL_SIZE, type FlatGlassPalette } from "./flatGlassTheme";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
-import { No3yCircleButton } from "./No3yControls";
+import { No3yCircleButton, No3yGroupedSelectedWash, useInNo3yButtonGroup } from "./No3yControls";
 import { No3yGlassLayer } from "./No3yGlass";
 import { No3yMenuItems } from "./No3yMenuItems";
 
@@ -67,6 +69,7 @@ function glassMenuButtonPropsEqual(
 function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
   const { palette, onPressAction } = props;
   const size = props.size ?? NO3Y_CONTROL_SIZE;
+  const grouped = useInNo3yButtonGroup();
   const items =
     props.title === undefined ? (
       <No3yMenuItems actions={props.actions} onPressAction={onPressAction} />
@@ -126,7 +129,7 @@ function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
   const circle = props.icon !== undefined;
   // SwiftUI sizes the glass from its own padding around the label, not from this host, so the
   // label takes the slot less that padding and the glass comes out the slot's size.
-  const labelSize = size - 2 * GLASS_PADDING;
+  const labelSize = grouped ? size : size - 2 * GLASS_PADDING;
   return (
     <Host
       // A circle has the control's size; a capsule takes its width from its label.
@@ -139,7 +142,7 @@ function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
         ...(circle ? { width: size } : null),
         height: size,
         borderRadius: size / 2,
-        borderWidth: props.selected ? 1.5 : 0,
+        borderWidth: props.selected && !grouped ? 1.5 : 0,
         borderColor: palette.peekRing,
       }}
     >
@@ -161,14 +164,19 @@ function No3yGlassMenuButtonInner(props: GlassMenuButtonProps) {
                 gap: LABEL_GAP,
               }}
             >
+              {grouped && props.selected ? <No3yGroupedSelectedWash palette={palette} /> : null}
               {content}
             </View>
           </RNHostView>
         }
         modifiers={[
-          buttonStyle("glass"),
-          buttonBorderShape(circle ? "circle" : "capsule"),
-          controlSize("regular"),
+          ...(grouped
+            ? [buttonStyle("plain"), contentShape(shapes.rectangle())]
+            : [
+                buttonStyle("glass"),
+                buttonBorderShape(circle ? "circle" : "capsule"),
+                controlSize("regular"),
+              ]),
           menuIndicator("hidden"),
           accessibilityLabel(props.accessibilityLabel),
         ]}

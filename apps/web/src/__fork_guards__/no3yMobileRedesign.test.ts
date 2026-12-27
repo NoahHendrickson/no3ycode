@@ -565,6 +565,15 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(readRepoFile("apps/mobile/fork/No3yGlassMenuButton.tsx")).toContain(
       'buttonStyle("glass")',
     );
+    // Icon buttons side by side share one glass pill (owner, 2026-12-27).
+    for (const name of [
+      "No3yThreadsFilterBar",
+      "No3yScreenHeader",
+      "No3yAutomationsScreen",
+      "No3yHostThreadsSheet",
+    ]) {
+      expect(readRepoFile(`apps/mobile/fork/${name}.tsx`)).toContain("<No3yButtonGroup>");
+    }
     // no3y-thread-grouping: the sort menu also picks the grouping, kept in device preferences.
     expect(readRepoFile("apps/mobile/fork/No3yThreadsFilterBar.tsx")).toContain(
       'title: "Group by"',

@@ -57,7 +57,7 @@ import { flatGlassPalette, NO3Y_CONTROL_SIZE, NO3Y_FONT } from "./flatGlassTheme
 import { useNo3yTrayRestingInset } from "./No3yBottomTray";
 import { HugeIcon } from "./HugeIcon";
 import type { SidebarV2CardStatusKind } from "./forkStatusGrouping";
-import { No3yCircleButton } from "./No3yControls";
+import { No3yButtonGroup, No3yCircleButton } from "./No3yControls";
 import { No3yGlassLayer } from "./No3yGlass";
 import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import {
@@ -450,7 +450,7 @@ export function No3yProjectThreadsPage({
         </View>
       )}
       {activeView !== "notes" ? (
-        <>
+        <No3yButtonGroup>
           {!searching && activeView === "threads" && canEditModels ? (
             <No3yCircleButton
               palette={palette}
@@ -486,7 +486,7 @@ export function No3yProjectThreadsPage({
             actions={menu.actions}
             onPressAction={(id) => menu.handlers.get(id)?.()}
           />
-        </>
+        </No3yButtonGroup>
       ) : null}
     </View>
   );

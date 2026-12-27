@@ -54,7 +54,7 @@ import {
   resolveNo3yThreadCardStatusKind,
 } from "./mobileStatusGrouping";
 import { groupNo3yRuns, no3yAutomationTileStatus, NO3Y_RUNS_PAGE } from "./no3yAutomationRuns";
-import { No3yCircleButton } from "./No3yControls";
+import { No3yButtonGroup, No3yCircleButton } from "./No3yControls";
 import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import { NO3Y_FADE_IN, NO3Y_FADE_OUT, NO3Y_LAYOUT, useNo3yToggleProgress } from "./no3yMotion";
 import { No3yGlassLayer } from "./No3yGlass";
@@ -188,20 +188,22 @@ export function No3yAutomationsScreen(props: No3yAutomationsScreenProps) {
         />
         <TabSwitch tab={tab} palette={palette} onChange={changeTab} />
         <View style={{ flex: 1 }} />
-        <No3yGlassMenuButton
-          palette={palette}
-          accessibilityLabel={props.environmentMenu.title}
-          icon={ListFilterIcon}
-          actions={menuActions(props.environmentMenu.items)}
-          onPressAction={(id) => findMenuItem(props.environmentMenu.items, id)?.()}
-        />
-        <No3yCircleButton
-          palette={palette}
-          accessibilityLabel="New automation"
-          icon={PlusIcon}
-          disabled={props.environments.length === 0}
-          onPress={props.onNew}
-        />
+        <No3yButtonGroup>
+          <No3yGlassMenuButton
+            palette={palette}
+            accessibilityLabel={props.environmentMenu.title}
+            icon={ListFilterIcon}
+            actions={menuActions(props.environmentMenu.items)}
+            onPressAction={(id) => findMenuItem(props.environmentMenu.items, id)?.()}
+          />
+          <No3yCircleButton
+            palette={palette}
+            accessibilityLabel="New automation"
+            icon={PlusIcon}
+            disabled={props.environments.length === 0}
+            onPress={props.onNew}
+          />
+        </No3yButtonGroup>
       </View>
       <ScrollView
         style={{ flex: 1 }}

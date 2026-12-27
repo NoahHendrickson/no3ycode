@@ -10170,8 +10170,13 @@
     capsule, its RN label sized to its content so SwiftUI centres it, its
     items mapped from the same menu actions by fork/No3yMenuItems.tsx; earlier
     iOS keeps the RN glass button under the UIMenu; the thread header's ⋯
-    becomes its own glass bubble beside the usage one for it, and the
-    Automations filter uses it too) (fork/No3yThreadsFilterBar.tsx; upstream
+    and the Automations filter use it too). Icon buttons side by side share one
+    glass pill, as the native Settings bar draws its own (owner, 2026-12-27:
+    "Instead of individual circle icon buttons"; No3yButtonGroup in
+    fork/No3yControls.tsx): the page headers, the thread bar's Threads, usage
+    and ⋯, the filter and sort pair, Automations and the project Threads sheet.
+    Menus in it are plain and open from the pill, a set filter shows a soft
+    wash instead of a ring, and a lone button stays a circle (fork/No3yThreadsFilterBar.tsx; upstream
     ThreadListFilters.tsx stays untouched). No grid sits above the sections: a thread tagged `bot`
     alone lists as an ordinary thread, as on the Mac, and reads unread only when the server's report
     is newer than the last visit (resolveNo3yThreadCardStatusKind); its transcript still shows its
