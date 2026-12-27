@@ -1,4 +1,5 @@
 import { isPresentedRootRoute } from "../src/features/layout/workspace-overlay-routes";
+import { NO3Y_DOCK_BAR_GAP, NO3Y_DOCK_CARD_GAP } from "./flatGlassTheme";
 
 type Route = { readonly name: string };
 
@@ -17,14 +18,23 @@ export type No3yDock =
   | { readonly kind: "reserved" }
   | { readonly kind: "overlay"; readonly height: number };
 
-// These screens measure their own bottom bars. Other pages get the space at the stack boundary.
-const overlayPages = new Set(["Home", "Thread"]);
+// These screens measure their own bottom bars, by the gap to their lowest one. Other pages get the
+// space at the stack boundary.
+const overlayPageGaps = new Map([
+  ["Home", NO3Y_DOCK_BAR_GAP],
+  ["Thread", NO3Y_DOCK_CARD_GAP],
+]);
 
 export function no3yDockPage(name: string, height: number): No3yDock {
-  return overlayPages.has(name) ? { kind: "overlay", height } : { kind: "reserved" };
+  return overlayPageGaps.has(name) ? { kind: "overlay", height } : { kind: "reserved" };
 }
 
-export function no3yDockClearance(dock: No3yDock, fallback: number, gap = 6) {
+/** How far the dock's fade can rise over a page without dimming its bars or, on a reserved page, its content. */
+export function no3yDockFadeHeight(name: string | undefined): number {
+  return overlayPageGaps.get(name ?? "") ?? 0;
+}
+
+export function no3yDockClearance(dock: No3yDock, fallback: number, gap: number) {
   if (dock.kind === "none") return fallback;
   return dock.kind === "overlay" ? dock.height + gap : gap;
 }

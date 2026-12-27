@@ -14,7 +14,9 @@ export const NO3Y_DOCK_ITEM_HEIGHT = 44;
 export const NO3Y_DOCK_ITEM_BOTTOM = 19;
 /** The dock band, from the screen bottom to the top of its items. */
 export const NO3Y_DOCK_HEIGHT = NO3Y_DOCK_ITEM_BOTTOM + NO3Y_DOCK_ITEM_HEIGHT;
-/** From the dock to a tray's bar; the thread composer rests at the same height. */
+/** From the dock to a question card, or to the composer's own 6pt gutter (COMPOSER_BOTTOM_GUTTER). */
+export const NO3Y_DOCK_CARD_GAP = 6;
+/** From the dock to a tray's bar: the card gap plus that gutter, level with the composer. */
 export const NO3Y_DOCK_BAR_GAP = 12;
 /** How much of the dock band sits inside the bottom safe area (the home indicator's 34pt). */
 const NO3Y_DOCK_SAFE_AREA_SINK = 34;

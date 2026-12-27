@@ -34,7 +34,6 @@ import { useServerConfigs } from "../src/state/entities";
 import { steadyNavigationThreadShellsAtom } from "../src/state/threads";
 import {
   flatGlassPalette,
-  NO3Y_DOCK_BAR_GAP,
   NO3Y_DOCK_HEIGHT,
   NO3Y_DOCK_ITEM_BOTTOM,
   NO3Y_DOCK_ITEM_HEIGHT,
@@ -49,7 +48,7 @@ import {
   showNo3yHomeTab,
   type No3yHomeTab,
 } from "./no3yHomeTabs";
-import { no3yDockPage, no3yDockRoutes } from "./no3yDockMove";
+import { no3yDockFadeHeight, no3yDockPage, no3yDockRoutes } from "./no3yDockMove";
 import { NO3Y_GLASS_RISE_IN } from "./no3yMotion";
 import { sidebarV2StatusBucketForKind, type SidebarV2CardStatusKind } from "./forkStatusGrouping";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
@@ -64,7 +63,7 @@ import {
   type No3yNavItemId,
   type No3yNavPeekEntry,
 } from "./mobileStatusGrouping";
-import { No3yBottomFade } from "./No3yBottomFade";
+import { No3yBottomScrim } from "./No3yBottomFade";
 import { No3yGlassLayer } from "./No3yGlass";
 import { No3yProviderMark } from "./No3yProviderMark";
 import { No3yStatusMark } from "./No3yStatusMark";
@@ -420,8 +419,6 @@ function No3yBottomNavContent(props: {
 
   const dockBottom = no3yDockBottom(insets.bottom);
   const dockHeight = NO3Y_DOCK_HEIGHT + dockBottom;
-  // A thread's question card rests 6pt over the dock, closer than the other bars.
-  const fadeHeight = props.visibleRoutes.at(-1)?.name === "Thread" ? 6 : NO3Y_DOCK_BAR_GAP;
   const { progress } = useReanimatedKeyboardAnimation();
   const keyboardStyle = useAnimatedStyle(() => ({
     transform: [{ translateY: progress.value * dockHeight }],
@@ -500,11 +497,10 @@ function No3yBottomNavContent(props: {
         pointerEvents="box-none"
         style={[{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 60 }, keyboardStyle]}
       >
-        {/* Fades in the gap over the dock: solid behind the items, never over the bars above. */}
-        <View pointerEvents="none" style={[StyleSheet.absoluteFill, { top: -fadeHeight }]}>
-          <No3yBottomFade color={palette.stageBackground} height={fadeHeight} />
-          <View style={{ flex: 1, backgroundColor: palette.stageBackground }} />
-        </View>
+        <No3yBottomScrim
+          color={palette.stageBackground}
+          height={no3yDockFadeHeight(props.visibleRoutes.at(-1)?.name)}
+        />
         <View
           style={{
             flexDirection: "row",
