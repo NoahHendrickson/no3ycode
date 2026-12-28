@@ -23,16 +23,22 @@ export function No3yBottomFade(props: { readonly color: string; readonly height?
 
 /**
  * A fade-to-solid backdrop behind a bottom stack (the thread composer and its chips), reaching
- * `NO3Y_BOTTOM_FADE_HEIGHT` above it, so text scrolling underneath never reads through.
+ * `height` above it, so text scrolling underneath never reads through.
  */
-export function No3yBottomScrim(props: { readonly color: string }) {
+export function No3yBottomScrim({
+  color,
+  height = NO3Y_BOTTOM_FADE_HEIGHT,
+}: {
+  readonly color: string;
+  readonly height?: number;
+}) {
   return (
     <View
       pointerEvents="none"
-      style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: -NO3Y_BOTTOM_FADE_HEIGHT }}
+      style={{ position: "absolute", left: 0, right: 0, bottom: 0, top: -height }}
     >
-      <No3yBottomFade color={props.color} />
-      <View style={{ flex: 1, backgroundColor: props.color }} />
+      <No3yBottomFade color={color} height={height} />
+      <View style={{ flex: 1, backgroundColor: color }} />
     </View>
   );
 }

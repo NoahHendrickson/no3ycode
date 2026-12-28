@@ -542,12 +542,12 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(toolbar).toContain(
       '!(no3yBottomNav && !workspace.settingsOpen && selectedTab === "threads")',
     );
-    // Four filled dock items: Projects has its own (owner, 2026-12-24). Settings is in the
+    // Four dock items, only the selected one filled: Projects has its own (owner, 2026-12-24). Settings is in the
     // headers, and Automations in Settings.
     expect(dock).toContain('{ id: "projects", label: "Projects", icon: Folder01Icon }');
     expect(dock).not.toContain('{ id: "automations"');
     expect(dock).not.toContain('{ id: "settings"');
-    expect(dock).toContain("filled />");
+    expect(dock).toContain("filled={props.active}");
     expect(screenHeader).toContain('accessibilityLabel="Settings"');
     expect(toolbar).toContain('headerShown: selectedTab !== "threads"');
     expect(homeScreen).toContain("<No3yThreadsListView");

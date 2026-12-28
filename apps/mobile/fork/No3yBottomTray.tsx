@@ -8,7 +8,7 @@ import { View } from "react-native";
 import { KeyboardStickyView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { NO3Y_CONTROL_SIZE } from "./flatGlassTheme";
+import { NO3Y_CONTROL_SIZE, NO3Y_DOCK_BAR_GAP } from "./flatGlassTheme";
 import { No3yBottomFade } from "./No3yBottomFade";
 import { useNo3yDock } from "./no3yBottomNavEnabled";
 import { no3yDockClearance } from "./no3yDockMove";
@@ -20,7 +20,7 @@ export const NO3Y_TRAY_BAR_HEIGHT = NO3Y_CONTROL_SIZE;
 export function useNo3yTrayRestingInset(): number {
   const insets = useSafeAreaInsets();
   const dock = useNo3yDock();
-  return no3yDockClearance(dock, Math.max(insets.bottom, 10));
+  return no3yDockClearance(dock, Math.max(insets.bottom, 10), NO3Y_DOCK_BAR_GAP);
 }
 
 /** Bottom padding a list behind the tray needs so its last row scrolls clear of the bar. */

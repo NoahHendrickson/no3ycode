@@ -10124,8 +10124,9 @@
     header bubbles, the collapsed Questions bar) and the small X buttons in
     them keep their own looks. A card's approval
     buttons get it through no3yPalette on upstream's Button. Light mode is
-    derived, as the Figma has only dark. A dock of four filled Hugeicons items (Threads, Projects,
-    New agent, Chat; glass pill on the selected one, 80pt band; owner, 2026-12-24: "remove
+    derived, as the Figma has only dark. A dock of four Hugeicons items (Threads, Projects,
+    New agent, Chat; outline, the selected one filled on a glass
+    pill, in a 63pt band with the composer or tray 12pt above; owner, 2026-12-24: "remove
     automation ... thread only view separate from projects") shows
     on all iPhone pages, including sent threads, project chat and pushed pickers.
     The composer and question cards clear the dock. The keyboard, sheets, modals
