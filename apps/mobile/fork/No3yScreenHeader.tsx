@@ -1,5 +1,5 @@
 /**
- * The Threads, Projects, Chat and New agent headers (title; 44pt glass buttons) and the thread bar's usage button
+ * The Threads, Projects, Chat and New agent headers (title; buttons in a glass pill) and the thread bar's usage button
  * and ⋯ menu — see `.fork/customizations.yaml#no3y-mobile-redesign`. The usage buttons open the
  * half-height usage sheet; the ring shows what is left of the limit that interrupts first.
  */
@@ -24,13 +24,12 @@ import { environmentIdsKey } from "@t3tools/client-runtime/state/usage";
 import { collectProviderUsageLimits } from "@t3tools/shared/usageLimits";
 import * as Atom from "effect/reactivity/Atom";
 import { useId, type ReactNode } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { AppText as Text } from "../src/components/ui/AppText";
 import type { AppBarMenu, AppBarMenuItem } from "../src/components/ui/AppBar.types";
-import { Menu } from "../src/components/ui/Menu";
 import { useAdaptiveWorkspaceLayout } from "../src/features/layout/adaptive-workspace-context";
 import { limitsAutoRefreshSetAtom } from "../src/features/usage/usageLimitsRefresh";
 import { useAppearancePreferences } from "../src/features/settings/appearance/AppearancePreferencesProvider";
@@ -43,12 +42,11 @@ import {
   type FlatGlassPalette,
 } from "./flatGlassTheme";
 import { HugeIcon } from "./HugeIcon";
-import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../src/native/native-glass";
 import { No3yGlassLayer } from "./No3yGlass";
 import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import { claimNo3yKeyboard } from "./no3yKeyboardOwner";
 import { useNo3yBottomNavEnabled } from "./no3yBottomNavEnabled";
-import { No3yCircleButton, No3yUsageRing } from "./No3yControls";
+import { No3yButtonGroup, No3yCircleButton, No3yUsageRing } from "./No3yControls";
 import { no3yRingUsageWindow } from "./no3yUsageCompact";
 import { useLendNo3yWorkspaceTabSelect } from "./no3yWorkspaceTabs";
 import { useNo3ySearchFocus } from "./useNo3ySearchFocus";
@@ -64,8 +62,8 @@ function useOpenUsage() {
 }
 
 /**
- * A workspace screen's header in place of the native bar: the title at Medium 20 and its 44pt
- * glass buttons on the right, or a search pill across the row. Content lays out below it.
+ * A workspace screen's header in place of the native bar: the title at Medium 20 and its
+ * buttons in one 44pt glass pill on the right, or a search pill across the row. Content lays out below it.
  */
 function No3yPageHeader(props: {
   readonly title: string;
@@ -95,7 +93,7 @@ function No3yPageHeader(props: {
             {props.title}
           </Text>
         )}
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>{props.children}</View>
+        <No3yButtonGroup>{props.children}</No3yButtonGroup>
       </View>
     </View>
   );
@@ -564,60 +562,29 @@ export function No3yThreadHeader(props: {
               </Text>
             </View>
           </View>
-          {host === null ? null : (
-            <No3yThreadsButton
+          <No3yButtonGroup>
+            {host === null ? null : (
+              <No3yThreadsButton
+                palette={palette}
+                needsYou={host.needsYou}
+                onPress={host.openThreads}
+              />
+            )}
+            <No3yCircleButton
               palette={palette}
-              needsYou={host.needsYou}
-              onPress={host.openThreads}
-            />
-          )}
-          <View style={{ height: BUBBLE, flexDirection: "row", alignItems: "center" }}>
-            <No3yGlassLayer radius={BUBBLE / 2} />
-            <Pressable
-              accessibilityRole="button"
               accessibilityLabel={
                 remaining === null
                   ? "Usage"
                   : `${remaining}% of the ${windowLabel ?? ""} usage limit left`
               }
               onPress={() => openUsage()}
-              style={({ pressed }) => ({
-                width: BUBBLE,
-                height: BUBBLE,
-                alignItems: "center",
-                justifyContent: "center",
-                opacity: pressed ? 0.6 : 1,
-              })}
             >
               {remaining === null ? (
                 <HugeIcon icon={GaugeIcon} size={20} color={palette.foreground} filled />
               ) : (
                 <No3yUsageRing palette={palette} remainingPercent={remaining} />
               )}
-            </Pressable>
-            {NATIVE_LIQUID_GLASS_SUPPORTED ? null : (
-              <Menu
-                accessibilityLabel={menu.title}
-                actions={menuActions(menu.items)}
-                onPressAction={({ nativeEvent }) => findMenuItem(menu.items, nativeEvent.event)?.()}
-              >
-                <View
-                  accessibilityRole="button"
-                  accessibilityLabel={menu.title}
-                  style={{
-                    width: BUBBLE,
-                    height: BUBBLE,
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <HugeIcon icon={MoreHorizontalIcon} size={20} color={palette.foreground} />
-                </View>
-              </Menu>
-            )}
-          </View>
-          {/* On iOS 26 the ⋯ is its own glass bubble, so its menu morphs out of it. */}
-          {NATIVE_LIQUID_GLASS_SUPPORTED ? (
+            </No3yCircleButton>
             <No3yGlassMenuButton
               palette={palette}
               accessibilityLabel={menu.title}
@@ -626,7 +593,7 @@ export function No3yThreadHeader(props: {
               actions={menuActions(menu.items)}
               onPressAction={(id) => findMenuItem(menu.items, id)?.()}
             />
-          ) : null}
+          </No3yButtonGroup>
         </View>
       </View>
     </>
@@ -658,14 +625,13 @@ function No3yThreadsButton(props: {
           pointerEvents="none"
           style={{
             position: "absolute",
-            left: 29,
-            top: -3,
-            minWidth: 18,
-            height: 18,
-            paddingHorizontal: 5,
-            borderRadius: 9,
-            borderWidth: 2,
-            borderColor: palette.stageBackground,
+            // On the 20pt icon's top right corner, inside the pill's 44pt slot.
+            left: 25,
+            top: 6,
+            minWidth: 16,
+            height: 16,
+            paddingHorizontal: 4,
+            borderRadius: 8,
             backgroundColor: palette.statusAttention,
             alignItems: "center",
             justifyContent: "center",

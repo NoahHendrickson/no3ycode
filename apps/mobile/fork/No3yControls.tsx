@@ -1,8 +1,8 @@
 /**
- * Small controls the no3y iOS screens share: the 40pt round glass icon button and the usage
- * ring — see `.fork/customizations.yaml#no3y-mobile-redesign`.
+ * Small controls the no3y iOS screens share: the round glass icon button, the glass pill that
+ * joins neighbouring ones, and the usage ring — see `.fork/customizations.yaml#no3y-mobile-redesign`.
  */
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 
@@ -11,7 +11,39 @@ import { NO3Y_CONTROL_SIZE, NO3Y_FONT, type FlatGlassPalette } from "./flatGlass
 import { No3yGlassLayer } from "./No3yGlass";
 import { HugeIcon, type HugeIconData } from "./HugeIcon";
 
-/** A 40pt round glass button, the size and material of the native bar buttons. */
+/** Whether a No3yButtonGroup already draws the glass behind a button. */
+const ButtonGroupContext = createContext(false);
+
+/** One glass pill behind neighbouring icon buttons; a lone button keeps its circle. */
+export function No3yButtonGroup(props: { readonly children: ReactNode }) {
+  return (
+    <ButtonGroupContext value>
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <No3yGlassLayer control radius={NO3Y_CONTROL_SIZE / 2} />
+        {props.children}
+      </View>
+    </ButtonGroupContext>
+  );
+}
+
+const SELECTED_WASH_INSET = 4;
+
+/** Marks a button as on, inside the glass it shares with its neighbours. */
+export function No3ySelectedWash(props: { readonly palette: FlatGlassPalette }) {
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        inset: SELECTED_WASH_INSET,
+        borderRadius: NO3Y_CONTROL_SIZE / 2 - SELECTED_WASH_INSET,
+        backgroundColor: props.palette.circleFill,
+      }}
+    />
+  );
+}
+
+/** A round glass button, the size and material of the native bar buttons. */
 export function No3yCircleButton(props: {
   readonly palette: FlatGlassPalette;
   readonly accessibilityLabel: string;
@@ -22,18 +54,17 @@ export function No3yCircleButton(props: {
   readonly onPress?: () => void;
 }) {
   const { palette } = props;
+  const grouped = useContext(ButtonGroupContext);
   return (
     <View
       style={{
         width: NO3Y_CONTROL_SIZE,
         height: NO3Y_CONTROL_SIZE,
-        borderRadius: NO3Y_CONTROL_SIZE / 2,
-        borderWidth: props.selected ? 1.5 : 0,
-        borderColor: palette.peekRing,
         opacity: props.disabled ? 0.4 : 1,
       }}
     >
-      <No3yGlassLayer control radius={NO3Y_CONTROL_SIZE / 2} />
+      {grouped ? null : <No3yGlassLayer control radius={NO3Y_CONTROL_SIZE / 2} />}
+      {props.selected ? <No3ySelectedWash palette={palette} /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={props.accessibilityLabel}

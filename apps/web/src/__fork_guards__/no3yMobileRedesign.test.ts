@@ -558,13 +558,20 @@ describe("fork guard: no3y-mobile-redesign", () => {
     expect(mobileGrouping).toContain('from "./forkRosterVisibility"');
     expect(mobileGrouping).toContain('from "./forkStatusGrouping"');
     expect(mobileGrouping).toContain("partitionForkStatusShelves(");
-    // The filter and sort menus morph out of their glass buttons on iOS 26 (SwiftUI glass Menu).
+    // The filter and sort menus grow out of their buttons on iOS 26 (SwiftUI Menu).
     expect(readRepoFile("apps/mobile/fork/No3yThreadsFilterBar.tsx")).toContain(
       "<No3yGlassMenuButton",
     );
-    expect(readRepoFile("apps/mobile/fork/No3yGlassMenuButton.tsx")).toContain(
-      'buttonStyle("glass")',
-    );
+    expect(readRepoFile("apps/mobile/fork/No3yGlassMenuButton.tsx")).toContain("<SwiftUIMenu");
+    // Icon buttons side by side share one glass pill (owner, 2026-12-27).
+    for (const name of [
+      "No3yThreadsFilterBar",
+      "No3yScreenHeader",
+      "No3yAutomationsScreen",
+      "No3yHostThreadsSheet",
+    ]) {
+      expect(readRepoFile(`apps/mobile/fork/${name}.tsx`)).toContain("<No3yButtonGroup>");
+    }
     // no3y-thread-grouping: the sort menu also picks the grouping, kept in device preferences.
     expect(readRepoFile("apps/mobile/fork/No3yThreadsFilterBar.tsx")).toContain(
       'title: "Group by"',

@@ -24,6 +24,7 @@ import {
   type No3yThreadSortOrder,
 } from "./mobileStatusGrouping";
 import { NO3Y_TRAY_BAR_HEIGHT } from "./No3yBottomTray";
+import { No3yButtonGroup } from "./No3yControls";
 import { No3yGlassMenuButton } from "./No3yGlassMenuButton";
 import { No3yGlassLayer } from "./No3yGlass";
 import { NO3Y_THREAD_GROUPING_OPTIONS, type No3yThreadGrouping } from "./no3yThreadGrouping";
@@ -207,24 +208,25 @@ export function No3yThreadsFilterBar(props: {
           </Pressable>
         ) : null}
       </View>
-      {/* Morphs out of the button on iOS 26 (fork/No3yGlassMenuButton.tsx). */}
-      <No3yGlassMenuButton
-        palette={palette}
-        title="Filter threads"
-        accessibilityLabel="Filter threads"
-        icon={ListFilterIcon}
-        selected={filtered}
-        actions={filterActions}
-        onPressAction={select}
-      />
-      <No3yGlassMenuButton
-        palette={palette}
-        accessibilityLabel="Group and sort threads"
-        icon={ArrowUpDownIcon}
-        selected={viewChanged}
-        actions={viewActions}
-        onPressAction={select}
-      />
+      <No3yButtonGroup>
+        <No3yGlassMenuButton
+          palette={palette}
+          title="Filter threads"
+          accessibilityLabel="Filter threads"
+          icon={ListFilterIcon}
+          selected={filtered}
+          actions={filterActions}
+          onPressAction={select}
+        />
+        <No3yGlassMenuButton
+          palette={palette}
+          accessibilityLabel="Group and sort threads"
+          icon={ArrowUpDownIcon}
+          selected={viewChanged}
+          actions={viewActions}
+          onPressAction={select}
+        />
+      </No3yButtonGroup>
     </View>
   );
 }
