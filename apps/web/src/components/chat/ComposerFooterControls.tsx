@@ -28,6 +28,7 @@ import {
 } from "../../state/runtimeModeLimits";
 /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
 import { ComposerRuntimeModeTrigger } from "../../custom/ComposerShell";
+import { PermissionsModelMenuChip } from "../../custom/PermissionsModelMenuChip";
 import { FullAccessShieldIcon } from "../../custom/icons/ShieldOffFilledIcon";
 /* fork:end fork-composer-shell */
 
@@ -42,6 +43,10 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
   /** Draw the icon in the label color, not muted (the mode differs from the user's default). */
   emphasized?: boolean;
   onRuntimeModeChange: (mode: RuntimeMode) => void;
+  /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
+  /** The chip opens the model menu at Permission; while that menu can't open, it opens its own. */
+  opensModelMenu?: boolean;
+  /* fork:end fork-model-picker */
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -59,6 +64,26 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
   /* fork:end fork-composer-shell */
   // The chip opens the same Permissions toggle used in the model picker and the overflow menu.
   const permissionsTooltip = gt`Permissions: ${{ mode: runtimeModeOption.label }}. ${{ description: runtimeModeOption.description }}`;
+  /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
+  if (props.opensModelMenu && !open) {
+    return (
+      <Tooltip>
+        <TooltipTrigger
+          render={
+            <PermissionsModelMenuChip
+              size={size}
+              runtimeMode={props.runtimeMode}
+              aria-label={gt`Permissions: ${{ mode: runtimeModeOption.label }}`}
+            />
+          }
+        >
+          <ComposerControlIcon icon={ChipIcon} size={size} />
+        </TooltipTrigger>
+        <TooltipPopup side="top">{permissionsTooltip}</TooltipPopup>
+      </Tooltip>
+    );
+  }
+  /* fork:end fork-model-picker */
   const permissionsChip = (
     <Menu
       open={open}
@@ -131,6 +156,10 @@ export function ComposerPermissionsSection(props: {
   runtimeMode: RuntimeMode;
   runtimeModeOptions: ReadonlyArray<RuntimeModeOption>;
   onRuntimeModeChange: (mode: RuntimeMode) => void;
+  /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+     In the model menu's Permission submenu, whose row names it: a pick closes that submenu only. */
+  onChosen?: () => void;
+  /* fork:end fork-model-picker */
 }) {
   const gt = useGT();
   const descriptionId = useId();
@@ -140,10 +169,12 @@ export function ComposerPermissionsSection(props: {
      A plain menu: each mode's name over its description, the picked one checked on the right.
      Radio items keep menu arrow-key navigation and close the menu on a pick. */
   return (
-    <div data-composer-permissions className="grid w-72 gap-0.5 p-1">
-      <div data-composer-permissions-label className="px-2 pb-1 text-base text-muted-foreground">
-        <T>Permissions</T>
-      </div>
+    <div data-composer-permissions className={props.onChosen ? "grid" : "grid w-72 gap-0.5 p-1"}>
+      {props.onChosen ? null : (
+        <div data-composer-permissions-label className="px-2 pb-1 text-base text-muted-foreground">
+          <T>Permissions</T>
+        </div>
+      )}
       <MenuRadioGroup
         aria-label={gt`Permissions`}
         value={props.runtimeMode}
@@ -156,8 +187,9 @@ export function ComposerPermissionsSection(props: {
             key={option.mode}
             value={option.mode}
             disabled={option.disabledReason !== undefined}
-            closeOnClick
-            className="my-0.5"
+            closeOnClick={props.onChosen === undefined}
+            onClick={props.onChosen}
+            className={props.onChosen ? undefined : "my-0.5"}
             aria-label={option.label}
             aria-describedby={`${descriptionId}-${option.mode}`}
           >

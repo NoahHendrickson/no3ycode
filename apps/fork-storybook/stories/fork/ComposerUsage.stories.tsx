@@ -16,7 +16,7 @@ const meta = {
   component: UsageCircleMeter,
   tags: ["autodocs"],
   parameters: { surface: "composer" },
-  args: { remaining: 62, showUsed: false },
+  args: { remaining: 62, showUsed: false, size: "md" },
   argTypes: { remaining: { control: { type: "range", min: 0, max: 100 } } },
 } satisfies Meta<typeof UsageCircleMeter>;
 
@@ -25,18 +25,18 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** The 12px ring with its 2px band, toned by share left: green from 50%, amber from 20%, red
+/** The composer's 14px ring with its 2px band, toned by share left: green from 50%, amber from 20%, red
     under it. No reading draws the empty track alone. */
 export const Rings: Story = {
   render: () => (
     <Stack gap={3}>
       {[100, 62, 50, 35, 20, 8, 0].map((remaining) => (
         <Row key={remaining} label={`${remaining}% left`}>
-          <UsageCircleMeter showUsed={false} remaining={remaining} />
+          <UsageCircleMeter size="md" showUsed={false} remaining={remaining} />
         </Row>
       ))}
       <Row label="No reading">
-        <UsageCircleMeter showUsed={false} remaining={null} />
+        <UsageCircleMeter size="md" showUsed={false} remaining={null} />
       </Row>
     </Stack>
   ),
@@ -127,7 +127,7 @@ function UsageMenu() {
         aria-label="Session limit: 62% left. Show usage limits"
         className="flex shrink-0 cursor-pointer items-center justify-center outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
-        <UsageCircleMeter showUsed={false} remaining={62} />
+        <UsageCircleMeter size="md" showUsed={false} remaining={62} />
       </PopoverTrigger>
       <PopoverPopup
         side="top"

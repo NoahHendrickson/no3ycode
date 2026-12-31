@@ -251,6 +251,13 @@ it("a first New worktree send reaches launch while Git status is pending", async
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(launch.calls).toHaveLength(1));
   expect(launch.calls[0]?.workspaceStrategy).toEqual({ type: "worktree" });
+  /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+     A send disables the model menu, so the permission chip opens a menu of its own. */
+  await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: /^Permissions/ }).click();
+  await expect.element(page.getByRole("menuitemradio", { name: "Full access" })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  /* fork:end fork-model-picker */
   const projectCheck = page.getByText("Check project and base branch", { exact: true }).first();
   await expect.element(projectCheck).toBeVisible();
   const setup = page.getByRole("region", { name: "Worktree setup" });
@@ -259,7 +266,18 @@ it("a first New worktree send reaches launch while Git status is pending", async
   await expect.element(setup.getByText(/^\d\.\ds$/).first()).toBeVisible();
   await userEvent.click(setup.getByRole("button", { name: "Details" }));
   await expect.element(setup.getByText("Project", { exact: true })).toBeVisible();
+  /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+     That menu outlives the send, and its shortcut still closes it rather than opening the other. */
+  const permission = page.getByRole("menuitemradio", { name: "Full access" });
+  await userEvent.click(editor);
+  await page.getByRole("button", { name: /^Permissions/ }).click();
+  await expect.element(permission).toBeVisible();
   launch.release();
+  await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeEnabled();
+  await expect.element(permission).toBeVisible();
+  await userEvent.keyboard("{ControlOrMeta>}{Shift>}a{/Shift}{/ControlOrMeta}");
+  await expect.element(permission).not.toBeInTheDocument();
+  /* fork:end fork-model-picker */
   await expect.element(projectCheck).not.toBeInTheDocument();
   await expect.element(editor).toHaveTextContent("Start without waiting for status");
 });
@@ -1899,6 +1917,7 @@ it("a model picked for an existing thread reaches the server before any message 
 
   await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
   // fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+  await page.getByRole("menuitem", { name: /^Model/ }).click();
   await page.getByRole("menuitem", { name: /GPT-5\.5/ }).click();
   // fork:end fork-model-picker
   await vi.waitFor(() =>
@@ -1916,7 +1935,8 @@ it("a model picked for an existing thread reaches the server before any message 
   await expect.element(page.getByText("Answer 0 for thread-model-alias.")).toBeVisible();
   await page.getByRole("button", { name: "GPT-5.4", exact: true }).click();
   // fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
-  await page.getByRole("menuitem", { name: /GPT-5\.4/ }).click();
+  await page.getByRole("menuitem", { name: /^Model/ }).click();
+  await page.getByRole("menuitem", { name: /^GPT-5\.4/ }).click();
   // fork:end fork-model-picker
   await vi.waitFor(() =>
     expect(modelSets().at(-1)).toEqual(
@@ -1924,6 +1944,45 @@ it("a model picked for an existing thread reaches the server before any message 
     ),
   );
 });
+
+/* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
+it("the model shortcut opens the settings menu at Model, moves to it, and closes it there", async () => {
+  await page.viewport(1280, 800);
+  const thread = threadWithHistory("thread-model-shortcut", 1);
+  using _environment = installFakeEnvironment([thread]);
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  const search = page.getByPlaceholder("Search models");
+
+  await userEvent.keyboard("{ControlOrMeta>}{Shift>}m{/Shift}{/ControlOrMeta}");
+  await expect.element(search).toHaveFocus();
+  await page.getByRole("menuitem", { name: /^Permission/ }).click();
+  await expect.element(search).not.toBeInTheDocument();
+  await userEvent.keyboard("{ControlOrMeta>}{Shift>}m{/Shift}{/ControlOrMeta}");
+  await expect.element(search).toBeVisible();
+  await userEvent.keyboard("{ControlOrMeta>}{Shift>}m{/Shift}{/ControlOrMeta}");
+  await expect.element(page.getByRole("menuitem", { name: /^Model/ })).not.toBeInTheDocument();
+
+  // This model has no effort to change, so effort's shortcut has nothing to open.
+  await userEvent.keyboard("{ControlOrMeta>}{Shift>}e{/Shift}{/ControlOrMeta}");
+  await expect.element(page.getByRole("menuitem", { name: /^Model/ })).not.toBeInTheDocument();
+});
+
+it("the permission chip opens the settings menu at Permission and closes it on a second press", async () => {
+  await page.viewport(1280, 800);
+  const thread = threadWithHistory("thread-permission-chip", 1);
+  using _environment = installFakeEnvironment([thread]);
+  await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
+  const chip = page.getByRole("button", { name: /Full access/ });
+  const choice = page.getByRole("menuitemradio", { name: /Full access/ });
+
+  await chip.click();
+  await expect.element(choice).toBeVisible();
+  await chip.click();
+  await expect.element(choice).not.toBeInTheDocument();
+  await expect.element(page.getByRole("menuitem", { name: /^Permission/ })).not.toBeInTheDocument();
+});
+/* fork:end fork-model-picker */
 
 const CLAUDE = ProviderInstanceId.make("claudeAgent");
 const CLAUDE_DRIVER = ProviderDriverKind.make("claudeAgent");
@@ -1975,9 +2034,10 @@ it("sends a Codex follow-up on a cold Claude thread without compacting first", a
   await expect.element(compactAndSend).toBeVisible();
 
   await page.getByRole("button", { name: /Opus 4\.6/ }).click();
+  await page.getByRole("menuitem", { name: /^Model/ }).click();
   await userEvent.type(page.getByPlaceholder("Search models"), "GPT-5.4");
   await page
-    .getByRole("menuitem", { name: /GPT-5\.4/ })
+    .getByRole("menuitem", { name: /^GPT-5\.4/ })
     .first()
     .getByText("GPT-5.4", { exact: true })
     .click();
@@ -2160,7 +2220,7 @@ it("opening the sidebar sheet with its shortcut closes the composer model picker
   if (!trigger) throw new Error("composer model picker trigger missing");
   await userEvent.click(trigger);
   // fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
-  const search = page.getByRole("menuitem", { name: /GPT-5\.5/ });
+  const search = page.getByRole("menuitem", { name: /^Model/ });
   // fork:end fork-model-picker
   await expect.element(search).toBeVisible();
 

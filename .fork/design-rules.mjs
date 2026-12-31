@@ -161,6 +161,7 @@ export const DESIGN_LINT_ALLOWLIST = [
   }),
   ...b5Exempt("wrapper", "reads live state, then draws the storied view", {
     "bots/BotThreadsCard.tsx": { BotThreadsCard: "BotThreadsCardView" },
+    "PermissionsModelMenuChip.tsx": { PermissionsModelMenuChip: "ComposerRuntimeModeTrigger" },
     "sprints/SidebarV2SprintsGrid.tsx": { SidebarV2SprintsGridMenuItem: "OptionCheckboxItem" },
     "SidebarV2SectionMarkRead.tsx": {
       BotThreadsSectionMarkRead: "SidebarV2MarkReadButton",
@@ -255,7 +256,6 @@ export const DESIGN_LINT_ALLOWLIST = [
     "noeyLessZen.tsx": { NoeyLessZenRow: "SettingsRow" },
     "folderIcons/folderIcon.tsx": { CustomIconBadge: "Badge" },
     "SidebarV2SectionMarkRead.tsx": { SidebarV2MarkReadMenuItem: "MenuItem" },
-    "ComposerModelPicker.tsx": { ComposerModelPicker: "ProviderModelPicker" },
     "DraftMachineChip.tsx": { DraftMachineChip: "BranchToolbarEnvironmentSelector" },
   }),
   ...b5Exempt("frame", "draws only the slots its storied callers fill", {
@@ -265,6 +265,13 @@ export const DESIGN_LINT_ALLOWLIST = [
   }),
   ...b5Exempt("part", "drawn only inside the storied card or row", {
     "ForkQuestionOption.tsx": { ForkQuestionOption: "ComposerCards" },
+    "modelMenuCascade.tsx": {
+      CascadeBackItem: "ComposerModelPicker",
+      CascadeSubmenu: "ComposerModelPicker",
+      ModelMenuCascade: "ComposerModelPicker",
+    },
+    "CascadeModelPicker.tsx": { CascadeModelPicker: "ComposerModelPicker" },
+    "effortMenu.tsx": { EffortOptions: "ComposerModelPicker" },
     "minimizedQuestion.tsx": { MinimizeQuestionButton: "ComposerCards" },
     // Also drawn in a conversation's thread row.
     "bots/BotThreadRowChips.tsx": { BotThreadRowChips: "BotThreadsCardView" },

@@ -254,6 +254,11 @@ function isNodeWithinMenuStack(target: EventTarget | null, menuStack: readonly H
   return false;
 }
 
+/* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
+/** From a row to its submenu: MenuSubPopup's sideOffset. */
+const SUBMENU_ROW_GAP = 9;
+/* fork:end fork-popup-surface */
+
 function resolveSubmenuSide(trigger: HTMLElement, submenu: HTMLElement): SafePolygonSide {
   const triggerRect = trigger.getBoundingClientRect();
   const submenuRect = submenu.getBoundingClientRect();
@@ -626,8 +631,8 @@ export function showContextMenuFallback<T extends string>(
             if (submenuTriggerStack[level + 1] !== button || !menuStack[level + 1]) {
               const rect = button.getBoundingClientRect();
               /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface
-                 MenuSubPopup's offsets: against the row, its first row level with it. */
-              const nextLeft = rect.right;
+                 MenuSubPopup's offsets: 4px clear of the menu, its first row level with this one. */
+              const nextLeft = rect.right + SUBMENU_ROW_GAP;
               const nextTop = rect.top - 5;
               openMenu(item.children!, nextLeft, nextTop, level + 1, button);
               button.dataset.popupOpen = "";
@@ -795,7 +800,7 @@ export function showContextMenuFallback<T extends string>(
         menu.style.width = "max-content";
         const { width } = menu.getBoundingClientRect();
         /* fork:begin fork-popup-surface — see .fork/customizations.yaml#fork-popup-surface */
-        const roomLeft = parentTrigger.getBoundingClientRect().left;
+        const roomLeft = parentTrigger.getBoundingClientRect().left - SUBMENU_ROW_GAP;
         /* fork:end fork-popup-surface */
         const roomRight = view.innerWidth - preferredLeft;
         const flipLeft = width > roomRight && roomLeft > roomRight;

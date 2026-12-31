@@ -3,10 +3,12 @@ import type { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { ProviderOptionDescriptor } from "@t3tools/contracts/model";
 import type { ServerProviderModel } from "@t3tools/contracts/server";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { useState } from "react";
 import { screen, userEvent } from "storybook/test";
 
-import { ScheduledTaskModelPicker } from "~/custom/scheduled/ScheduledTaskModelPicker";
+import { runtimeModeOptions, resolveRuntimeModeOption } from "~/components/chat/runtimeModeConfig";
+import { ComposerModelPicker } from "~/custom/ComposerModelPicker";
 import { deriveProviderInstanceEntries } from "~/providerInstances";
 
 import { serverProvider } from "../fixtures/serverProvider.ts";
@@ -23,12 +25,16 @@ const CLAUDE_EFFORT: ProviderOptionDescriptor = {
     { id: "high", label: "High", isDefault: true },
     { id: "xhigh", label: "Extra High" },
     { id: "max", label: "Max" },
-    { id: "ultracode", label: "Ultracode" },
     { id: "ultrathink", label: "Ultrathink" },
   ],
   promptInjectedValues: ["ultrathink"],
 };
 const FAST_MODE: ProviderOptionDescriptor = { id: "fastMode", label: "Fast Mode", type: "boolean" };
+const ULTRACODE: ProviderOptionDescriptor = {
+  id: "ultracode",
+  label: "Ultracode",
+  type: "boolean",
+};
 const CODEX_EFFORT: ProviderOptionDescriptor = {
   id: "reasoningEffort",
   label: "Reasoning",
@@ -66,7 +72,7 @@ const model = (
 const ENTRIES = deriveProviderInstanceEntries([
   serverProvider("claudeAgent", "Claude", {
     models: [
-      model("claude-opus-5-5", "Claude Opus 5.5", [CLAUDE_EFFORT, FAST_MODE]),
+      model("claude-opus-5-5", "Claude Opus 5.5", [CLAUDE_EFFORT, ULTRACODE, FAST_MODE]),
       model("claude-sonnet-5-5", "Claude Sonnet 5.5", [CLAUDE_EFFORT]),
       model("claude-fable-5-2", "Claude Fable 5.2", [CLAUDE_EFFORT, FAST_MODE]),
       model("claude-haiku-5-5", "Claude Haiku 5.5", [CLAUDE_EFFORT]),
@@ -90,17 +96,21 @@ const ENTRIES = deriveProviderInstanceEntries([
       model("gemini-3.8-flash", "Gemini 3.8 Flash", []),
     ],
   }),
+  serverProvider("cursor", "Cursor", { status: "error", message: "Needs a paid plan." }),
 ]);
 const MODELS_BY_INSTANCE = new Map(ENTRIES.map((entry) => [entry.instanceId, entry.models]));
 
-/** The composer's picker, open, through the scheduled tasks' controlled editor: a pick or an
-    effort change moves this story's selection, and Ultrathink edits its prompt. */
+const PERMISSIONS = runtimeModeOptions.map((mode) => resolveRuntimeModeOption(mode));
+
+/** The composer's model menu, open: a pick, an effort or a permission moves this story's own
+    selection. */
 function ModelPicker(props: { selection: ModelSelection }) {
   const [selection, setSelection] = useState(props.selection);
-  const [prompt, setPrompt] = useState("");
+  const [runtimeMode, setRuntimeMode] = useState<RuntimeMode>("full-access");
   const [open, setOpen] = useState(true);
+  const entry = ENTRIES.find((candidate) => candidate.instanceId === selection.instanceId)!;
   return (
-    <ScheduledTaskModelPicker
+    <ComposerModelPicker
       environmentId={null}
       isComposerOwned
       activeInstanceId={selection.instanceId}
@@ -111,10 +121,22 @@ function ModelPicker(props: { selection: ModelSelection }) {
       open={open}
       onOpenChange={setOpen}
       onInstanceModelChange={(instanceId, next) => setSelection({ instanceId, model: next })}
-      selection={selection}
-      prompt={prompt}
-      onPromptChange={setPrompt}
-      onSelectionChange={setSelection}
+      permission={{ runtimeMode, options: PERMISSIONS, onChange: setRuntimeMode }}
+      traitsInput={{
+        provider: entry.driverKind,
+        instanceId: entry.instanceId,
+        models: entry.models,
+        model: selection.model,
+        modelOptions: selection.options,
+        promptUltrathink: "none",
+        onPromptEdit: () => {},
+        onModelOptionsChange: (options) =>
+          setSelection(({ instanceId, model }) => ({
+            instanceId,
+            model,
+            ...(options ? { options } : {}),
+          })),
+      }}
     />
   );
 }
@@ -132,30 +154,32 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Provider tabs (Pinned, then one per provider), search, and the open provider's models in
-    family order. The selected row carries its effort and the check; hovering another row shows
-    the effort a pick would set and its pin. Legacy models wait behind the last row. */
-export const Menu: Story = {};
-
-/** The selected row's effort, clicked: the levels under an "Effort" header, then the toggles as
-    checkbox rows. A toggle that is on leads the row's effort with its icon. */
-export const EffortMenu: Story = {
-  args: {
-    selection: {
-      instanceId: ProviderInstanceId.make("claudeAgent"),
-      model: "claude-opus-5-5",
-      options: [{ id: "fastMode", value: true }],
-    },
-  },
-  play: async () => {
-    await userEvent.click(await screen.findByRole("button", { name: /^Effort: High/ }));
-  },
+const openSetting = (name: RegExp) => async () => {
+  await userEvent.click(await screen.findByRole("menuitem", { name }));
 };
 
-/** A query searches every provider: one flat list, each row led by its provider's mark. "o" hits
-    Claude, Codex and Antigravity alike. */
+/** The settings, each with its value: Provider, Model, Effort, Permission, Service tier. Hovering
+    one opens its choices beside the menu, 4px clear of it. */
+export const Menu: Story = {};
+
+/** Pinned models first, then every provider; one that cannot be used says why. */
+export const Providers: Story = { play: openSetting(/^Provider/u) };
+
+/** The chosen provider's models in family order under the search, legacy ones one level on. */
+export const Models: Story = { play: openSetting(/^Model/u) };
+
+/** The model's effort levels, then its switches as checkbox rows. */
+export const EffortMenu: Story = { play: openSetting(/^Effort/u) };
+
+export const Permissions: Story = { play: openSetting(/^Permission/u) };
+
+/** Grayed out on a model that only runs at Standard. */
+export const ServiceTier: Story = { play: openSetting(/^Service tier/u) };
+
+/** Typing anywhere searches every provider: one flat list, each row led by its provider's mark. */
 export const Search: Story = {
   play: async () => {
-    await userEvent.type(await screen.findByRole("textbox", { name: "Search models" }), "o");
+    await screen.findByRole("menuitem", { name: /^Provider/u });
+    await userEvent.keyboard("o");
   },
 };

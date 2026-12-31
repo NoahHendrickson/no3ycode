@@ -55,8 +55,8 @@ function picker(props: { open: boolean; model: string; effort: string }) {
         onInstanceModelChange={() => {}}
         open={props.open}
         isComposerOwned
-        combined
-        traits={{ label: props.effort, panel: null }}
+        cascade={[]}
+        traitsLabel={props.effort}
       />
     </RegistryContext.Provider>
   );

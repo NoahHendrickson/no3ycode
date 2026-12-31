@@ -16,6 +16,10 @@
  * and its provider-cycling shortcuts step the provider tabs. `checklist` (a
  * project's models for new threads) leads each row with a checkbox for the
  * same toggle.
+ *
+ * The composer's cascade (custom/CascadeModelPicker) lists the same models in another layout, so
+ * what the two share is here as hooks: useModelPickerModels, the models, scope and search, then
+ * useModelPickerRows, the rows and keys drawn over them.
  */
 import { useOwnerWindow } from "../../lib/ownerWindow";
 import { T, useGT, useLocale, useMessages } from "gt-react";
@@ -81,7 +85,7 @@ import { textDirection } from "~/textDirection";
 import { hasRuntimeModelCatalog } from "../../providerModels";
 import { modelPickerSubProviderSectionKey } from "./modelPickerKeys";
 
-type ModelPickerItem = {
+export type ModelPickerItem = {
   slug: string;
   name: string;
   shortName?: string;
@@ -177,6 +181,13 @@ function adjacentModelPickerProvider(input: {
   ]!;
 }
 
+/** Why a provider cannot be opened, in a word or two. */
+export function unavailableKind(entry: ProviderInstanceEntry): string {
+  if (!entry.enabled || entry.status === "disabled") return "Disabled";
+  if (entry.status === "error") return "Unavailable";
+  return entry.status === "warning" ? "Limited" : "Not ready";
+}
+
 /**
  * Build the hover tooltip for a provider row that cannot be opened, using
  * the entry's configured `displayName` so custom instances read as authored.
@@ -189,8 +200,7 @@ function describeUnavailableInstance(entry: ProviderInstanceEntry): string {
   if (entry.status === "ready" && entry.isAvailable) {
     return label;
   }
-  const kind =
-    entry.status === "error" ? "Unavailable" : entry.status === "warning" ? "Limited" : "Not ready";
+  const kind = unavailableKind(entry);
   const msg = entry.snapshot.message?.trim();
   return msg ? `${label} — ${kind}. ${msg}` : `${label} — ${kind}.`;
 }
@@ -219,13 +229,13 @@ const HOVER_REVEAL_CLASS =
   "opacity-0 transition-opacity group-hover:opacity-100 group-data-highlighted:opacity-100";
 
 /** Whose models the list shows when no query is typed: the selected tab. */
-type ModelPickerScope = ProviderInstanceId | "favorites";
+export type ModelPickerScope = ProviderInstanceId | "favorites";
 
-const TOOLTIP_CLASS = "max-w-64";
+export const TOOLTIP_CLASS = "max-w-64";
 /** The tooltips' explanations: balanced lines at regular weight. */
-const TOOLTIP_TEXT_CLASS = "block text-balance font-normal";
+export const TOOLTIP_TEXT_CLASS = "block text-balance font-normal";
 
-export const ModelPickerContent = memo(function ModelPickerContent(props: {
+export interface ModelPickerListProps {
   environmentId: EnvironmentId | null;
   /** Keeps the open provider tab's catalog fresh for this directory. */
   workspaceCwd?: string | null;
@@ -255,13 +265,17 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   checklist?: boolean;
   /** The search field; a Menu has no `initialFocus`, so this content focuses it itself. */
   searchInputRef: RefObject<HTMLInputElement | null>;
-}) {
+}
+
+/** The models a picker can list, the scope and search it lists them by, and picking one. */
+export function useModelPickerModels(
+  props: ModelPickerListProps,
+  /** Whether it opens on Pinned; by default when a pinned model can be picked. */
+  startsPinned?: boolean,
+) {
   const gt = useGT();
-  const messages = useMessages();
-  const locale = useLocale();
   const {
     searchInputRef,
-    keybindings: providedKeybindings,
     modelOptionsByInstance,
     instanceEntries,
     getModelDisabledReason,
@@ -274,10 +288,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes this picker's mount to global keydown handlers
   useLayoutEffect(() => registerModelPickerContent(view.document), [view]);
   const { favorites } = useEnvironmentModelPreferences(props.environmentId);
-  const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
-  const keybindings = providedKeybindings ?? serverKeybindings;
-  const toggleFavorite = useToggleEnvironmentModelFavorite(props.environmentId);
-  const navigate = useNavigate();
 
   const activeEntry = instanceEntries.find((entry) => entry.instanceId === props.activeInstanceId);
   const activeModel = resolveModelPickerSelectedModel({
@@ -319,22 +329,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const focusSearchInput = () => {
     searchInputRef.current?.focus({ preventScroll: true });
   };
-
-  // The menu focuses its own popup as it opens; land on the search field
-  // after it does, so typing searches straight away.
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves DOM focus to the search field after the menu focuses its popup on open
-  useLayoutEffect(() => {
-    // Touch opens on the popup itself so the on-screen keyboard stays down until the search
-    // is tapped.
-    if (view.matchMedia("(pointer: coarse)").matches) return;
-    focusSearchInput();
-    const frame = view.requestAnimationFrame(focusSearchInput);
-    const timeout = view.setTimeout(focusSearchInput, 0);
-    return () => {
-      view.cancelAnimationFrame(frame);
-      view.clearTimeout(timeout);
-    };
-  }, [focusSearchInput, view]);
 
   // Favorites are keyed by `${instanceId}:${slug}`; pre-migration favorites
   // keyed by driver slugs still resolve — the default instance id equals it.
@@ -436,8 +430,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   // one can be picked, else the current model's provider. Favorites that load
   // after the open join the rail rather than swapping the list.
   const [storedScope, setStoredScope] = useState<ModelPickerScope>(() =>
-    !(props.checklist && activeEntry && isProviderInstancePickerReady(activeEntry)) &&
-    favoriteModels.some((model) => !getModelDisabledReason?.(model.instanceId, model.slug))
+    (startsPinned ??
+    (!(props.checklist && activeEntry && isProviderInstancePickerReady(activeEntry)) &&
+      favoriteModels.some((model) => !getModelDisabledReason?.(model.instanceId, model.slug))))
       ? "favorites"
       : props.activeInstanceId,
   );
@@ -445,7 +440,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   // Favorites always has a tab, so it stays chosen even when empty. A stored
   // instance that has since been removed (a thread still on it) falls back to
   // Favorites if any, else the current model's provider, else the first listed.
-  const scopeEntry = (() => {
+  const scopeEntry: ProviderInstanceEntry | "favorites" = (() => {
     if (storedScope === "favorites") return "favorites";
     const stored = entryByInstanceId.get(storedScope);
     if (stored) return stored;
@@ -457,7 +452,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       "favorites"
     );
   })();
-  const scope = scopeEntry === "favorites" ? "favorites" : scopeEntry.instanceId;
+  const scope: ModelPickerScope = scopeEntry === "favorites" ? "favorites" : scopeEntry.instanceId;
   const { scanning: workspaceModelsScanning } = useProviderWorkspaceSnapshotRefresh({
     environmentId: props.environmentId,
     gitCwd: props.workspaceCwd ?? null,
@@ -591,56 +586,9 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     return resolvedModel;
   };
 
-  // Swap first, focus later. Focusing the search field from the row's click
-  // closes the menu: the row re-takes focus on click, and the field's focusout
-  // is checked a microtask later against a row the swap already removed,
-  // which the menu reads as focus leaving. A frame and a tick later, the swap
-  // and that check have both run.
-  // A query hides the scope behind the flat results, so choosing a scope
-  // clears it.
-  const selectScope = (next: ModelPickerScope, options?: { showLegacy?: boolean }) => {
-    setSearchQuery("");
-    setStoredScope(next);
-    setShowLegacy(options?.showLegacy ?? false);
-    // Focusing the search on touch raises the on-screen keyboard on every provider tap.
-    if (view.matchMedia("(pointer: coarse)").matches) return;
-    view.requestAnimationFrame(focusSearchInput);
-    view.setTimeout(focusSearchInput, 0);
-  };
-
-  // A pick from search results clears the query onto the model's own
-  // provider, so the menu (if the host keeps it open) shows the check on the
-  // new pick. Shift (`additive`) toggles the model into a multi-model draft
-  // and keeps the query, so one search can collect several models, as
-  // upstream's does. So does any pick once a checklist has several ticked.
-  const chooseModel = (model: ModelPickerItem, shift = false) => {
-    const additive = shift || (props.checklist === true && (selectedModelKeys?.length ?? 0) > 1);
-    const selectedSlug = handleModelSelect(model.slug, model.instanceId, additive);
-    if (isSearching && !additive) {
-      selectScope(model.instanceId, { showLegacy: isLegacyModel(model) });
-    }
-    return selectedSlug;
-  };
-
-  // The cycling shortcuts step the provider tabs, Favorites included.
-  const cycleProvider = (direction: 1 | -1) => {
-    const next = adjacentModelPickerProvider({
-      entries: providerEntries,
-      selectedInstanceId: scope,
-      direction,
-      disabledInstanceIds: lockedDisabledInstanceIds,
-      selectableUnavailableInstanceIds,
-    });
-    selectScope(next);
-    announce(
-      next === "favorites" ? gt`Pinned` : (entryByInstanceId.get(next)?.displayName ?? next),
-      "model-picker",
-    );
-  };
-
-  // ⌘1–9 jump through the list on screen: the search results while
+  // The list on screen, which ⌘1–9 jump through: the search results while
   // searching, else the scope's models in the order they are listed.
-  const jumpModels = (() => {
+  const listedModels = (() => {
     if (isSearching) return searchResults;
     if (scope === "favorites") return favoriteModels;
     const subProviderSections = subProviderSectionsFor(scope);
@@ -648,9 +596,151 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     const { current, legacy } = modelsForInstance(scope);
     return showLegacy ? [...current, ...legacy] : current;
   })();
+  /** The scope the cycling shortcuts land on next, Favorites included. */
+  const adjacentScope = (
+    direction: 1 | -1,
+    disabledInstanceIds: ReadonlySet<ProviderInstanceId> | undefined = lockedDisabledInstanceIds,
+  ) =>
+    adjacentModelPickerProvider({
+      entries: providerEntries,
+      selectedInstanceId: scope,
+      direction,
+      disabledInstanceIds,
+      selectableUnavailableInstanceIds,
+    });
+  const announceScope = (next: ModelPickerScope) =>
+    announce(
+      next === "favorites" ? gt`Pinned` : (entryByInstanceId.get(next)?.displayName ?? next),
+      "model-picker",
+    );
+
+  /** Whether a provider can be browsed, and why not. */
+  const describeProvider = (entry: ProviderInstanceEntry) => {
+    const isUnavailable = !isProviderInstancePickerReady(entry);
+    const isContextDisabled = !matchesLockedProvider(entry);
+    const { current, legacy } = modelsForInstance(entry.instanceId);
+    const needsSetup =
+      props.onOpenProviderSetup !== undefined &&
+      shouldOfferModelPickerSetup(entry, modelOptionsByInstance.get(entry.instanceId) ?? []);
+    // An unready instance still opens when it holds the selected model or
+    // can offer setup, so neither gets stranded behind a disabled tab.
+    const isDisabled =
+      isContextDisabled ||
+      (isUnavailable && current.length === 0 && legacy.length === 0 && !needsSetup);
+    return {
+      isContextDisabled,
+      isDisabled,
+      needsSetup,
+      title: isContextDisabled
+        ? gt`${{ provider: entry.displayName }} is unavailable in this thread. Start a new thread to switch providers.`
+        : describeUnavailableInstance(entry),
+    };
+  };
+
+  const renderProviderGlyph = (entry: ProviderInstanceEntry) => (
+    <ModelPickerProviderGlyph
+      entry={entry}
+      showBadge={shouldShowInstanceBadge(entry, instanceEntries)}
+      badgeText={resolveProviderInstanceInitials(entry, instanceEntries)}
+    />
+  );
+
+  /** Rows keep their places from the first pin toggle on; see placementPins. */
+  const pinPlacement = () => setPlacementPins((current) => current ?? favoritesSet);
+
+  return {
+    activeEntry,
+    activeModel,
+    activeModelKey,
+    activeModelSlug,
+    adjacentScope,
+    announceScope,
+    coarsePointer,
+    contentRef,
+    describeProvider,
+    entryByInstanceId,
+    favoriteModels,
+    favoritesSet,
+    flatModels,
+    focusSearchInput,
+    handleModelSelect,
+    isLegacyModel,
+    isSearching,
+    listedModels,
+    lockedDisabledInstanceIds,
+    matchesLockedProvider,
+    modelsForInstance,
+    pinPlacement,
+    providerEntries,
+    renderProviderGlyph,
+    scope,
+    scopeEntry,
+    searchQuery,
+    searchResults,
+    selectedModelKeys,
+    selectedModelKeySet,
+    setSearchQuery,
+    setShowLegacy,
+    setStoredScope,
+    showLegacy,
+    subProviderSectionsFor,
+    toggleSubProviderSection,
+    view,
+    workspaceModelsScanning,
+  };
+}
+
+export type ModelPickerModels = ReturnType<typeof useModelPickerModels>;
+
+/** A picker's rows and search field over those models, and the keys that work anywhere in it. */
+export function useModelPickerRows(
+  props: ModelPickerListProps,
+  models: ModelPickerModels,
+  host: {
+    /** The model it picked, or null when it can't be. `shift` adds it to a multi-model draft. */
+    chooseModel: (model: ModelPickerItem, shift?: boolean) => string | null;
+    cycleProvider: (direction: 1 | -1) => void;
+    /** The models on screen, in order. */
+    jumpModels: ReadonlyArray<ModelPickerItem>;
+    /** A character typed outside the search field has joined its query. */
+    onTyped: () => void;
+  },
+) {
+  const gt = useGT();
+  const messages = useMessages();
+  const locale = useLocale();
+  const { searchInputRef, instanceEntries, modelOptionsByInstance, getModelDisabledReason } = props;
+  const {
+    coarsePointer,
+    contentRef,
+    entryByInstanceId,
+    favoritesSet,
+    flatModels,
+    isSearching,
+    matchesLockedProvider,
+    modelsForInstance,
+    pinPlacement,
+    renderProviderGlyph,
+    searchQuery,
+    searchResults,
+    selectedModelKeys,
+    selectedModelKeySet,
+    setSearchQuery,
+    subProviderSectionsFor,
+    toggleSubProviderSection,
+    view,
+    workspaceModelsScanning,
+    activeModelKey,
+  } = models;
+  const { chooseModel, cycleProvider } = host;
+  const serverKeybindings = useAtomValue(primaryServerKeybindingsAtom);
+  const keybindings = props.keybindings ?? serverKeybindings;
+  const toggleFavorite = useToggleEnvironmentModelFavorite(props.environmentId);
+  const navigate = useNavigate();
+
   const jumpTargets = (() => {
     const targets: ModelPickerItem[] = [];
-    for (const model of jumpModels) {
+    for (const model of host.jumpModels) {
       if (getModelDisabledReason?.(model.instanceId, model.slug)) continue;
       if (!modelPickerJumpCommandForIndex(targets.length)) break;
       targets.push(model);
@@ -700,7 +790,16 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     };
     view.addEventListener("keydown", onWindowKeyDown, true);
     return () => view.removeEventListener("keydown", onWindowKeyDown, true);
-  }, [chooseModel, cycleProvider, jumpTargets, keybindings, modelJumpShortcutContext, view]);
+  }, [
+    chooseModel,
+    cycleProvider,
+    flatModels,
+    gt,
+    jumpTargets,
+    keybindings,
+    modelJumpShortcutContext,
+    view,
+  ]);
 
   // Typing anywhere in the menu — a provider row, a model row — goes to the
   // search field instead of the menu's type-ahead. Capture phase, so it runs
@@ -719,7 +818,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     event.preventDefault();
     event.stopPropagation();
     setSearchQuery((query) => query + event.key);
-    focusSearchInput();
+    host.onTyped();
   };
 
   // When a swap removes the focused row, the menu parks focus on the popup
@@ -733,7 +832,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     };
     popup.addEventListener("keydown", onPopupKeyDown, true);
     return () => popup.removeEventListener("keydown", onPopupKeyDown, true);
-  }, [redirectTypingToSearch]);
+  }, [contentRef, redirectTypingToSearch]);
 
   const handleSearchKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing || event.keyCode === 229) {
@@ -837,7 +936,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
           />
         ) : null}
         {providerEntry ? (
-          <span className="shrink-0 text-muted-foreground" aria-hidden>
+          <span className="flex shrink-0 text-muted-foreground" aria-hidden>
             {renderProviderGlyph(providerEntry)}
           </span>
         ) : null}
@@ -959,7 +1058,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
-              setPlacementPins((current) => current ?? favoritesSet);
+              pinPlacement();
               void toggleFavorite(model.instanceId, model.slug);
             }}
           >
@@ -975,112 +1074,6 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       </MenuItem>
     );
   };
-
-  const renderProviderGlyph = (entry: ProviderInstanceEntry) => (
-    <ModelPickerProviderGlyph
-      entry={entry}
-      showBadge={shouldShowInstanceBadge(entry, instanceEntries)}
-      badgeText={resolveProviderInstanceInitials(entry, instanceEntries)}
-    />
-  );
-
-  /** One of the top bar's provider tabs. It sets the scope rather than choosing
-      a model, so it never closes the menu. */
-  const renderScopeTab = (input: {
-    target: ModelPickerScope;
-    icon: ReactNode;
-    /** Accessible name and tooltip: the scope's name, or why it is disabled. */
-    title: string;
-    disabled?: boolean;
-  }) => {
-    const isSelected = scope === input.target;
-    const holdsCurrentModel = !isSelected && input.target === props.activeInstanceId;
-    return (
-      <Tooltip key={input.target}>
-        <TooltipTrigger
-          render={
-            <MenuIconTab
-              value={input.target}
-              disabled={input.disabled}
-              aria-label={holdsCurrentModel ? `${input.title} (current model)` : input.title}
-              aria-current={isSelected ? "true" : undefined}
-              data-model-picker-provider={input.target}
-              // A pick goes through onValueChange; clicking the open tab again
-              // only lands here, and still clears the search back to its list.
-              onClick={() => {
-                if (isSelected && !input.disabled) selectScope(input.target);
-              }}
-              className={cn(
-                "relative aspect-auto min-w-7 flex-1",
-                input.disabled && "data-disabled:pointer-events-auto",
-              )}
-            >
-              {input.icon}
-              {holdsCurrentModel ? (
-                // Where the current model lives, when the list shows another scope.
-                <span
-                  className="pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-foreground/60"
-                  aria-hidden
-                />
-              ) : null}
-            </MenuIconTab>
-          }
-        />
-        <TooltipPopup side="top" sideOffset={6} align="center" className={TOOLTIP_CLASS}>
-          <span className={TOOLTIP_TEXT_CLASS}>{input.title}</span>
-        </TooltipPopup>
-      </Tooltip>
-    );
-  };
-
-  const renderProviderTab = (entry: ProviderInstanceEntry) => {
-    const isUnavailable = !isProviderInstancePickerReady(entry);
-    const isContextDisabled = !matchesLockedProvider(entry);
-    const { current, legacy } = modelsForInstance(entry.instanceId);
-    const needsSetup =
-      props.onOpenProviderSetup !== undefined &&
-      shouldOfferModelPickerSetup(entry, modelOptionsByInstance.get(entry.instanceId) ?? []);
-    // An unready instance still opens when it holds the selected model or
-    // can offer setup, so neither gets stranded behind a disabled tab.
-    const isDisabled =
-      isContextDisabled ||
-      (isUnavailable && current.length === 0 && legacy.length === 0 && !needsSetup);
-
-    return renderScopeTab({
-      target: entry.instanceId,
-      icon: renderProviderGlyph(entry),
-      title: isContextDisabled
-        ? gt`${{ provider: entry.displayName }} is unavailable in this thread. Start a new thread to switch providers.`
-        : describeUnavailableInstance(entry),
-      disabled: isDisabled,
-    });
-  };
-
-  /** Horizontal provider tabs above the search field, using the fork's segmented
-      MenuTabs strip so the tabs stay in the menu's keyboard navigation. */
-  const renderProviderTabs = () => (
-    <div
-      className="flex shrink-0 items-center overflow-x-auto overscroll-contain px-2 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      data-fork-model-picker="providers"
-    >
-      <MenuTabs
-        size="md"
-        aria-label="Providers"
-        value={scope}
-        onValueChange={(next) => {
-          if (typeof next === "string") selectScope(next as ModelPickerScope);
-        }}
-        className="min-w-full"
-      >
-        {renderScopeTab({
-          target: "favorites",
-          title: gt`Pinned`,
-          icon: <PinIcon className="size-4 shrink-0" aria-hidden />,
-        })}
-        {providerEntries.map(renderProviderTab)}
-      </MenuTabs>
-    </div>
-  );
 
   const renderSubProviderSection = (section: {
     key: string;
@@ -1139,7 +1132,10 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     );
   };
 
-  const renderInstanceModels = (entry: ProviderInstanceEntry) => {
+  const renderInstanceModels = (
+    entry: ProviderInstanceEntry,
+    renderLegacy: (legacy: ReadonlyArray<ModelPickerItem>) => ReactNode,
+  ) => {
     const { instanceId } = entry;
     const { current, legacy } = modelsForInstance(instanceId);
     const needsSetup =
@@ -1156,26 +1152,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         ) : (
           <>
             {current.map((model) => renderModelItem(model, false))}
-            {legacy.length > 0 ? (
-              <MenuItem
-                closeOnClick={false}
-                aria-expanded={showLegacy}
-                data-model-picker-legacy-toggle="true"
-                tone="muted"
-                className={ROW_CLASS}
-                onClick={() => setShowLegacy((shown) => !shown)}
-              >
-                <span className="min-w-0 flex-1 truncate">Legacy models</span>
-                <span className="shrink-0 font-normal text-muted-foreground/70">
-                  {legacy.length}
-                </span>
-                <ChevronDownIcon
-                  className={cn("size-4 shrink-0 transition-transform", showLegacy && "rotate-180")}
-                  aria-hidden
-                />
-              </MenuItem>
-            ) : null}
-            {showLegacy ? legacy.map((model) => renderModelItem(model, false)) : null}
+            {legacy.length > 0 ? renderLegacy(legacy) : null}
           </>
         )}
         {needsSetup ? (
@@ -1207,19 +1184,246 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     );
   };
 
-  const renderModelList = () => {
-    if (isSearching) {
-      return (
-        <>
-          {searchResults.length > 0 ? (
-            searchResults.map((model) => renderModelItem(model, true))
-          ) : (
-            <p className="px-2 py-2 text-base text-muted-foreground">{gt`No models found`}</p>
-          )}
-          {renderUpdateRequiredNotices(instanceEntries.filter(matchesLockedProvider))}
-        </>
-      );
+  const renderSearchResults = () => (
+    <>
+      {searchResults.length > 0 ? (
+        searchResults.map((model) => renderModelItem(model, true))
+      ) : (
+        <p className="px-2 py-2 text-base text-muted-foreground">{gt`No models found`}</p>
+      )}
+      {renderUpdateRequiredNotices(instanceEntries.filter(matchesLockedProvider))}
+    </>
+  );
+
+  const searchField = (
+    <label className="flex h-9 shrink-0 items-center gap-2 rounded-sm border border-foreground/12 bg-foreground/4 px-2">
+      <SearchIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      <input
+        ref={searchInputRef}
+        // The menu focuses its first tabbable element as it opens; on touch that would raise
+        // the keyboard, so the popup takes focus and a tap still reaches the field.
+        tabIndex={coarsePointer ? -1 : undefined}
+        aria-label={gt`Search models`}
+        placeholder={gt`Search models`}
+        className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
+        value={searchQuery}
+        onChange={(event) => {
+          setSearchQuery(event.target.value);
+        }}
+        onKeyDown={handleSearchKeyDown}
+      />
+    </label>
+  );
+
+  return {
+    redirectTypingToSearch,
+    renderInstanceModels,
+    renderModelItem,
+    renderSearchResults,
+    searchField,
+  };
+}
+
+export const ModelPickerContent = memo(function ModelPickerContent(props: ModelPickerListProps) {
+  const gt = useGT();
+  const models = useModelPickerModels(props);
+  const {
+    contentRef,
+    describeProvider,
+    favoriteModels,
+    focusSearchInput,
+    handleModelSelect,
+    isLegacyModel,
+    isSearching,
+    listedModels,
+    providerEntries,
+    renderProviderGlyph,
+    scope,
+    scopeEntry,
+    selectedModelKeys,
+    setSearchQuery,
+    setShowLegacy,
+    setStoredScope,
+    showLegacy,
+    view,
+  } = models;
+
+  // The menu focuses its own popup as it opens; land on the search field
+  // after it does, so typing searches straight away.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- moves DOM focus to the search field after the menu focuses its popup on open
+  useLayoutEffect(() => {
+    // Touch opens on the popup itself so the on-screen keyboard stays down until the search
+    // is tapped.
+    if (view.matchMedia("(pointer: coarse)").matches) return;
+    focusSearchInput();
+    const frame = view.requestAnimationFrame(focusSearchInput);
+    const timeout = view.setTimeout(focusSearchInput, 0);
+    return () => {
+      view.cancelAnimationFrame(frame);
+      view.clearTimeout(timeout);
+    };
+  }, [focusSearchInput, view]);
+
+  // Swap first, focus later. Focusing the search field from the row's click
+  // closes the menu: the row re-takes focus on click, and the field's focusout
+  // is checked a microtask later against a row the swap already removed,
+  // which the menu reads as focus leaving. A frame and a tick later, the swap
+  // and that check have both run.
+  // A query hides the scope behind the flat results, so choosing a scope
+  // clears it.
+  const selectScope = (next: ModelPickerScope, options?: { showLegacy?: boolean }) => {
+    setSearchQuery("");
+    setStoredScope(next);
+    setShowLegacy(options?.showLegacy ?? false);
+    // Focusing the search on touch raises the on-screen keyboard on every provider tap.
+    if (view.matchMedia("(pointer: coarse)").matches) return;
+    view.requestAnimationFrame(focusSearchInput);
+    view.setTimeout(focusSearchInput, 0);
+  };
+
+  // A pick from search results clears the query onto the model's own
+  // provider, so the menu (if the host keeps it open) shows the check on the
+  // new pick. Shift (`additive`) toggles the model into a multi-model draft
+  // and keeps the query, so one search can collect several models, as
+  // upstream's does. So does any pick once a checklist has several ticked.
+  const chooseModel = (model: ModelPickerItem, shift = false) => {
+    const additive = shift || (props.checklist === true && (selectedModelKeys?.length ?? 0) > 1);
+    const selectedSlug = handleModelSelect(model.slug, model.instanceId, additive);
+    if (isSearching && !additive) {
+      selectScope(model.instanceId, { showLegacy: isLegacyModel(model) });
     }
+    return selectedSlug;
+  };
+
+  // The cycling shortcuts step the provider tabs, Favorites included.
+  const cycleProvider = (direction: 1 | -1) => {
+    const next = models.adjacentScope(direction);
+    selectScope(next);
+    models.announceScope(next);
+  };
+
+  const {
+    redirectTypingToSearch,
+    renderInstanceModels,
+    renderModelItem,
+    renderSearchResults,
+    searchField,
+  } = useModelPickerRows(props, models, {
+    chooseModel,
+    cycleProvider,
+    jumpModels: listedModels,
+    onTyped: focusSearchInput,
+  });
+
+  /** One of the top bar's provider tabs. It sets the scope rather than choosing
+      a model, so it never closes the menu. */
+  const renderScopeTab = (input: {
+    target: ModelPickerScope;
+    icon: ReactNode;
+    /** Accessible name and tooltip: the scope's name, or why it is disabled. */
+    title: string;
+    disabled?: boolean;
+  }) => {
+    const isSelected = scope === input.target;
+    const holdsCurrentModel = !isSelected && input.target === props.activeInstanceId;
+    return (
+      <Tooltip key={input.target}>
+        <TooltipTrigger
+          render={
+            <MenuIconTab
+              value={input.target}
+              disabled={input.disabled}
+              aria-label={holdsCurrentModel ? `${input.title} (current model)` : input.title}
+              aria-current={isSelected ? "true" : undefined}
+              data-model-picker-provider={input.target}
+              // A pick goes through onValueChange; clicking the open tab again
+              // only lands here, and still clears the search back to its list.
+              onClick={() => {
+                if (isSelected && !input.disabled) selectScope(input.target);
+              }}
+              className={cn(
+                "relative aspect-auto min-w-7 flex-1",
+                input.disabled && "data-disabled:pointer-events-auto",
+              )}
+            >
+              {input.icon}
+              {holdsCurrentModel ? (
+                // Where the current model lives, when the list shows another scope.
+                <span
+                  className="pointer-events-none absolute top-1 right-1 size-1.5 rounded-full bg-foreground/60"
+                  aria-hidden
+                />
+              ) : null}
+            </MenuIconTab>
+          }
+        />
+        <TooltipPopup side="top" sideOffset={6} align="center" className={TOOLTIP_CLASS}>
+          <span className={TOOLTIP_TEXT_CLASS}>{input.title}</span>
+        </TooltipPopup>
+      </Tooltip>
+    );
+  };
+
+  const renderProviderTab = (entry: ProviderInstanceEntry) => {
+    const { isDisabled, title } = describeProvider(entry);
+    return renderScopeTab({
+      target: entry.instanceId,
+      icon: renderProviderGlyph(entry),
+      title,
+      disabled: isDisabled,
+    });
+  };
+
+  /** Horizontal provider tabs above the search field, using the fork's segmented
+      MenuTabs strip so the tabs stay in the menu's keyboard navigation. */
+  const renderProviderTabs = () => (
+    <div
+      className="flex shrink-0 items-center overflow-x-auto overscroll-contain px-2 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      data-fork-model-picker="providers"
+    >
+      <MenuTabs
+        size="md"
+        aria-label="Providers"
+        value={scope}
+        onValueChange={(next) => {
+          if (typeof next === "string") selectScope(next as ModelPickerScope);
+        }}
+        className="min-w-full"
+      >
+        {renderScopeTab({
+          target: "favorites",
+          title: gt`Pinned`,
+          icon: <PinIcon className="size-4 shrink-0" aria-hidden />,
+        })}
+        {providerEntries.map(renderProviderTab)}
+      </MenuTabs>
+    </div>
+  );
+
+  /** Legacy models sit behind an inline toggle. */
+  const renderLegacy = (legacy: ReadonlyArray<ModelPickerItem>) => (
+    <>
+      <MenuItem
+        closeOnClick={false}
+        aria-expanded={showLegacy}
+        data-model-picker-legacy-toggle="true"
+        tone="muted"
+        className={ROW_CLASS}
+        onClick={() => setShowLegacy((shown) => !shown)}
+      >
+        <span className="min-w-0 flex-1 truncate">Legacy models</span>
+        <span className="shrink-0 font-normal text-muted-foreground/70">{legacy.length}</span>
+        <ChevronDownIcon
+          className={cn("size-4 shrink-0 transition-transform", showLegacy && "rotate-180")}
+          aria-hidden
+        />
+      </MenuItem>
+      {showLegacy ? legacy.map((model) => renderModelItem(model, false)) : null}
+    </>
+  );
+
+  const renderModelList = () => {
+    if (isSearching) return renderSearchResults();
     if (scopeEntry === "favorites") {
       return favoriteModels.length > 0 ? (
         favoriteModels.map((model) => renderModelItem(model, true))
@@ -1229,7 +1433,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
         </p>
       );
     }
-    return renderInstanceModels(scopeEntry);
+    return renderInstanceModels(scopeEntry, renderLegacy);
   };
 
   return (
@@ -1244,23 +1448,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
       >
         {renderProviderTabs()}
         <div className="flex min-w-0 flex-1 flex-col gap-1 p-2" data-fork-model-picker="list">
-          <label className="flex h-9 shrink-0 items-center gap-2 rounded-sm border border-foreground/12 bg-foreground/4 px-2">
-            <SearchIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <input
-              ref={searchInputRef}
-              // The menu focuses its first tabbable element as it opens; on touch that would raise
-              // the keyboard, so the popup takes focus and a tap still reaches the field.
-              tabIndex={coarsePointer ? -1 : undefined}
-              aria-label={gt`Search models`}
-              placeholder={gt`Search models`}
-              className="h-full min-w-0 flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground"
-              value={searchQuery}
-              onChange={(event) => {
-                setSearchQuery(event.target.value);
-              }}
-              onKeyDown={handleSearchKeyDown}
-            />
-          </label>
+          {searchField}
           {/* Scrolls on its own so whatever the host renders below stays put. */}
           <div className="flex max-h-80 min-h-0 flex-col overflow-y-auto">{renderModelList()}</div>
         </div>

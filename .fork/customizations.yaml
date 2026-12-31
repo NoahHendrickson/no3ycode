@@ -3433,8 +3433,8 @@
 
 - id: fork-composer-usage-limits
   intent: >
-    The composer vessel's right control slot ends with a 16px circular
-    session-limit ring (UsageCircleMeter in custom/UsageMeter.tsx) driven by
+    The composer vessel's right control slot ends with a 14px circular
+    session-limit ring (12px in lists) (UsageCircleMeter in custom/UsageMeter.tsx) driven by
     composerUsageReadout() in custom/ComposerUsageLimitsReadout.tsx. It reads
     the selected provider instance's ServerProvider.usageLimits snapshot, adding
     no wire data or polling. Clicking it opens a popover menu above it
@@ -3443,7 +3443,8 @@
     UsageLimitsPooled's compact list (fork-usage-limits-surface). The menu
     subscribes to environment presentations only while open, and its clock
     advances on open. The calmer #38a169 green is scoped via --success to the
-    ring and its menu so the Usage settings page keeps each theme's --success
+    ring and its menu, except that in the dark the ring alone takes the sidebar's Working green,
+    #24fe8a (owner's pick Dec 28), so the Usage settings page keeps each theme's --success
     token. Without a session window it shows Claude's account-wide weekly
     window (id seven_day) instead, for Claude plans with no 5-hour limit, or a
     Codex plan's slot window when it reports only one (Pro Lite reports just a
@@ -4175,10 +4176,13 @@
     runs in a worktree, with no project chip (its host shows the project; kit Composer "Project
     chip" off) and no row when it has no branch. A side chat (lineage.sideChat) still shows no
     context (custom/ThreadContextReadout threadContextReadoutVariant). Once more than one
-    machine is linked, the readout (both variants) leads with the machine the thread runs on (its
-    machine icon and name, ChatView's activeEnvironmentOption), a broader rule than the strip's
-    shouldShowEnvironmentIndicator (owner's pick); below a 560px composer only the icon shows, the
-    name in its tooltip. On narrow composers
+    machine is linked, the readout (both variants) leads with the machine the thread runs on
+    (ChatView's activeEnvironmentOption), a broader rule than the strip's
+    shouldShowEnvironmentIndicator (owner's pick). A machine is its icon with a still connection
+    dot on the corner at every width, never a label, here and on the draft's machine select
+    (custom/MachineStatusIcon.tsx, in the app's connection colours; owner's pick Dec 28): the
+    name and status are in the tooltip and screen-reader text. "Auto balance" keeps its scale
+    icon, without a dot. On narrow composers
     the control row wraps so the left context slot never gets squeezed
     off-screen; while collapsed
     on mobile or showing mobile pending answers, the in-vessel context slot is
@@ -4196,15 +4200,17 @@
     hover/ink tokens across both control-row slots. Attach, send and stop are
     28px squares (the kit's icon button, --radius-lg corners) centred in 32px
     slots, with 16px glyphs, inside a 16px-cornered vessel and
-    prompt (--fork-composer-radius; Inlet adds its 4px inset); send uses
-    Hugeicons' CornerDownLeftIcon and flat white/black dark styling outside
-    Glass. A started thread's compact row is 6px on every side with 2px between
+    prompt (--fork-composer-radius; Inlet adds its 4px inset). All are ghosts: send (Hugeicons'
+    CornerDownLeftIcon) and the arrow that replaces it while a question is open have no fill,
+    full ink when there is something to send and the row's dimmed ink until then (owner's pick
+    Dec 28). The glyphs under the prompt are all 14px: machine, folder, branch, permissions and
+    the usage ring. A started thread's compact row is 6px on every side with 2px between
     the actions and the prompt, so its one-line surface is 44px and attach and
     send sit 8px from every edge (kit Composer set 56:429, Type=Thread). The permissions chip is icon-only (the
     mode's runtimeModeConfig icon, upstream's own; Full access draws
     FullAccessShieldIcon: the hand-drawn filled shield, or upstream's under
     the Outline icon style, fork-icon-style), its name in the tooltip and
-    aria-label.
+    aria-label; it opens the model menu at Permission (fork-model-picker).
     Typed text defaults to 16px (text-base, so it still follows the interface
     size; a separate prompt size in Settings → Typography still wins:
     appearanceFonts.ts). The prompt wrapper owns the single scrollport at every
@@ -4285,10 +4291,8 @@
     # directory is missing.
     - apps/web/src/components/ChatView.tsx
     # data-fork-composer-action on the send and stop buttons; the whole 24px
-    # square restyle hangs off it. Send also carries
-    # data-fork-composer-send-tone (always "flat") for the dark-mode
-    # white/black fill, and its stage-art span data-fork-composer-send-art,
-    # which the theme hides.
+    # square restyle hangs off it. Send's stage-art span also carries
+    # data-fork-composer-send-art, which the theme hides.
     - apps/web/src/components/chat/ComposerPrimaryActions.tsx
     # Keeps the compact stage-art renderer used inside the 24px send button.
     - apps/web/src/components/SidebarStageBackdrop.tsx
@@ -5657,14 +5661,19 @@
   intent: >
     The model picker is a menu in the style of Figma t3-fork 342:8038
     (8px inset, 32px rows with a regular-weight label at the interface size and a check on the
-    selected model), squared off a step from upstream's menus: 8px corners on
-    the popup, 4px on the rows and search field. ProviderModelPicker's shadow
+    selected model), on every menu's corners: under Flat Glass and Basic 16px on the popup and
+    12px on its rows and search field (owner's pick Dec 28; theme.custom.palettes.css).
+    ProviderModelPicker's shadow
     swaps upstream's Popover for a non-modal Base UI Menu and keeps the rest
-    of the file (trigger, wheel/touch lock) upstream's, except that the
-    trigger renders the same ModelPickerProviderGlyph used in the menu (both in
-    the composer and in Settings, and in multi-model stacks) and drops the
+    of the file (trigger, wheel/touch lock) upstream's, except that Settings'
+    trigger renders the same ModelPickerProviderGlyph used in the menu (and in
+    multi-model stacks) and drops the
     provider name its icon already shows ("Opus 5.5", not "Claude Opus 5.5";
-    the tooltip keeps the full name and names the provider instance). Cursor's
+    the tooltip keeps the full name and names the provider instance). The composer's trigger is
+    words alone, the model a step under full ink and its effort muted (owner's pick Dec 28): a
+    reseller's model leads with the provider's name when another provider offers the same model
+    (always for Cursor; composerTriggerModelName), and two accounts on one provider keep their
+    initials before the name. Cursor's
     models also drop the "Claude" family name they are resold under; when no
     icon is shown (such as sidebar thread rows), triggerModelName still leads
     Cursor models with "Cursor". Gemini and GPT models keep their family words
@@ -5678,7 +5687,26 @@
     Flat rows (search, Pinned) from a reseller like OpenCode add the
     sub-provider's logo (OpenRouter, Anthropic, OpenAI, Ollama) after the
     name, or its muted name when there is no logo.
-    The menu is a vertical rail of provider icon tabs on the left, beside a
+    The composer's menu is a cascade (owner's pick Dec 28; custom/modelMenuCascade.tsx): five
+    32px rows, Provider, Model, Effort, Permission and Service tier, each naming its value and
+    opening its choices in a submenu to the left, 4px away and never past the menu's bottom
+    edge. A submenu closes on a pick, leaves the menu open and gives focus back to its row;
+    Escape closes one level. A row
+    with nothing to choose stays, disabled, so the menu never changes height. On a phone
+    a row drills in with a Back row instead. Provider lists Pinned (the stored favorites) over a
+    rule and then the providers, one this thread cannot use disabled with the reason in a word
+    (one that needs setup opens its setup instead); Pinned only
+    changes what Model lists, is remembered per browser, and keeps the thread's model, while a
+    provider switches to the model last used there. Model is the search field over that scope's
+    models, its legacy ones in a third submenu, or a page of their own where that has no room; typing anywhere in the menu opens it and searches
+    every provider. Effort holds the levels, then the model's other traits; Service tier is
+    Codex's Service Tier or Claude's Fast mode (splitServiceTier). The model, effort and mode
+    shortcuts open the menu at their row, move within it, and close it when pressed on their own
+    row. The permission chip stays in the composer row and opens the menu at Permission
+    (custom/PermissionsModelMenuChip.tsx); its second click closes it. While the model menu is
+    disabled (a message is sending), the chip opens a permission menu of its own.
+    Outside the composer (Settings and the thread model menu's checklist) the tabbed layout
+    stays: a vertical rail of provider icon tabs on the left, beside a
     search field over the chosen scope's models. The rail comes after the
     list in the DOM (the row is reversed to show it on the left), so ArrowDown
     from the search field reaches the models before the tabs, and it scrolls
@@ -5734,46 +5762,27 @@
     tooltip; a provider needing setup lists its status and an "Open provider
     setup" item. The popup stamps [data-model-picker-content] (shortcut
     arbitration, wheel lock) on the list and on the traits panel under it. Model rows never close the menu
-    themselves; ProviderModelPicker closes it on a pick unless it is `combined`
-    (the composer's menu, at one width whether or not the model has traits).
+    themselves; ProviderModelPicker closes it on a pick unless it holds the cascade.
     In the composer, model and reasoning are one control. ComposerModelPicker
-    wraps ProviderModelPicker and fills its `traits` slot from the same input
+    wraps ProviderModelPicker and fills its `cascade` from the same input
     the composer used to hand upstream's TraitsPicker: the trigger reads
     "Opus 5.5 High Fast" (fast mode rides in the label text since upstream
-    #16069). The selected model's row shows its effort beside the check
-    (Figma kUDQTOR0ndxERlBCqgy3nk 377:1125); its other traits live in the
-    effort menu that value opens. The traits label truncates inside the
+    #16069). The traits label truncates inside the
     trigger's max width, and in the resting strip it collapses with the model
     name below 640px, where upstream moved the traits picker
-    into the ⋯ menu. Effort (any reasoning select recognized by
-    isReasoningSelect — including `effort`, `reasoningEffort`, `reasoning`,
-    `variant`, `thinking_level`, and `role: "reasoning"` — when it has two or
-    more levels) is a "⇕ High" value on that row; clicking it (or ArrowRight)
-    opens a submenu above it (hover never does; another click closes it; a
-    click on another row's previewed effort picks that model and opens its
-    menu). The value is a plain button in the row's one control slot
-    (renderRowControl); the menu is a trigger-less submenu of the model menu,
-    rendered outside every row as the picker's layer and anchored to the
-    button, so the shared row needs no event suppression. The menu sits centred
-    above the value and lists the model's own levels, Ultrathink last for
-    Claude. There is no effort slider. The row stays lit while its menu is open
-    (one rule on the button's data-open). A level pick closes the menu.
-    Hovering any other row (outside search, and not a disabled one) previews,
-    in muted ink, the effort picking it would set, by the pick's own rule
-    (custom/pickOptions, also used by useComposerSelection): the options last
-    used with that model, else the thread's own when it is the thread's model,
-    else the model default. Every text in the menu (rows,
-    search, panel labels, the levels submenu) is text-base, so it follows the
+    into the ⋯ menu. Effort is any reasoning select recognized by
+    isReasoningSelect (including `effort`, `reasoningEffort`, `reasoning`,
+    `variant`, `thinking_level`, and `role: "reasoning"`) with two or
+    more levels, in the model's own order, Ultrathink last for Claude. There is no effort slider.
+    A picked model takes the options last used with it, else the thread's own when it is the
+    thread's model, else its default (custom/pickOptions, also used by useComposerSelection).
+    Every text in the menu is text-base, so it follows the
     interface font size, at regular weight; the search field is 36px tall.
-    The model menu has no traits panel (only an unlisted model's saved options
-    show there, read-only): the effort menu holds the levels under an "Effort"
-    header, any other select as its own ruled-off section, and the toggles as
-    checkbox rows with an icon each (the checkbox on the right) (Fast ⚡, Ultracode code, Cyber shield,
-    Thinking brain), so the model menu's height never depends on the model.
-    The row's value is led by the icon of each toggle that is on. On/off traits are
+    The thread model menu (custom/sprints/ThreadModelMenu.tsx) opens the same effort choices
+    (EffortOptions) from a value on its row, led by the icon of each toggle that is on.
+    On/off traits are
     checkboxes, and so is a two-value select with a standard value ("default"
-    or "standard"): Codex's Service Tier reads "Fast mode" and Cyber Access
-    "Cyber mode", checked meaning the non-standard value. Nothing is a tab strip.
+    or "standard"): Cyber Access reads "Cyber mode", checked meaning the non-standard value.
     While the prompt body says "ultrathink" the levels are disabled and the
     effort menu says why. Rows keep one order for every
     provider: the rest in the provider's order, then Fast Mode, then Context
@@ -5781,8 +5790,7 @@
     menu exactly: same draft-store options with persistSticky, same implicit
     fast-mode default, and Ultrathink as a prompt prefix that is stripped when
     leaving it.
-    The panel keeps every key but Escape and Tab out of the menu's
-    navigation. A pick keeps the menu open so effort can follow, and keeps
+    A pick keeps the menu open so effort can follow, and keeps
     focus there: ChatComposer's focusAtEnd stands down while its picker is
     open (ChatView refocuses the editor after every pick), and the prompt
     editor never places the DOM selection into an unfocused editor while
@@ -5806,20 +5814,21 @@
     (upstream's providerTraitsMenuContent, in both the footer and the strip
     tree) are gone. Settings keeps upstream's separate traits pickers. The exported
     helpers of ModelPickerContent stay upstream's
-    verbatim and both shadows keep upstream's relative imports. Reaches every
-    entry point through ProviderModelPicker (composer and Settings). Provider
-    scopes sit in a horizontal top segmented Tabs strip above the search field,
-    model list, and traits panel. An editable select whose one value is
+    verbatim, the composer's menu lives in custom/CascadeModelPicker over the
+    shadow's useModelPickerModels and useModelPickerRows, and both shadows keep upstream's relative imports. Reaches every
+    entry point through ProviderModelPicker (composer and Settings). An editable select whose one value is
     already in force (Cyber Access for a login without Daybreak) offers no
     choice (composerModelTraits' offersChoice): it gets no row and stays out of
-    the trigger label, the stored selection is untouched, and a model with
-    nothing else to set shows no traits panel.
+    the trigger label, and the stored selection is untouched.
   tier: 2
   files:
     - apps/web/src/overrides/components/chat/ProviderModelPicker.tsx
     - apps/web/src/overrides/components/chat/ModelPickerContent.tsx
     - apps/web/src/custom/ComposerModelPicker.tsx
     - apps/web/src/custom/ComposerModelPicker.browser.test.tsx
+    - apps/web/src/custom/CascadeModelPicker.tsx
+    - apps/web/src/custom/modelMenuCascade.tsx
+    - apps/web/src/custom/PermissionsModelMenuChip.tsx
     - apps/web/src/custom/composerModelTraits.ts
     - apps/web/src/custom/composerModelTraits.test.ts
     - apps/web/src/custom/modelPickerFocus.ts
@@ -5852,6 +5861,9 @@
     # Fenced: renders ComposerModelPicker in place of ProviderModelPicker plus
     # the traits picker, in the footer and the resting strip.
     - apps/web/src/components/chat/ChatComposer.tsx
+    # Fenced: the permission chip opens the model menu, and the permission list drops its
+    # heading and closes only its submenu inside it.
+    - apps/web/src/components/chat/ComposerFooterControls.tsx
     # The panel mirrors these traits semantics and reuses their exported
     # helpers (trigger label, unavailable descriptors, fast-mode default).
     - apps/web/src/components/chat/TraitsPicker.tsx
@@ -10961,6 +10973,9 @@
     (menu, submenu, popover, select, combobox, autocomplete, preview card)
     round from --fork-menu-radius (their 1px rims keep upstream's radius);
     menu, select, combobox and autocomplete rows from --fork-menu-row-radius;
+    radio and checkbox rows take a min height from --fork-menu-row-min-height;
+    a submenu stands 4px off its menu, never over it (MenuSubPopup, and right-click menus in
+    contextMenuFallback; owner's pick Dec 28);
     tooltips take --fork-tooltip-radius, -font-size, -line-height and
     -padding-inline / -block. Every read falls back to upstream's own class
     value, so a theme that sets none draws what upstream draws.

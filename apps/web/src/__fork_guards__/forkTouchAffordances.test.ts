@@ -110,7 +110,7 @@ describe("fork guard: fork-touch-affordances", () => {
   it("sends from the collapsed phone composer with the open composer's button", () => {
     const composer = readSibling("../components/chat/ChatComposer.tsx");
     expect(composer).toMatch(
-      /data-chat-composer-transition-actions="true"[\s\S]{0,400}?data-fork-composer-action="send"\s*data-fork-composer-send-tone="flat"/u,
+      /data-chat-composer-transition-actions="true"[\s\S]{0,400}?data-fork-composer-action="send"/u,
     );
     expect(composer).toMatch(
       /data-chat-composer-transition-actions[\s\S]{0,2000}?<ForkReturnGlyph \/>/u,

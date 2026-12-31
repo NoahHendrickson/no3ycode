@@ -695,7 +695,7 @@ export function SidebarV2ThreadControls<TProject extends SidebarV2ChromeProjectG
         <ThreadsViewMenuContent
           {...props}
           onProjectActions={handleProjectActions}
-          submenuOffset={hangsFromGear ? 0 : 10}
+          submenuOffset={hangsFromGear ? 9 : 10}
         />
       </MenuPopup>
     </Menu>

@@ -1,11 +1,10 @@
 import { ComposerSelectControl } from "./chat/ComposerControl";
-import { ComposerContextLabel } from "./ComposerContextLabel";
 import { useAtomValue } from "@effect/atom-react";
 import { shortcutLabelForCommand } from "../keybindings";
 import { primaryServerKeybindingsAtom } from "../state/server";
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import { PlusIcon, ScaleIcon } from "lucide-react";
-import { Fragment, memo, useState } from "react";
+import { Fragment, memo, useId, useState } from "react";
 import { T, useGT } from "gt-react";
 
 import {
@@ -25,10 +24,16 @@ import {
   SelectItem,
   SelectPopup,
   SelectSeparator,
-  SelectValue,
 } from "./ui/select";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 import { textDirection } from "~/textDirection";
+/* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
+import {
+  MachineStatusIcon,
+  useMachineConnection,
+  useMachineStatusLabel,
+} from "../custom/MachineStatusIcon";
+/* fork:end fork-composer-shell */
 
 interface BranchToolbarEnvironmentSelectorProps {
   autoEnvironmentLabel?: string | undefined;
@@ -54,6 +59,7 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
   onEnvironmentChange,
   onAddToMachine,
 }: BranchToolbarEnvironmentSelectorProps) {
+  const statusId = useId();
   const gt = useGT();
   const [open, setOpen] = useState(false);
   const setEnvironmentPinned = useSetEnvironmentPinned();
@@ -68,6 +74,15 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
   );
   const activeEnvironment =
     availableEnvironments.find((env) => env.environmentId === environmentId) ?? null;
+  /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
+     The machine shows as its icon with a connection dot, never by name: the name and status
+     are in the tooltip and the text screen readers get. */
+  const connection = useMachineConnection(environmentId);
+  const machineStatus = useMachineStatusLabel(activeEnvironment?.label ?? gt`Run on`, connection);
+  const machineIcon = (
+    <MachineStatusIcon machine={activeEnvironment?.machine ?? "server"} connection={connection} />
+  );
+  /* fork:end fork-composer-shell */
 
   const environmentItems = [
     ...(onAutoEnvironment
@@ -92,25 +107,16 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
            paint when there is no select trigger. Upstream made this selector toolbar-only,
            so the chip paint is unconditional. */
         data-fork-context-chip
-        /* fork:end fork-composer-shell */
       >
-        <EnvironmentMachineIcon
-          kind={activeEnvironment?.machine ?? "server"}
-          className="size-3 shrink-0"
-        />
-        <ComposerContextLabel>
-          <span dir={activeEnvironment ? textDirection(activeEnvironment.label) : undefined}>
-            {activeEnvironment?.label ?? gt`Run on`}
-          </span>
-        </ComposerContextLabel>
+        {machineIcon}
+        <span className="sr-only">{machineStatus}</span>
+        {/* fork:end fork-composer-shell */}
       </span>
     );
-    return (
-      <SharedTooltipTrigger render={lockedRow} label={activeEnvironment?.label ?? gt`Run on`} />
-    );
+    return <SharedTooltipTrigger render={lockedRow} label={machineStatus} />;
   }
 
-  const triggerLabel = autoEnvironmentLabel ?? activeEnvironment?.label;
+  const triggerStatus = autoEnvironmentLabel ?? machineStatus;
   return (
     <Select
       modal={false}
@@ -133,14 +139,18 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
           <ComposerSelectControl
             size="xs"
             className="min-w-0 max-w-full"
+            /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
+               The icon has no name beside it. */
             aria-label={gt`Run on`}
+            aria-describedby={statusId}
+            /* fork:end fork-composer-shell */
             data-composer-shortcut="composer.host"
             data-composer-context-control
           />
         }
         label={
           <>
-            {autoEnvironmentLabel ?? activeEnvironment?.label ?? gt`Run on`}
+            {triggerStatus}
             {shortcutLabel ? ` · ${shortcutLabel}` : null}
           </>
         }
@@ -148,16 +158,13 @@ export const BranchToolbarEnvironmentSelector = memo(function BranchToolbarEnvir
         {autoEnvironmentLabel ? (
           <ScaleIcon className="size-3 shrink-0" aria-hidden="true" />
         ) : (
-          <EnvironmentMachineIcon
-            kind={activeEnvironment?.machine ?? "server"}
-            className="size-3 shrink-0"
-          />
+          machineIcon
         )}
-        <ComposerContextLabel>
-          <span dir={triggerLabel ? textDirection(triggerLabel) : undefined}>
-            <SelectValue />
-          </span>
-        </ComposerContextLabel>
+        {/* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */}
+        <span id={statusId} className="sr-only">
+          {triggerStatus}
+        </span>
+        {/* fork:end fork-composer-shell */}
       </SharedTooltipTrigger>
       <SelectPopup
         alignItemWithTrigger={false}

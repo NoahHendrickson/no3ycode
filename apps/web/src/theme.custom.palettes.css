@@ -198,18 +198,17 @@
    corner, ring, hairline and edge goes in this block; colours go in each theme's own rules.
 
    List rows across the sidebar (slim thread rows, top chrome rows, project group headers,
-   collapsed thread tabs), menus, selects, command palette items, the model picker search
-   field, and the draft launchpad cards share one 8px continuous
-   (iOS-smoothed) corner radius. CSS corner-shape stays inside border-radius (unlike iOS/Figma,
+   collapsed thread tabs), command palette items and the draft launchpad cards share one 8px
+   continuous (iOS-smoothed) corner radius. CSS corner-shape stays inside border-radius (unlike iOS/Figma,
    which extend ~1.5x along the edge), so engines supporting superellipse(1.6) bump the token to
-   12px (18px on the concentric model picker shell) while others fall back to 8px (14px). */
+   12px while others fall back to 8px. */
 :root[data-fork="noahhendrickson-t3code"]:is(
     .dark[data-fork-theme="cool-darker"],
     [data-fork-theme="basic"]
   ) {
   --fork-flat-radius: 8px;
-  --fork-flat-model-picker-radius: 14px;
-  --fork-flat-popup-radius: 12px;
+  --fork-flat-popup-radius: 16px;
+  --fork-flat-popup-row-radius: 12px;
   /* The glass chips above the composer (custom/ComposerShell.css). */
   --fork-flat-chip-radius: 12px;
   /* Popups and rows the rules below leave alone keep upstream's corners. */
@@ -218,7 +217,6 @@
 
   @supports (corner-shape: superellipse(1.6)) {
     --fork-flat-radius: 12px;
-    --fork-flat-model-picker-radius: 18px;
     /* Half the chips' 28px height, the most a corner can take. */
     --fork-flat-chip-radius: 14px;
   }
@@ -234,18 +232,7 @@
       li[data-fork-status-section-header]
     ),
   & [data-fork-thread-tabs] [data-fork-thread-tab],
-  &
-    :is(
-      [data-slot="menu-item"],
-      [data-slot="menu-checkbox-item"],
-      [data-slot="menu-radio-item"],
-      [data-slot="menu-sub-trigger"],
-      [data-slot="select-item"],
-      [data-slot="combobox-item"],
-      [data-slot="command-item"],
-      [data-slot="list-item"]
-    ),
-  & [data-fork-model-picker="list"] > label {
+  & :is([data-slot="command-item"], [data-slot="list-item"]) {
     corner-shape: superellipse(1.6);
   }
 
@@ -259,10 +246,11 @@
       [data-fork-menu-search],
       [data-slot="select-item"],
       [data-slot="combobox-item"],
-      [data-slot="list-item"]
-    ) {
-    --fork-menu-row-radius: var(--fork-flat-radius);
-    border-radius: var(--fork-flat-radius);
+      [data-slot="autocomplete-item"]
+    ),
+  & [data-fork-model-picker="list"] > label {
+    --fork-menu-row-radius: var(--fork-flat-popup-row-radius);
+    border-radius: var(--fork-flat-popup-row-radius);
   }
 
   /* design-lint-disable-next-line C1 -- command-item reads no row-radius token yet (fork-design-primitives covers menu, select, combobox and autocomplete rows) */
@@ -277,8 +265,7 @@
       li[data-fork-status-section-header]
     ),
   & [data-fork-thread-tabs] [data-fork-thread-tab],
-  & [data-slot="command-item"],
-  & [data-fork-model-picker="list"] > label {
+  & :is([data-slot="command-item"], [data-slot="list-item"]) {
     border-radius: var(--fork-flat-radius);
   }
 
@@ -291,9 +278,9 @@
     corner-shape: superellipse(1.6);
   }
 
-  /* Menus, selects, comboboxes and popovers round to 12px, rounder than the 8px rows they hold
-     (Noey, 2026-11-23). Circular, not superellipse: at 12px the smoothed corner reads as an 8px
-     one. The model picker's concentric shell below keeps its own radius. */
+  /* Menus, selects, comboboxes and popovers round to 16px, their rows to 12px so both corners
+     share a centre across the popup's 4px inset (Noey, 2026-12-28). Circular, not superellipse:
+     the smoothed corner reads tighter than its number. */
   &
     :is(
       :is(
@@ -321,14 +308,6 @@
   & [data-slot="autocomplete-positioner"] > ::before,
   & [data-slot="popover-popup"].dropdown-glass > [data-slot="popover-viewport"] {
     border-radius: calc(var(--fork-flat-popup-radius) - 1px);
-  }
-
-  & :is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker]) {
-    --fork-menu-radius: var(--fork-flat-model-picker-radius);
-  }
-
-  & :is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker]) {
-    corner-shape: superellipse(1.6);
   }
 
   /* The collapsed sidebar's tab strip, a started thread's header and a page's title stand on a
@@ -842,7 +821,7 @@
   [data-thread-details-card],
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   :is(
-    [data-slot="menu-popup"]:has([data-fork-model-picker]),
+    :is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker]),
     [data-slot="menu-popup"]:has([data-composer-permissions]),
     [data-slot="popover-popup"][data-fork-tab-menu],
     [data-slot="menu-popup"][data-fork-tab-menu="bot-threads"]
@@ -862,7 +841,7 @@
   [data-thread-details-card],
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   :is(
-    [data-slot="menu-popup"]:has([data-fork-model-picker]),
+    :is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker]),
     [data-slot="menu-popup"]:has([data-composer-permissions]),
     [data-slot="popover-popup"][data-fork-tab-menu],
     [data-slot="menu-popup"][data-fork-tab-menu="bot-threads"]
@@ -906,7 +885,7 @@
   [data-thread-details-card],
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color="black"]
   :is(
-    [data-slot="menu-popup"]:has([data-fork-model-picker]),
+    :is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker]),
     [data-slot="menu-popup"]:has([data-composer-permissions]),
     [data-slot="popover-popup"][data-fork-tab-menu],
     [data-slot="menu-popup"][data-fork-tab-menu="bot-threads"]
@@ -2204,6 +2183,7 @@
     :is(
       [data-fork-composer-action="attach"],
       [data-fork-composer-action="dictate"],
+      [data-chat-provider-model-picker-label],
       [data-chat-provider-model-picker-traits],
       [data-fork-composer-status-chip="stash"],
       [data-fork-composer-control-row] :is(button, [data-slot="button"], [data-fork-context-chip])

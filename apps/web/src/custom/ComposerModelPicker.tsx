@@ -1,194 +1,181 @@
-/**
- * The composer's single model-and-reasoning menu — see
- * `.fork/customizations.yaml#fork-model-picker`.
- *
- * Wraps ProviderModelPicker and hands it the reasoning half. The selected model's row carries a
- * plain button naming its effort ("⇕ High", led by an icon per toggle that is on); a click opens
- * the effort menu above it with the levels, any other select, and the toggles as checkbox rows.
- * That menu is a submenu of the model menu rendered outside every row (the picker's `layer`) and
- * anchored to the button, so no row has to know about it. Other rows preview the effort a pick
- * would set. Writes go to the same draft-store options, with the same Ultrathink prompt prefix, as
- * upstream's traits picker. Controlled editors supply their own options callback so scheduled
- * tasks can reuse the menu without a conversation draft.
- */
+// oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
+/** The composer's model menu: hands ProviderModelPicker the settings after Provider and Model.
+    Scheduled tasks reuse it through their own options callback, without a conversation draft.
+    See `.fork/customizations.yaml#fork-model-picker`. */
+import { isReasoningSelect } from "@t3tools/client-runtime/model-traits";
 import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
-import { getProviderOptionCurrentLabel, getProviderOptionDescriptors } from "@t3tools/shared/model";
+import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
+import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
 import { useMessages } from "gt-react";
-import { type ComponentProps, useState } from "react";
+import type { ComponentProps } from "react";
 
+import {
+  ComposerPermissionsSection,
+  type RuntimeModeOption,
+} from "../components/chat/ComposerFooterControls";
 // Through the alias: a relative import type-checks against upstream's module,
-// not the shadow that adds `traits` and `combined`.
+// not the shadow that adds `traitsLabel` and `cascade`.
 import { ProviderModelPicker } from "~/components/chat/ProviderModelPicker";
-import { cn } from "~/lib/utils";
-import { useComposerDraftStore } from "../composerDraftStore";
-import { getProviderModelCapabilities } from "../providerModels";
+import { useComposerDraftStore } from "~/composerDraftStore";
+import { MenuRadioGroup, MenuRadioItem, MenuRadioItemIndicator } from "~/components/ui/menu";
 import {
   type ComposerModelTraits,
   type ComposerModelTraitsInput,
-  findEffortDescriptor,
   resolveComposerModelTraits,
+  splitServiceTier,
 } from "./composerModelTraits";
-import { EFFORT_VALUE_CLASS, EffortMenu, EffortValue } from "./effortMenu";
-import { ChevronsUpDownIcon } from "./icons/lucide-hugeicons";
-import { rowButtonProps } from "./modelRowControl";
-import { resolvePickOptions } from "./pickOptions";
+import { EffortOptions, type EffortTraits, useTraitWrites } from "./effortMenu";
+import type { MenuCascadeSection } from "./modelMenuCascade";
 
 type Traits = NonNullable<ComposerModelTraits>;
+type ServiceTier = NonNullable<ReturnType<typeof splitServiceTier>["serviceTier"]>;
 
-/** Another row's effort as a pick would set it; a click picks that model and opens its menu. */
-function EffortPreview(props: { label: string; onPickAndOpen: () => void }) {
+export type ComposerModelPermission = {
+  readonly runtimeMode: RuntimeMode;
+  readonly options: ReadonlyArray<RuntimeModeOption>;
+  readonly onChange: (mode: RuntimeMode) => void;
+};
+
+function ServiceTierOptions(props: {
+  input: ComposerModelTraitsInput;
+  traits: Traits;
+  tier: ServiceTier;
+  onChosen: () => void;
+}) {
+  const { tier } = props;
+  const { writeOption } = useTraitWrites(props.input, props.traits);
   return (
-    <button
-      {...rowButtonProps}
-      aria-label={`Pick with effort ${props.label}`}
-      className={cn(EFFORT_VALUE_CLASS, "text-muted-foreground")}
-      onClick={(event) => {
-        // A shift-click adds the model to a multi-model draft: the row handles that.
-        if (event.shiftKey) return;
-        event.stopPropagation();
-        props.onPickAndOpen();
-      }}
-    >
-      <ChevronsUpDownIcon aria-hidden className="size-4" />
-      <span className="max-w-28 truncate">{props.label}</span>
-    </button>
+    <MenuRadioGroup aria-label="Service tier" value={tier.value}>
+      {tier.options.map((option) => (
+        <MenuRadioItem
+          key={option.label}
+          value={option.value}
+          closeOnClick={false}
+          onClick={() => {
+            props.onChosen();
+            if (option.value !== tier.value) writeOption(tier.descriptor, option.value);
+          }}
+        >
+          <span className="flex w-full items-center gap-3 py-0.5 text-base">
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span>{option.label}</span>
+              {option.description ? (
+                <span className="text-sm leading-5 text-muted-foreground">
+                  {option.description}
+                </span>
+              ) : null}
+            </span>
+            <MenuRadioItemIndicator />
+          </span>
+        </MenuRadioItem>
+      ))}
+    </MenuRadioGroup>
   );
 }
 
-/** A saved model that is no longer listed: its options, read-only as they were saved. */
-function UnavailableModelTraits(props: { traits: Traits }) {
-  return (
-    <div className="flex flex-col p-1">
-      {props.traits.savedRows.map((descriptor) => {
-        const value = getProviderOptionCurrentLabel(descriptor);
-        return value ? (
-          <div key={descriptor.id} className="flex min-h-8 items-center justify-between gap-3 px-2">
-            <span className="shrink-0 text-base text-muted-foreground">{descriptor.label}</span>
-            <span className="truncate text-base text-muted-foreground">{value}</span>
-          </div>
-        ) : null;
-      })}
-    </div>
-  );
+/** The Effort row's value: the level, then each switch that is on ("High + Ultracode"). */
+function effortValue({ effort, toggles }: EffortTraits) {
+  const parts = [
+    effort?.level?.label,
+    ...toggles.filter((toggle) => toggle.checked).map((toggle) => toggle.label),
+  ].filter((part) => part !== undefined);
+  return parts.join(" + ") || "Options";
 }
 
-/**
- * Another model's effort as picking it would set it, by the pick's own rule (resolvePickOptions):
- * the options last used with that model, else the thread's own when it is the thread's model,
- * else the model's default.
- */
-function useEffortPreview(
-  instanceEntries: ComponentProps<typeof ProviderModelPicker>["instanceEntries"],
-  input: ComposerModelTraitsInput,
-) {
-  const sticky = useComposerDraftStore((store) => store.stickyOptionsByModelByProvider);
-  // A controlled editor (scheduled tasks) gives a picked model its defaults, not the composer's
-  // remembered options.
-  const remembered = input.onModelOptionsChange ? undefined : sticky;
-  // Every row asks; one pass builds a slug lookup per provider instead of a scan per row.
-  const byInstance = new Map(
-    instanceEntries.map((entry) => [
-      entry.instanceId,
-      { entry, models: new Map(entry.models.map((model) => [model.slug, model])) },
-    ]),
-  );
-  return (instanceId: ProviderInstanceId, model: string): string | null => {
-    const known = byInstance.get(instanceId);
-    const found = known?.models.get(model);
-    if (!known || !found) return null;
-    const entry = known.entry;
-    const caps = getProviderModelCapabilities(
-      [found],
-      model,
-      entry.driverKind,
-      input.includePlanAgent,
-    );
-    const thread = input.threadModelSelection;
-    const selections = resolvePickOptions({
-      remembered: remembered?.[instanceId]?.[model],
-      threadOptions:
-        thread?.instanceId === instanceId && thread.model === model ? thread.options : undefined,
+const EFFORT_ROW = {
+  id: "effort",
+  label: "Effort",
+  popupClassName: "w-54",
+  command: "composer.effort",
+} as const;
+const TIER_ROW = { id: "serviceTier", label: "Service tier", popupClassName: "w-59" } as const;
+
+function traitSections(input: ComposerModelTraitsInput, traits: ComposerModelTraits) {
+  const readOnly = { disabled: true, render: () => null };
+  // A saved model that is no longer listed: its options, read-only as they were saved.
+  if (traits?.modelIsUnavailable) {
+    const saved = splitServiceTier({ selects: traits.savedRows, toggles: [] });
+    const labels = saved.effortTraits.selects.flatMap((row) => {
+      const label = getProviderOptionCurrentLabel(row);
+      if (!label) return [];
+      return isReasoningSelect(row) ? label : `${row.label}: ${label}`;
     });
-    const effort = findEffortDescriptor(getProviderOptionDescriptors({ caps, selections }));
-    return (effort ? getProviderOptionCurrentLabel(effort) : undefined) ?? null;
-  };
+    const tier = saved.serviceTier?.options.find(
+      (option) => option.value === saved.serviceTier?.value,
+    )?.label;
+    return {
+      effort: { ...EFFORT_ROW, value: labels.join(", ") || "Not available", ...readOnly },
+      serviceTier: { ...TIER_ROW, value: tier || "Standard", ...readOnly },
+    };
+  }
+  const split = traits ? splitServiceTier(traits) : null;
+  const shown = split?.effortTraits;
+  const tier = split?.serviceTier;
+  const offersEffort =
+    shown && (shown.effort || shown.selects.length > 0 || shown.toggles.length > 0);
+  const effort: MenuCascadeSection =
+    traits && offersEffort
+      ? {
+          ...EFFORT_ROW,
+          value: effortValue(shown),
+          render: (done) => (
+            <EffortOptions inSubmenu input={input} traits={traits} shown={shown} onChosen={done} />
+          ),
+        }
+      : { ...EFFORT_ROW, value: "Not available", ...readOnly };
+  const serviceTier: MenuCascadeSection =
+    traits && tier
+      ? {
+          ...TIER_ROW,
+          value: tier.options.find((option) => option.value === tier.value)?.label ?? "Standard",
+          render: (done) => (
+            <ServiceTierOptions input={input} traits={traits} tier={tier} onChosen={done} />
+          ),
+        }
+      : { ...TIER_ROW, value: "Standard", ...readOnly };
+  return { effort, serviceTier };
 }
 
-/** The composer's model picker, carrying the reasoning controls the traits picker used to. */
+const lastUsedModel = (instanceId: ProviderInstanceId) =>
+  useComposerDraftStore.getState().stickyModelSelectionByProvider[instanceId]?.model;
+
 export function ComposerModelPicker({
   traitsInput,
+  permission,
   ...pickerProps
-}: Omit<ComponentProps<typeof ProviderModelPicker>, "traits" | "combined" | "renderRowControl"> & {
+}: Omit<ComponentProps<typeof ProviderModelPicker>, "traitsLabel" | "cascade" | "lastUsedModel"> & {
   traitsInput: ComposerModelTraitsInput;
+  permission?: ComposerModelPermission;
 }) {
   const traits = resolveComposerModelTraits(traitsInput, useMessages());
-  const previewEffort = useEffortPreview(pickerProps.instanceEntries, traitsInput);
-  // The model whose effort menu is open, so a pick of another model closes it on its own, and a
-  // click on another row's preview opens it for the model that click picks.
-  const [openFor, setOpenFor] = useState<string | null>(null);
-  const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
-  const currentKey = `${pickerProps.activeInstanceId}:${pickerProps.model}`;
-  const menuTraits =
-    traits &&
-    !traits.modelIsUnavailable &&
-    (traits.effort || traits.toggles.length > 0 || traits.selects.length > 0)
-      ? traits
-      : null;
-  const open = menuTraits !== null && openFor === currentKey;
-
+  const { effort, serviceTier } = traitSections(traitsInput, traits);
+  const permissionSections: MenuCascadeSection[] = permission
+    ? [
+        {
+          id: "permissions",
+          command: "composer.mode",
+          label: "Permission",
+          value:
+            permission.options.find((option) => option.mode === permission.runtimeMode)?.label ??
+            "",
+          popupClassName: "w-67",
+          render: (done) => (
+            <ComposerPermissionsSection
+              runtimeMode={permission.runtimeMode}
+              runtimeModeOptions={permission.options}
+              onRuntimeModeChange={permission.onChange}
+              onChosen={done}
+            />
+          ),
+        },
+      ]
+    : [];
   return (
     <ProviderModelPicker
       {...pickerProps}
-      onOpenChange={(pickerOpen) => {
-        if (!pickerOpen) setOpenFor(null);
-        pickerProps.onOpenChange?.(pickerOpen);
-      }}
-      combined
-      renderRowControl={(model, { selected, pick }) => {
-        if (selected) {
-          return menuTraits ? (
-            <EffortValue
-              ref={setAnchor}
-              traits={menuTraits}
-              open={open}
-              onToggle={() => setOpenFor((current) => (current === currentKey ? null : currentKey))}
-            />
-          ) : null;
-        }
-        const label = previewEffort(model.instanceId, model.slug);
-        return label ? (
-          <EffortPreview
-            label={label}
-            onPickAndOpen={() => {
-              pick();
-              setOpenFor(`${model.instanceId}:${model.slug}`);
-            }}
-          />
-        ) : null;
-      }}
-      {...(traits
-        ? {
-            traits: {
-              label: traits.trigger.label,
-              ...(traits.modelIsUnavailable
-                ? { panel: <UnavailableModelTraits traits={traits} /> }
-                : menuTraits
-                  ? {
-                      layer: (
-                        <EffortMenu
-                          input={traitsInput}
-                          traits={menuTraits}
-                          anchor={anchor}
-                          open={open}
-                          onClose={() => setOpenFor(null)}
-                          composerOwned={pickerProps.isComposerOwned === true}
-                        />
-                      ),
-                    }
-                  : {}),
-            },
-          }
-        : {})}
+      cascade={[effort, ...permissionSections, serviceTier]}
+      lastUsedModel={lastUsedModel}
+      {...(traits ? { traitsLabel: traits.trigger.label } : {})}
     />
   );
 }

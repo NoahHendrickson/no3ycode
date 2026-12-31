@@ -168,7 +168,7 @@
 
   &
     :is(
-      [data-slot="menu-popup"]:has([data-fork-model-picker]),
+      :is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker]),
       [data-slot="menu-popup"]:has([data-composer-permissions]),
       [data-slot="popover-popup"][data-fork-tab-menu]
     ) {
@@ -332,7 +332,7 @@
   &
     :is(
       [data-slot="popover-popup"][data-fork-tab-menu],
-      [data-slot="menu-popup"]:has([data-fork-model-picker]),
+      :is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker]),
       [data-chat-provider-model-picker][data-fork-tab-trigger][aria-expanded="true"]
     ) {
     & [data-provider-package-icon] {

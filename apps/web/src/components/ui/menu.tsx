@@ -270,7 +270,7 @@ function MenuCheckboxItem({
       checked={checked}
       className={cn(
         /* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives */
-        "grid min-h-8 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer items-center gap-2 rounded-(--fork-menu-row-radius,var(--radius-sm)) py-1 ps-2 text-base text-foreground outline-none data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "grid min-h-8 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer items-center gap-2 rounded-(--fork-menu-row-radius,var(--radius-sm)) py-1 ps-2 text-base text-foreground outline-none data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-(--fork-menu-row-min-height,--spacing(7)) sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         /* fork:end fork-design-primitives */
         variant === "switch"
           ? "grid-cols-[1fr_auto] gap-4 pe-1.5"
@@ -344,7 +344,7 @@ function MenuRadioItem({
     <MenuPrimitive.RadioItem
       className={cn(
         /* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives */
-        "[&_svg]:-mx-0.5 flex min-h-8 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer items-center rounded-(--fork-menu-row-radius,var(--radius-sm)) px-2 py-1 text-base text-foreground outline-none data-checked:bg-foreground/[0.08] data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
+        "[&_svg]:-mx-0.5 flex min-h-8 in-data-[side=none]:min-w-[calc(var(--anchor-width)+1.25rem)] cursor-pointer items-center rounded-(--fork-menu-row-radius,var(--radius-sm)) px-2 py-1 text-base text-foreground outline-none data-checked:bg-foreground/[0.08] data-disabled:pointer-events-none data-disabled:cursor-not-allowed data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-(--fork-menu-row-min-height,--spacing(7)) sm:text-sm [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
         /* fork:end fork-design-primitives */
         className,
         forcedColorsHighlightClassName,
@@ -473,11 +473,19 @@ function MenuSubTrigger({
 
 function MenuSubPopup({
   className,
-  sideOffset = 0,
+  /* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives
+     A 4px gap between a menu and its submenu, never an overlap: the row that opens it sits 5px
+     inside the menu's edge. */
+  sideOffset = 9,
+  side = "inline-end",
+  /* fork:end fork-design-primitives */
   alignOffset,
   align = "start",
   ...props
 }: MenuPrimitive.Popup.Props & {
+  /* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives */
+  side?: MenuPrimitive.Positioner.Props["side"];
+  /* fork:end fork-design-primitives */
   align?: MenuPrimitive.Positioner.Props["align"];
   sideOffset?: MenuPrimitive.Positioner.Props["sideOffset"];
   alignOffset?: MenuPrimitive.Positioner.Props["alignOffset"];
@@ -490,7 +498,9 @@ function MenuSubPopup({
       alignOffset={alignOffset ?? defaultAlignOffset}
       className={className}
       data-slot="menu-sub-content"
-      side="inline-end"
+      /* fork:begin fork-design-primitives — see .fork/customizations.yaml#fork-design-primitives */
+      side={side}
+      /* fork:end fork-design-primitives */
       sideOffset={sideOffset}
       {...props}
     />

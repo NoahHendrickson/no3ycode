@@ -365,6 +365,7 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
 // One menu carries model and reasoning; upstream renders ProviderModelPicker in ComposerControlsBar.
 import { ComposerModelPicker } from "../../custom/ComposerModelPicker";
+import { markOpenToModel } from "../../custom/modelMenuCascade";
 import { modelPickerHoldsFocus } from "../../custom/modelPickerFocus";
 import { resolveModelPickerSelectedModel } from "./ModelPickerContent";
 /* fork:end fork-model-picker */
@@ -4934,13 +4935,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           });
         }
       },
-      toggleModelPicker: () => {
-        if (isComposerModelPickerOpen) {
-          setIsComposerModelPickerOpen(false);
-        } else {
-          openModelPickerStable();
-        }
-      },
+      /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+         The menu lists settings, so this shortcut opens it at Model as effort's does at Effort. */
+      toggleModelPicker: () => composerRef.current?.openControl("modelPicker.toggle"),
+      /* fork:end fork-model-picker */
       openControl: (command) => {
         if (composerBlurFrameRef.current !== null) {
           window.cancelAnimationFrame(composerBlurFrameRef.current);
@@ -4948,19 +4946,28 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }
         flushSync(() => setIsComposerFocused(true));
         const shell = composerFormRef.current?.closest('[data-slot="composer-shell"]');
-        const trigger = Array.from(
+        const triggers = Array.from(
           shell?.querySelectorAll<HTMLButtonElement>(
             `button[data-composer-shortcut~="${command}"]:not(:disabled)`,
           ) ?? [],
-        ).find(
+        ).filter(
           (element) =>
             !element.closest("[inert]") && element.checkVisibility({ visibilityProperty: true }),
         );
+        /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+           A permission menu opened mid-send outlives the send, beside the model menu's trigger. */
+        const trigger =
+          triggers.find((element) => element.getAttribute("aria-expanded") === "true") ??
+          triggers[0];
+        /* fork:end fork-model-picker */
         if (!trigger) return;
         if (trigger.getAttribute("aria-expanded") !== "true") closeOpenPopups();
         trigger.focus({ preventScroll: true });
         if (command === "composer.mode") markOpenToPermissions(trigger);
         if (command === "composer.effort") markOpenToEffort(trigger);
+        /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
+        if (command === "modelPicker.toggle") markOpenToModel(trigger);
+        /* fork:end fork-model-picker */
         trigger.click();
       },
       compactContext: compactThreadContextStable,
@@ -5244,15 +5251,21 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // The footer's three clusters, split by where the designs put them.
   // Model compact uses upstream widths. The model picker carries the traits
   // (fork-model-picker), so no width ever strands them in a second control.
+  const isModelPickerDisabled = providerCatalogPending || isSendBusy;
   const composerModelControls = showProviderUnavailable ? null : (
-    <>
+    <RuntimeModeLimitsTargetContext value={runtimeModeLimitsFor}>
       <ComposerModelPicker
         traitsInput={providerTraitsPickerInput}
+        permission={{
+          runtimeMode: compatibleRuntimeMode,
+          options: compatibleRuntimeModeOptions,
+          onChange: handleRuntimeModeChange,
+        }}
         environmentId={environmentId}
         workspaceCwd={gitCwd}
         isComposerOwned
         compact={isComposerModelSlotCompact}
-        disabled={providerCatalogPending || isSendBusy}
+        disabled={isModelPickerDisabled}
         {...(routeKind === "draft" && supportsMultipleModels
           ? {
               ...(multipleModelSelections !== null
@@ -5329,7 +5342,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }}
         onOpenProviderSetup={onOpenProviderSetup}
       />
-    </>
+    </RuntimeModeLimitsTargetContext>
   );
 
   const composerModeControls = (
@@ -5351,7 +5364,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           {providerSetupInstanceId ? "Open provider settings" : "No provider available"}
         </ComposerControl>
       ) : null}
-      {isComposerFooterCompact ? (
+      {isComposerFooterCompact && showProviderUnavailable ? (
         <CompactComposerControlsMenu
           runtimeMode={compatibleRuntimeMode}
           runtimeModeOptions={compatibleRuntimeModeOptions}
@@ -5366,6 +5379,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           size="sm"
           hidden={hiddenThread}
           onRuntimeModeChange={handleRuntimeModeChange}
+          opensModelMenu={!showProviderUnavailable && !isModelPickerDisabled}
         />
       )}
     </RuntimeModeLimitsTargetContext>
@@ -5841,7 +5855,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                      The collapsed phone row sends (and resumes) with the same button
                      the open composer does: the send styling is drawn off these stamps. */
                       data-fork-composer-action="send"
-                      data-fork-composer-send-tone="flat"
                       /* fork:end fork-touch-affordances */
                       className="flex size-8 shrink-0 items-center justify-center rounded-full bg-message-action text-message-action-foreground hover:bg-message-action-hover disabled:opacity-64"
                       disabled={collapsedComposerPrimaryActionDisabled}

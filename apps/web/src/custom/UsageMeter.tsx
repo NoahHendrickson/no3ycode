@@ -37,36 +37,44 @@ export function UsageMeter(props: {
   );
 }
 
-/** Circular ring variant of UsageMeter for the composer's quota trigger and drawer: 12px across
-    with a 2px stroke (8/3 units of the 16-unit box), the size of the glyphs beside it. */
+/** 2px bands in the 16-unit box, at each size the ring is drawn. */
+const RING_SIZES = {
+  sm: { className: "size-3", radius: 6.667, strokeWidth: 2.667 },
+  md: { className: "size-3.5", radius: 6.857, strokeWidth: 2.286 },
+} as const;
+
+/** Circular ring variant of UsageMeter: 14px (`md`) on the composer's quota trigger, the size of
+    the glyphs beside it, and 12px (`sm`) in lists. */
 export function UsageCircleMeter(props: {
+  readonly size?: keyof typeof RING_SIZES;
   readonly showUsed: boolean;
   readonly remaining: number | null;
   readonly className?: string;
 }) {
   const clamped = props.remaining === null ? null : Math.max(0, Math.min(100, props.remaining));
   const displayed = clamped === null ? 0 : usageLimitDisplayPercent(clamped, props.showUsed);
+  const ring = RING_SIZES[props.size ?? "sm"];
   return (
     <svg
       aria-hidden
       viewBox="0 0 16 16"
-      className={cn("size-3 shrink-0 -rotate-90", props.className)}
+      className={cn(ring.className, "shrink-0 -rotate-90", props.className)}
     >
       <circle
         cx="8"
         cy="8"
-        r="6.667"
+        r={ring.radius}
         fill="none"
-        strokeWidth="2.667"
+        strokeWidth={ring.strokeWidth}
         className="stroke-current/25"
       />
       {clamped !== null && displayed > 0 ? (
         <circle
           cx="8"
           cy="8"
-          r="6.667"
+          r={ring.radius}
           fill="none"
-          strokeWidth="2.667"
+          strokeWidth={ring.strokeWidth}
           pathLength={100}
           strokeDasharray="100"
           strokeDashoffset={100 - displayed}

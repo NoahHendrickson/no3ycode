@@ -540,10 +540,8 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   const sendButton = (
     <button
       type={showResume ? "button" : "submit"}
-      /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell
-         Always "flat": the fork's send is its normal button on every build. */
+      /* fork:begin fork-composer-shell — see .fork/customizations.yaml#fork-composer-shell */
       data-fork-composer-action="send"
-      data-fork-composer-send-tone="flat"
       /* fork:end fork-composer-shell */
       /* fork:begin fork-local-dictation — see .fork/customizations.yaml#fork-local-dictation */
       className={sendButtonClassName}

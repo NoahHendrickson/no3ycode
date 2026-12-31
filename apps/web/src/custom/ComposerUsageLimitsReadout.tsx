@@ -77,7 +77,7 @@ const ComposerUsageLimitsReadout = memo(function ComposerUsageLimitsReadout(prop
         // oxlint-disable-next-line shadcn/no-restyle -- the meter is the trigger: an unstyled button with its ring drawn inside
         className="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset flex shrink-0 cursor-pointer items-center justify-center"
       >
-        <UsageCircleMeter remaining={remaining} showUsed={showUsed} />
+        <UsageCircleMeter size="md" remaining={remaining} showUsed={showUsed} />
       </PopoverTrigger>
       <PopoverPopup
         side="top"

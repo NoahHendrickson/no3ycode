@@ -902,6 +902,11 @@
   --success: #38a169;
 }
 
+/* The ring alone is the sidebar's Working green in the dark; its menu keeps the calmer one. */
+:root[data-fork="noahhendrickson-t3code"].dark [data-fork-composer-usage-limits] {
+  --success: #24fe8a;
+}
+
 :root[data-fork="noahhendrickson-t3code"] [data-fork-draft-launchpad-card] {
   background: var(--fork-composer-vessel-bg, var(--card));
 }
@@ -1115,8 +1120,8 @@
   [data-fork-composer-control-row]
   :is(button, [data-slot="button"], [data-fork-context-chip]):not([data-fork-composer-usage-limits])
   svg {
-  width: calc(var(--spacing) * 3);
-  height: calc(var(--spacing) * 3);
+  width: calc(var(--spacing) * 3.5);
+  height: calc(var(--spacing) * 3.5);
   opacity: 1;
 }
 
@@ -1194,9 +1199,8 @@
 }
 
 /* The stamped actions are the exception to the pill rule: 32px squares at an
-   8px radius (the kit's icon button). Send and stop are the only filled
-   controls in the composer; the dictation cancel X is a ghost that shares
-   their box so the items-end prompt row stays 48px (upstream mounts it at
+   8px radius (the kit's icon button), every one a ghost. The dictation
+   cancel X shares their box so the items-end prompt row stays 48px (upstream mounts it at
    icon-sm, 28px). Each is
    stamped by name in ChatComposer / ComposerPrimaryActions /
    ForkDictationControl — never selected by position, because
@@ -1217,22 +1221,17 @@
   height: calc(var(--spacing) * 4);
 }
 
-/* Codex's cloud fills its box edge to edge and read large beside the model's name. */
-:root[data-fork="noahhendrickson-t3code"] [data-fork-composer-model-controls] {
-  --fork-codex-mark-size: 14px;
-}
-
-/* The model's name reads at full ink; its effort beside it keeps the row's muted ink. */
+/* The model's name reads a step under full ink; its effort beside it keeps the row's muted ink. */
 :root[data-fork="noahhendrickson-t3code"]
   [data-fork-composer-model-controls]
   [data-chat-provider-model-picker-label] {
-  color: var(--foreground);
+  color: color-mix(in srgb, var(--foreground) 80%, transparent);
 }
 
 :root[data-fork="noahhendrickson-t3code"].dark
   [data-fork-composer-model-controls]
   [data-chat-provider-model-picker-label] {
-  color: var(--fork-white);
+  color: var(--fork-white-80);
 }
 
 /* Attach, send and stop are 28px, centred in the 32px slot so the prompt row's bottom line
@@ -1324,10 +1323,9 @@
   background: var(--fork-composer-control-hover);
 }
 
-/* The dictation cancel X (fork-local-dictation) is the one ghost in the send
-   slot. It reads as pure white in dark mode: upstream's ghost variant routes
+/* The dictation cancel X (fork-local-dictation) takes the send slot. It reads as pure white in dark mode: upstream's ghost variant routes
    icons through --control-icon-color at the contrast-muted tone, which on the
-   prompt surface is too faint next to the filled send. Upstream hovers it with
+   prompt surface is too faint. Upstream hovers it with
    --accent, which on the Cool palettes is the prompt surface it sits on, so it
    takes the control row's 4% lift instead. Disabled keeps upstream's
    opacity. */
@@ -1344,24 +1342,37 @@
   background: var(--fork-composer-control-hover);
 }
 
-/* Flat send (tone="flat"): in dark mode the send button is flat pure white
-   with a black icon.
-   The fork's send is its normal button on every build, so
-   the tone is always "flat" and the Dev/Nightly stage art upstream paints
-   behind the glyph is hidden below rather than shown as a channel fill.
-   Unlayered, so this beats upstream's Tailwind fill; the fenced attribute
-   survives upstream className rewrites. Unmarked or light builds never match
-   and fall through to upstream's primary fill. */
-:root[data-fork="noahhendrickson-t3code"].dark
-  [data-fork-composer-action="send"][data-fork-composer-send-tone="flat"] {
-  background: var(--fork-white);
-  color: var(--fork-black);
+/* Send, and the arrow that takes its place while a question is open, are ghost icon buttons
+   like stop: full ink once there is something to send, the row's ink at upstream's disabled
+   opacity until then. The Dev/Nightly stage art upstream paints behind the glyph is hidden
+   below. */
+:root[data-fork="noahhendrickson-t3code"]
+  :is([data-fork-composer-action="send"], [data-fork-pending-user-input-action="advance"]) {
+  scale: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--foreground);
 }
 
-/* Dark and Basic (light too, on upstream's primary fill) drop the send's edge and shadow. */
-:root[data-fork="noahhendrickson-t3code"]:is(.dark, [data-fork-theme="basic"])
-  [data-fork-composer-action="send"][data-fork-composer-send-tone="flat"] {
-  box-shadow: none;
+:root[data-fork="noahhendrickson-t3code"].dark
+  :is([data-fork-composer-action="send"], [data-fork-pending-user-input-action="advance"]) {
+  color: var(--fork-white);
+}
+
+:root[data-fork="noahhendrickson-t3code"]
+  :is(
+    [data-fork-composer-action="send"],
+    [data-fork-pending-user-input-action="advance"]
+  ):disabled {
+  color: var(--fork-composer-control-ink, var(--muted-foreground));
+}
+
+:root[data-fork="noahhendrickson-t3code"]
+  :is(
+    [data-fork-composer-action="send"],
+    [data-fork-pending-user-input-action="advance"]
+  ):hover:not(:disabled) {
+  background: var(--fork-composer-control-hover, var(--accent));
 }
 
 :root[data-fork="noahhendrickson-t3code"] [data-fork-composer-send-art] {
@@ -1605,7 +1616,7 @@
 }
 
 /* Same inline padding on every chip. The folder glyph sits flush in its
-   12px frame, so the workspace select needs real start padding — not the
+   14px frame, so the workspace select needs real start padding — not the
    old optical 0 that left Current checkout tight on the pill edge. */
 /* design-lint-disable-next-line C1 -- the context row's triggers share one chip inset; SelectTrigger and ComboboxTrigger have no chip size */
 :root[data-fork="noahhendrickson-t3code"]
@@ -1642,8 +1653,8 @@
   [data-fork-composer-context-row]
   :is(button, [data-slot="button"], [data-fork-context-chip])
   svg {
-  width: calc(var(--spacing) * 3);
-  height: calc(var(--spacing) * 3);
+  width: calc(var(--spacing) * 3.5);
+  height: calc(var(--spacing) * 3.5);
 }
 
 :root[data-fork="noahhendrickson-t3code"] [data-fork-composer-control-row-slot="right"] {
@@ -3445,17 +3456,17 @@
   line-height: inherit;
 }
 
-/* ── Model picker popup corners (fork-model-picker) ─────────────────────────
-   The cascade squares off a step from upstream's menus: 8px on the popup
-   (rounded-lg = 10px), 4px on the rows and search field inside it. The inset
-   is the content's own padding, but the corner belongs to the menu popup
-   shell. The root menu and every submenu (slotted menu-sub-content) stamp the
-   picker marker, so all levels share the corner; keyed on it so every other
-   menu keeps upstream's radius. */
-:root[data-fork="noahhendrickson-t3code"]
-  :is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker]) {
-  /* Fixed, not --radius-lg: an imported theme's --radius must not reshape it. */
-  --fork-menu-radius: 0.5rem;
+/* The composer model menu's submenus: 32px rows like the settings that open them, and the chosen
+   one marked by its check alone, so the only lit row is the one under the pointer. */
+:root[data-fork="noahhendrickson-t3code"] [data-fork-model-picker="section"] {
+  --fork-menu-row-min-height: calc(var(--spacing) * 8);
+
+  &
+    :is([data-slot="menu-radio-item"], [data-slot="menu-checkbox-item"])[data-checked]:not(
+      [data-highlighted]
+    ) {
+    background: none;
+  }
 }
 
 /* The user's sent bubble is painted from the card's fill. Upstream paints
