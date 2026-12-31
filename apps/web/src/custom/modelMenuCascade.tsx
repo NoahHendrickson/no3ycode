@@ -15,8 +15,8 @@ import { useMediaQuery } from "~/hooks/useMediaQuery";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons/lucide-hugeicons";
 import { ROW_CLASS } from "./modelRowControl";
 
-/** `takesFocus`: opened by a shortcut, so focus starts on its checked choice. */
-export type MenuCascadeOpen = { readonly id: string; readonly takesFocus?: boolean } | null;
+/** `shortcutAt`: when a shortcut opened it, so focus starts on its checked choice. */
+export type MenuCascadeOpen = { readonly id: string; readonly shortcutAt?: number } | null;
 
 export type MenuCascadeSection = {
   readonly id: string;
@@ -187,13 +187,16 @@ export function ModelMenuCascade({ sections, open, onOpenChange, composerOwned }
         key={section.id}
         open={open?.id === section.id}
         onOpenChange={(next, event) => {
-          if (next) onOpenChange({ id: section.id });
-          else if (open?.id === section.id) onOpenChange(null, event);
+          if (next) {
+            // A row opens a beat after the pointer reaches it, by when a shortcut may have moved on.
+            if (event.timeStamp < (open?.shortcutAt ?? 0)) return;
+            onOpenChange({ id: section.id });
+          } else if (open?.id === section.id) onOpenChange(null, event);
         }}
         trigger={<SectionLabel section={section} />}
         popupClassName={section.popupClassName}
         composerOwned={composerOwned}
-        takesFocus={open?.id === section.id && open.takesFocus === true}
+        takesFocus={open?.id === section.id && open.shortcutAt !== undefined}
       >
         <SectionBody section={section} onDone={close} />
       </CascadeSubmenu>
