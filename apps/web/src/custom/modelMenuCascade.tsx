@@ -3,6 +3,8 @@
  * its choices in a side submenu — see `.fork/customizations.yaml#fork-model-picker`. On a narrow
  * screen, where nothing fits beside the menu, a setting's choices replace the list under a Back row.
  */
+import type { KeybindingCommand } from "@t3tools/contracts/keybindings";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import { T } from "gt-react";
 import { type ReactNode, type Ref, useRef } from "react";
 
@@ -21,6 +23,8 @@ export type MenuCascadeSection = {
   readonly label: string;
   readonly value: ReactNode;
   readonly disabled?: boolean;
+  /** The shortcut that opens the menu at this setting, while it has something to change. */
+  readonly command?: KeybindingCommand;
   readonly popupClassName: string;
   /** On a narrow screen it is showing a list of its own, with its own way back. */
   readonly ownsBack?: boolean;
@@ -35,7 +39,21 @@ export type MenuCascade = {
   /** `event`: the press or focus change that closed a submenu. */
   readonly onOpenChange: (open: MenuCascadeOpen, event?: Event) => void;
   readonly composerOwned: boolean;
+  /** The model last picked on a provider, which choosing that provider brings back. */
+  readonly lastUsedModel?: ((instanceId: ProviderInstanceId) => string | undefined) | undefined;
 };
+
+/** Marks the trigger the model shortcut presses, as composerEventScope's marks do for the others. */
+export function markOpenToModel(trigger: HTMLElement): void {
+  trigger.dataset.openToModel = "true";
+}
+
+/** Reads and clears that mark. */
+export function takeOpenToModel(trigger: HTMLElement | null): boolean {
+  if (!trigger?.dataset.openToModel) return false;
+  delete trigger.dataset.openToModel;
+  return true;
+}
 
 export function useIsCascadeNarrow() {
   return useMediaQuery("max-sm");

@@ -83,6 +83,8 @@ export function composerTriggerModelName(
 ): string {
   const name = pickerTriggerModelName(model, provider);
   if (!provider || MODEL_MAKERS.has(provider.driverKind)) return name;
+  if (RESELLERS.has(provider.driverKind))
+    return triggerModelName(name, provider, { iconShown: false });
   // "Claude Opus 5.5" from a reseller is Claude's own "Opus 5.5".
   const comparable = (value: string) => value.toLowerCase().replace(/^claude /u, "");
   const soldElsewhere = providers.some(
@@ -93,9 +95,7 @@ export function composerTriggerModelName(
         (candidate) => comparable(pickerTriggerModelName(candidate, other)) === comparable(name),
       ),
   );
-  return soldElsewhere || RESELLERS.has(provider.driverKind)
-    ? `${provider.displayName} ${name}`
-    : name;
+  return soldElsewhere ? `${provider.displayName} ${name}` : name;
 }
 
 /** Trigger/row model name when a reseller may need to prefix itself if its icon is hidden. */

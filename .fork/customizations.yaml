@@ -4291,10 +4291,8 @@
     # directory is missing.
     - apps/web/src/components/ChatView.tsx
     # data-fork-composer-action on the send and stop buttons; the whole 24px
-    # square restyle hangs off it. Send also carries
-    # data-fork-composer-send-tone (always "flat") for the dark-mode
-    # ghost styling, and its stage-art span data-fork-composer-send-art,
-    # which the theme hides.
+    # square restyle hangs off it. Send's stage-art span also carries
+    # data-fork-composer-send-art, which the theme hides.
     - apps/web/src/components/chat/ComposerPrimaryActions.tsx
     # Keeps the compact stage-art renderer used inside the 24px send button.
     - apps/web/src/components/SidebarStageBackdrop.tsx
@@ -5705,7 +5703,8 @@
     Codex's Service Tier or Claude's Fast mode (splitServiceTier). The model, effort and mode
     shortcuts open the menu at their row, move within it, and close it when pressed on their own
     row. The permission chip stays in the composer row and opens the menu at Permission
-    (custom/PermissionsModelMenuChip.tsx); its second click closes it.
+    (custom/PermissionsModelMenuChip.tsx); its second click closes it. While the model menu is
+    disabled (a message is sending), the chip opens a permission menu of its own.
     Outside the composer (Settings and the thread model menu's checklist) the tabbed layout
     stays: a vertical rail of provider icon tabs on the left, beside a
     search field over the chosen scope's models. The rail comes after the

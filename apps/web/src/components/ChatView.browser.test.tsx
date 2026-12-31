@@ -251,6 +251,13 @@ it("a first New worktree send reaches launch while Git status is pending", async
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(launch.calls).toHaveLength(1));
   expect(launch.calls[0]?.workspaceStrategy).toEqual({ type: "worktree" });
+  /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+     A send disables the model menu, so the permission chip opens a menu of its own. */
+  await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: /^Permissions/ }).click();
+  await expect.element(page.getByRole("menuitemradio", { name: "Full access" })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  /* fork:end fork-model-picker */
   const projectCheck = page.getByText("Check project and base branch", { exact: true }).first();
   await expect.element(projectCheck).toBeVisible();
   const setup = page.getByRole("region", { name: "Worktree setup" });
@@ -1929,6 +1936,7 @@ it("a model picked for an existing thread reaches the server before any message 
 
 /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
 it("the model shortcut opens the settings menu at Model, moves to it, and closes it there", async () => {
+  await page.viewport(1280, 800);
   const thread = threadWithHistory("thread-model-shortcut", 1);
   using _environment = installFakeEnvironment([thread]);
   await using _app = await openApp(`/${ENVIRONMENT_ID}/${thread.id}`);
@@ -1942,6 +1950,10 @@ it("the model shortcut opens the settings menu at Model, moves to it, and closes
   await userEvent.keyboard("{ControlOrMeta>}{Shift>}m{/Shift}{/ControlOrMeta}");
   await expect.element(search).toBeVisible();
   await userEvent.keyboard("{ControlOrMeta>}{Shift>}m{/Shift}{/ControlOrMeta}");
+  await expect.element(page.getByRole("menuitem", { name: /^Model/ })).not.toBeInTheDocument();
+
+  // This model has no effort to change, so effort's shortcut has nothing to open.
+  await userEvent.keyboard("{ControlOrMeta>}{Shift>}e{/Shift}{/ControlOrMeta}");
   await expect.element(page.getByRole("menuitem", { name: /^Model/ })).not.toBeInTheDocument();
 });
 

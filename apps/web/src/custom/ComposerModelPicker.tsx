@@ -2,6 +2,8 @@
 /** The composer's model menu: hands ProviderModelPicker the settings after Provider and Model.
     Scheduled tasks reuse it through their own options callback, without a conversation draft.
     See `.fork/customizations.yaml#fork-model-picker`. */
+import { isReasoningSelect } from "@t3tools/client-runtime/model-traits";
+import type { ProviderInstanceId } from "@t3tools/contracts/providerInstance";
 import type { RuntimeMode } from "@t3tools/contracts/providerPolicy";
 import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
 import { useMessages } from "gt-react";
@@ -14,6 +16,7 @@ import {
 // Through the alias: a relative import type-checks against upstream's module,
 // not the shadow that adds `traitsLabel` and `cascade`.
 import { ProviderModelPicker } from "~/components/chat/ProviderModelPicker";
+import { useComposerDraftStore } from "~/composerDraftStore";
 import { MenuRadioGroup, MenuRadioItem, MenuRadioItemIndicator } from "~/components/ui/menu";
 import {
   type ComposerModelTraits,
@@ -79,7 +82,12 @@ function effortValue({ effort, toggles }: EffortTraits) {
   return parts.join(" + ") || "Options";
 }
 
-const EFFORT_ROW = { id: "effort", label: "Effort", popupClassName: "w-54" } as const;
+const EFFORT_ROW = {
+  id: "effort",
+  label: "Effort",
+  popupClassName: "w-54",
+  command: "composer.effort",
+} as const;
 const TIER_ROW = { id: "serviceTier", label: "Service tier", popupClassName: "w-59" } as const;
 
 function traitSections(input: ComposerModelTraitsInput, traits: ComposerModelTraits) {
@@ -87,10 +95,14 @@ function traitSections(input: ComposerModelTraitsInput, traits: ComposerModelTra
   // A saved model that is no longer listed: its options, read-only as they were saved.
   if (traits?.modelIsUnavailable) {
     const saved = splitServiceTier({ selects: traits.savedRows, toggles: [] });
-    const labels = saved.effortTraits.selects
-      .map((row) => getProviderOptionCurrentLabel(row))
-      .filter(Boolean);
-    const tier = saved.serviceTier && getProviderOptionCurrentLabel(saved.serviceTier.descriptor);
+    const labels = saved.effortTraits.selects.flatMap((row) => {
+      const label = getProviderOptionCurrentLabel(row);
+      if (!label) return [];
+      return isReasoningSelect(row) ? label : `${row.label}: ${label}`;
+    });
+    const tier = saved.serviceTier?.options.find(
+      (option) => option.value === saved.serviceTier?.value,
+    )?.label;
     return {
       effort: { ...EFFORT_ROW, value: labels.join(", ") || "Not available", ...readOnly },
       serviceTier: { ...TIER_ROW, value: tier || "Standard", ...readOnly },
@@ -124,11 +136,14 @@ function traitSections(input: ComposerModelTraitsInput, traits: ComposerModelTra
   return { effort, serviceTier };
 }
 
+const lastUsedModel = (instanceId: ProviderInstanceId) =>
+  useComposerDraftStore.getState().stickyModelSelectionByProvider[instanceId]?.model;
+
 export function ComposerModelPicker({
   traitsInput,
   permission,
   ...pickerProps
-}: Omit<ComponentProps<typeof ProviderModelPicker>, "traitsLabel" | "cascade"> & {
+}: Omit<ComponentProps<typeof ProviderModelPicker>, "traitsLabel" | "cascade" | "lastUsedModel"> & {
   traitsInput: ComposerModelTraitsInput;
   permission?: ComposerModelPermission;
 }) {
@@ -138,6 +153,7 @@ export function ComposerModelPicker({
     ? [
         {
           id: "permissions",
+          command: "composer.mode",
           label: "Permission",
           value:
             permission.options.find((option) => option.mode === permission.runtimeMode)?.label ??
@@ -158,6 +174,7 @@ export function ComposerModelPicker({
     <ProviderModelPicker
       {...pickerProps}
       cascade={[effort, ...permissionSections, serviceTier]}
+      lastUsedModel={lastUsedModel}
       {...(traits ? { traitsLabel: traits.trigger.label } : {})}
     />
   );

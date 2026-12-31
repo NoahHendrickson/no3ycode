@@ -54,7 +54,6 @@ import { Tooltip, TooltipPopup, TooltipProvider, TooltipTrigger } from "../ui/to
 import { isCommandPaletteOpen } from "../../commandPaletteBus";
 import { useLocalStorage } from "../../hooks/useLocalStorage";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
-import { useComposerDraftStore } from "../../composerDraftStore";
 import { registerModelPickerContent } from "../../modelPickerVisibility";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import {
@@ -498,11 +497,13 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
   const legacyDrillsIn = isCascade && (isCascadeNarrow || !legacyFits);
   const onLegacyPage = legacyDrillsIn && showLegacy && !isSearching;
   const measureLegacyRoom = (list: HTMLDivElement | null) => {
-    if (!list) return;
+    if (!list || !cascade) return;
+    const opensLeft = cascade.composerOwned;
     // The popup is placed a frame after it mounts.
-    const frame = view.requestAnimationFrame(() =>
-      setLegacyFits(list.getBoundingClientRect().left >= LEGACY_ROOM),
-    );
+    const frame = view.requestAnimationFrame(() => {
+      const { left, right } = list.getBoundingClientRect();
+      setLegacyFits((opensLeft ? left : view.innerWidth - right) >= LEGACY_ROOM);
+    });
     return () => view.cancelAnimationFrame(frame);
   };
   /** The row that opened the list is gone, so its keys would miss the list; see selectScope for the frame. */
@@ -1410,7 +1411,7 @@ export const ModelPickerContent = memo(function ModelPickerContent(props: {
     const models = modelsForInstance(instanceId).all.filter(
       (model) => !model.isUnavailable && !getModelDisabledReason?.(instanceId, model.slug),
     );
-    const last = useComposerDraftStore.getState().stickyModelSelectionByProvider[instanceId]?.model;
+    const last = cascade?.lastUsedModel?.(instanceId);
     const fallback = modelOptionsByInstance.get(instanceId)?.find((option) => option.isDefault);
     return (
       models.find((model) => model.slug === last) ??

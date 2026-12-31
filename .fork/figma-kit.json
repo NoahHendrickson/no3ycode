@@ -332,7 +332,7 @@
     "reason": "New strip (2026-12-06), its line shared with the ready-to-merge card (2026-12-07); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ModelPicker.stories.tsx": {
-    "hash": "685794634ac818a1",
+    "hash": "e86ec5512813635f",
     "node": null,
     "reason": "The cascading model menu is not drawn yet: the kit still shows the older tabbed picker (72:1081), and its Cinnabar text needs the Kit bridge"
   },

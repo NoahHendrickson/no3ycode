@@ -24,7 +24,6 @@ export function PermissionsModelMenuChip(props: ComponentProps<typeof ComposerRu
   return (
     <ComposerRuntimeModeTrigger
       {...props}
-      aria-haspopup="menu"
       onClick={(event) => {
         props.onClick?.(event);
         const trigger = event.currentTarget

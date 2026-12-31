@@ -341,7 +341,9 @@ describe("fork guard: fork-model-picker", () => {
     );
     expect(tiptap.slice(effectStart, effectEnd)).not.toMatch(/\.focus\(/u);
     // The permission chip opens this menu at Permission rather than a menu of its own.
-    expect(composer).toContain("opensModelMenu={!showProviderUnavailable}");
+    expect(composer).toContain(
+      "opensModelMenu={!showProviderUnavailable && !isModelPickerDisabled}",
+    );
     // A submenu never overlaps the menu it opens from: 4px clear, for a row 5px inside the edge.
     expect(readSibling("../components/ui/menu.tsx")).toContain("sideOffset = 9,");
     // The menu's sections come from the resolver, not from the component.

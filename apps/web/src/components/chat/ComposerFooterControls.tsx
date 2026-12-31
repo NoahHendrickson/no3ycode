@@ -44,7 +44,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
   emphasized?: boolean;
   onRuntimeModeChange: (mode: RuntimeMode) => void;
   /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
-  /** The chip opens the model menu at Permission; without a model menu it opens its own. */
+  /** The chip opens the model menu at Permission; while that menu can't open, it opens its own. */
   opensModelMenu?: boolean;
   /* fork:end fork-model-picker */
 }) {
@@ -65,7 +65,7 @@ export const ComposerFooterModeControls = memo(function ComposerFooterModeContro
   // The chip opens the same Permissions toggle used in the model picker and the overflow menu.
   const permissionsTooltip = gt`Permissions: ${{ mode: runtimeModeOption.label }}. ${{ description: runtimeModeOption.description }}`;
   /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
-  if (props.opensModelMenu) {
+  if (props.opensModelMenu && !open) {
     return (
       <Tooltip>
         <TooltipTrigger

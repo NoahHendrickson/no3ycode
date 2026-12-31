@@ -30,9 +30,11 @@ import { ModelPickerProviderGlyph } from "~/custom/icons/ModelPickerProviderGlyp
 import { useIsInletActive } from "~/custom/forkActivePalette";
 import { isPermissionsChipPress } from "~/custom/PermissionsModelMenuChip";
 import {
+  type MenuCascade,
   type MenuCascadeOpen,
   type MenuCascadeSection,
   useIsCascadeNarrow,
+  takeOpenToModel,
 } from "~/custom/modelMenuCascade";
 import { composerTriggerModelName, pickerTriggerModelName } from "~/custom/modelPickerDisplayName";
 import { useRefreshModelCatalog } from "~/custom/useRefreshModelCatalog";
@@ -142,6 +144,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
    * then these. A pick keeps the menu open, since effort usually follows a new model.
    */
   cascade?: ReadonlyArray<MenuCascadeSection>;
+  /** The model last picked on a provider, which choosing it in the cascade brings back. */
+  lastUsedModel?: MenuCascade["lastUsedModel"];
 }) {
   const composerFloatingLayerProps = useComposerMenuProps();
   const [uncontrolledIsMenuOpen, setUncontrolledIsMenuOpen] = useState(false);
@@ -160,10 +164,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   /** The setting a shortcut or the permission chip asked for, when this model has it to change. */
   const takeOpenSection = (): MenuCascadeOpen => {
     const trigger = triggerRef.current;
-    if (trigger?.dataset.openToModel) {
-      delete trigger.dataset.openToModel;
-      return { id: "model", takesFocus: true };
-    }
+    if (takeOpenToModel(trigger)) return { id: "model", takesFocus: true };
     const id = takeOpenTarget(trigger);
     return id && props.cascade?.some((section) => section.id === id && !section.disabled)
       ? { id, takesFocus: true }
@@ -187,12 +188,12 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       ? undefined
       : selectedInstanceOptions[0]);
   // The composer's trigger shows no provider icon, so its label names the provider when it must.
-  const triggerModelName = (model: ModelEsque, entry: ProviderInstanceEntry | null | undefined) =>
+  const labelModel = (model: ModelEsque, entry: ProviderInstanceEntry | null | undefined) =>
     props.isComposerOwned
       ? composerTriggerModelName(model, entry, props.instanceEntries, props.modelOptionsByInstance)
       : pickerTriggerModelName(model, entry);
   const triggerTitle = selectedModel
-    ? triggerModelName(selectedModel, activeEntry)
+    ? labelModel(selectedModel, activeEntry)
     : props.model === ANTIGRAVITY_DEFAULT_MODEL
       ? gt`Choose model`
       : props.model || gt`Choose model`;
@@ -236,7 +237,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       options: props.modelOptionsByInstance.get(selection.instanceId) ?? [],
     });
     // Same name as the single trigger title; the tooltip keeps the full names.
-    const modelName = model ? triggerModelName(model, entry) : selection.model;
+    const modelName = model ? labelModel(model, entry) : selection.model;
     return {
       ...selection,
       entry,
@@ -324,12 +325,8 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               props.isComposerOwned
                 ? [
                     "modelPicker.toggle",
-                    ...(props.cascade ?? []).flatMap(({ id }) =>
-                      id === "effort"
-                        ? "composer.effort"
-                        : id === "permissions"
-                          ? "composer.mode"
-                          : [],
+                    ...(props.cascade ?? []).flatMap(({ command, disabled }) =>
+                      command && !disabled ? command : [],
                     ),
                   ].join(" ")
                 : undefined
@@ -501,6 +498,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                     setOpenSection(next);
                   },
                   composerOwned: props.isComposerOwned === true,
+                  lastUsedModel: props.lastUsedModel,
                 },
               }
             : {})}
