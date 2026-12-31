@@ -266,7 +266,18 @@ it("a first New worktree send reaches launch while Git status is pending", async
   await expect.element(setup.getByText(/^\d\.\ds$/).first()).toBeVisible();
   await userEvent.click(setup.getByRole("button", { name: "Details" }));
   await expect.element(setup.getByText("Project", { exact: true })).toBeVisible();
+  /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+     That menu outlives the send, and its shortcut still closes it rather than opening the other. */
+  const permission = page.getByRole("menuitemradio", { name: "Full access" });
+  await userEvent.click(editor);
+  await page.getByRole("button", { name: /^Permissions/ }).click();
+  await expect.element(permission).toBeVisible();
   launch.release();
+  await expect.element(page.getByRole("button", { name: "GPT-5.4", exact: true })).toBeEnabled();
+  await expect.element(permission).toBeVisible();
+  await userEvent.keyboard("{ControlOrMeta>}{Shift>}a{/Shift}{/ControlOrMeta}");
+  await expect.element(permission).not.toBeInTheDocument();
+  /* fork:end fork-model-picker */
   await expect.element(projectCheck).not.toBeInTheDocument();
   await expect.element(editor).toHaveTextContent("Start without waiting for status");
 });

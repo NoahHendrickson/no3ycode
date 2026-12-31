@@ -4946,14 +4946,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }
         flushSync(() => setIsComposerFocused(true));
         const shell = composerFormRef.current?.closest('[data-slot="composer-shell"]');
-        const trigger = Array.from(
+        const triggers = Array.from(
           shell?.querySelectorAll<HTMLButtonElement>(
             `button[data-composer-shortcut~="${command}"]:not(:disabled)`,
           ) ?? [],
-        ).find(
+        ).filter(
           (element) =>
             !element.closest("[inert]") && element.checkVisibility({ visibilityProperty: true }),
         );
+        /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+           A permission menu opened mid-send outlives the send, beside the model menu's trigger. */
+        const trigger =
+          triggers.find((element) => element.getAttribute("aria-expanded") === "true") ??
+          triggers[0];
+        /* fork:end fork-model-picker */
         if (!trigger) return;
         if (trigger.getAttribute("aria-expanded") !== "true") closeOpenPopups();
         trigger.focus({ preventScroll: true });

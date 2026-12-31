@@ -5814,7 +5814,8 @@
     (upstream's providerTraitsMenuContent, in both the footer and the strip
     tree) are gone. Settings keeps upstream's separate traits pickers. The exported
     helpers of ModelPickerContent stay upstream's
-    verbatim and both shadows keep upstream's relative imports. Reaches every
+    verbatim, the composer's menu lives in custom/CascadeModelPicker over the
+    shadow's useModelPickerModels and useModelPickerRows, and both shadows keep upstream's relative imports. Reaches every
     entry point through ProviderModelPicker (composer and Settings). An editable select whose one value is
     already in force (Cyber Access for a login without Daybreak) offers no
     choice (composerModelTraits' offersChoice): it gets no row and stays out of
@@ -5825,6 +5826,7 @@
     - apps/web/src/overrides/components/chat/ModelPickerContent.tsx
     - apps/web/src/custom/ComposerModelPicker.tsx
     - apps/web/src/custom/ComposerModelPicker.browser.test.tsx
+    - apps/web/src/custom/CascadeModelPicker.tsx
     - apps/web/src/custom/modelMenuCascade.tsx
     - apps/web/src/custom/PermissionsModelMenuChip.tsx
     - apps/web/src/custom/composerModelTraits.ts

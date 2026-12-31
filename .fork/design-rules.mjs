@@ -270,6 +270,7 @@ export const DESIGN_LINT_ALLOWLIST = [
       CascadeSubmenu: "ComposerModelPicker",
       ModelMenuCascade: "ComposerModelPicker",
     },
+    "CascadeModelPicker.tsx": { CascadeModelPicker: "ComposerModelPicker" },
     "effortMenu.tsx": { EffortOptions: "ComposerModelPicker" },
     "minimizedQuestion.tsx": { MinimizeQuestionButton: "ComposerCards" },
     // Also drawn in a conversation's thread row.

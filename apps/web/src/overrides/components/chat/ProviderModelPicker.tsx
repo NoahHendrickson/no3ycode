@@ -28,6 +28,7 @@ import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { ModelPickerProviderGlyph } from "~/custom/icons/ModelPickerProviderGlyph";
 import { useIsInletActive } from "~/custom/forkActivePalette";
+import { CascadeModelPicker } from "~/custom/CascadeModelPicker";
 import { isPermissionsChipPress } from "~/custom/PermissionsModelMenuChip";
 import {
   type MenuCascade,
@@ -38,7 +39,11 @@ import {
 } from "~/custom/modelMenuCascade";
 import { composerTriggerModelName, pickerTriggerModelName } from "~/custom/modelPickerDisplayName";
 import { useRefreshModelCatalog } from "~/custom/useRefreshModelCatalog";
-import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
+import {
+  ModelPickerContent,
+  type ModelPickerListProps,
+  resolveModelPickerSelectedModel,
+} from "./ModelPickerContent";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
 import { ChatGptSharingControl } from "./ChatGptSharingControl";
 import { ModelEsque, getDisplayModelName } from "./providerIconUtils";
@@ -291,6 +296,36 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   }
   const traitsLabel = heldTraits ? heldTraits.label : props.traitsLabel;
 
+  const { onToggleModel } = props;
+  const listProps: ModelPickerListProps = {
+    searchInputRef,
+    environmentId: props.environmentId,
+    workspaceCwd: props.workspaceCwd ?? null,
+    activeInstanceId,
+    model: props.model,
+    ...(props.selectedModels !== undefined ? { selectedModels: props.selectedModels } : {}),
+    ...(onToggleModel
+      ? {
+          onToggleModel: (instanceId: ProviderInstanceId, model: string) => {
+            if (!props.disabled) onToggleModel(instanceId, model);
+          },
+        }
+      : {}),
+    lockedProvider: props.lockedProvider,
+    lockedContinuationGroupKey: props.lockedContinuationGroupKey ?? null,
+    instanceEntries: props.instanceEntries,
+    ...(props.keybindings ? { keybindings: props.keybindings } : {}),
+    modelOptionsByInstance: props.modelOptionsByInstance,
+    terminalOpen: props.terminalOpen ?? false,
+    onRequestClose: () => setIsMenuOpen(false),
+    ...(props.onOpenProviderSetup ? { onOpenProviderSetup: props.onOpenProviderSetup } : {}),
+    getModelDisabledReason: (instanceId, model) =>
+      props.disabled
+        ? gt`Model picker is disabled`
+        : (props.getModelDisabledReason?.(instanceId, model) ?? null),
+    onInstanceModelChange: handleInstanceModelChange,
+  };
+
   return (
     <Menu
       modal={false}
@@ -460,49 +495,23 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         className={props.cascade ? "w-63 max-sm:w-75" : "w-64"}
         data-fork-tab-menu={props.isComposerOwned ? "composer" : undefined}
       >
-        <ModelPickerContent
-          searchInputRef={searchInputRef}
-          environmentId={props.environmentId}
-          workspaceCwd={props.workspaceCwd ?? null}
-          activeInstanceId={activeInstanceId}
-          model={props.model}
-          {...(props.selectedModels !== undefined ? { selectedModels: props.selectedModels } : {})}
-          {...(props.onToggleModel
-            ? {
-                onToggleModel: (instanceId: ProviderInstanceId, model: string) => {
-                  if (!props.disabled) props.onToggleModel?.(instanceId, model);
-                },
-              }
-            : {})}
-          lockedProvider={props.lockedProvider}
-          lockedContinuationGroupKey={props.lockedContinuationGroupKey ?? null}
-          instanceEntries={props.instanceEntries}
-          {...(props.keybindings ? { keybindings: props.keybindings } : {})}
-          modelOptionsByInstance={props.modelOptionsByInstance}
-          terminalOpen={props.terminalOpen ?? false}
-          onRequestClose={() => setIsMenuOpen(false)}
-          {...(props.onOpenProviderSetup ? { onOpenProviderSetup: props.onOpenProviderSetup } : {})}
-          getModelDisabledReason={(instanceId, model) =>
-            props.disabled
-              ? gt`Model picker is disabled`
-              : (props.getModelDisabledReason?.(instanceId, model) ?? null)
-          }
-          onInstanceModelChange={handleInstanceModelChange}
-          {...(props.cascade
-            ? {
-                cascade: {
-                  sections: props.cascade,
-                  open: openSection,
-                  onOpenChange: (next, event) => {
-                    if (event && isPermissionsChipPress(event, triggerRef.current)) return;
-                    setOpenSection(next);
-                  },
-                  composerOwned: props.isComposerOwned === true,
-                  lastUsedModel: props.lastUsedModel,
-                },
-              }
-            : {})}
-        />
+        {props.cascade ? (
+          <CascadeModelPicker
+            {...listProps}
+            cascade={{
+              sections: props.cascade,
+              open: openSection,
+              onOpenChange: (next, event) => {
+                if (event && isPermissionsChipPress(event, triggerRef.current)) return;
+                setOpenSection(next);
+              },
+              composerOwned: props.isComposerOwned === true,
+              lastUsedModel: props.lastUsedModel,
+            }}
+          />
+        ) : (
+          <ModelPickerContent {...listProps} />
+        )}
         {props.selectedModels === undefined ? (
           <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} />
         ) : null}

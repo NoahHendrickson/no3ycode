@@ -4,9 +4,9 @@
  *
  * Two shadows reshape the model picker: ProviderModelPicker swaps upstream's
  * Popover for a Menu, and ModelPickerContent renders provider icon tabs over the
- * search field and the chosen provider's models. In the composer it lists settings
- * instead (Provider, Model, Effort, Permission, Service tier), each with a submenu,
- * replacing the separate traits picker. A sync that deletes either shadow
+ * search field and the chosen provider's models. The composer's menu is
+ * custom/CascadeModelPicker, which lists settings (Provider, Model, Effort, Permission,
+ * Service tier), each with a submenu, over the same models and rows. A sync that deletes either shadow
  * falls back to upstream's rail-and-list popover with no error, and a sync
  * that changes the props or helpers upstream wires between them breaks only at
  * runtime (relative imports type-check against upstream — see
@@ -33,6 +33,7 @@ const composer = readSibling("../components/chat/ChatComposer.tsx");
 const composerPicker =
   readSibling("../custom/ComposerModelPicker.tsx") + readSibling("../custom/effortMenu.tsx");
 const cascade = readSibling("../custom/modelMenuCascade.tsx");
+const cascadePicker = readSibling("../custom/CascadeModelPicker.tsx");
 const rowControl = readSibling("../custom/modelRowControl.tsx");
 
 describe("fork guard: fork-model-picker", () => {
@@ -93,6 +94,9 @@ describe("fork guard: fork-model-picker", () => {
       );
     }
     expect(picker).toContain('from "./ModelPickerContent"');
+    // The composer's menu stays out of the shadow, so a sync only meets the tabbed picker.
+    expect(content).not.toMatch(/modelMenuCascade|\bcascade\??[.:]/u);
+    expect(cascadePicker).toContain('from "~/components/chat/ModelPickerContent"');
     expect(content).toContain('from "../ui/menu"');
   });
 
@@ -183,7 +187,7 @@ describe("fork guard: fork-model-picker", () => {
     expect(content).toContain('if (storedScope === "favorites") return "favorites";');
     expect(content).toContain("<T>No pinned models yet. Pin a model to keep it here.</T>");
     expect(content).toMatch(
-      /useState<ModelPickerScope>\(\(\) =>[^;]*\? "favorites"\s*: props\.activeInstanceId/u,
+      /useState<ModelPickerScope>\(\(\) =>[^;]*\?\s*"favorites"\s*: props\.activeInstanceId/u,
     );
     expect(content).toMatch(
       /if \(stored\) return stored;\s*if \(favoriteModels\.length > 0\) return "favorites";\s*return \(\s*entryByInstanceId\.get\(props\.activeInstanceId\)/u,
@@ -212,9 +216,11 @@ describe("fork guard: fork-model-picker", () => {
     expect(content).toContain(
       "useLayoutEffect(() => registerModelPickerContent(view.document), [view]);",
     );
-    // Once for the tabbed picker, once for the composer's cascade; its submenus stamp themselves.
-    expect(content.match(/data-model-picker-content="true"/gu)?.length).toBe(2);
-    expect(content.match(/data-fork-model-picker="true"/gu)?.length).toBe(2);
+    // The tabbed picker, the composer's menu, and that menu's submenus.
+    for (const source of [content, cascadePicker]) {
+      expect(source.match(/data-model-picker-content="true"/gu)?.length).toBe(1);
+      expect(source.match(/data-fork-model-picker="true"/gu)?.length).toBe(1);
+    }
     expect(cascade).toContain('data-model-picker-content="true"');
     expect(cascade).toContain("composerFloatingLayerProps");
   });
@@ -226,8 +232,11 @@ describe("fork guard: fork-model-picker", () => {
     expect(content).toContain("setSearchQuery((query) => query + event.key);");
     // A query swaps the list for the flat results, provider shown inline.
     expect(content).toMatch(
-      /const renderModelList = \(\) => \{\s*if \(isSearching\) \{\s*return \(\s*<>\s*\{searchResults\.length > 0 \? \(\s*searchResults\.map\(\(model\) => renderModelItem\(model, true\)\)/u,
+      /const renderSearchResults = \(\) => \(\s*<>\s*\{searchResults\.length > 0 \? \(\s*searchResults\.map\(\(model\) => renderModelItem\(model, true\)\)/u,
     );
+    for (const source of [content, cascadePicker]) {
+      expect(source).toContain("if (isSearching) return renderSearchResults();");
+    }
     expect(content).toContain(".filter((model) => matchesLockedProvider(model))");
     // Escape clears a query before it can close the menu.
     expect(content).toMatch(/if \(event\.key === "Escape" && searchQuery\) \{/u);
@@ -248,7 +257,7 @@ describe("fork guard: fork-model-picker", () => {
       '"opacity-0 transition-opacity group-hover:opacity-100 group-data-highlighted:opacity-100"',
     );
     expect(content).toMatch(
-      /event\.preventDefault\(\);\s*event\.stopPropagation\(\);\s*setPlacementPins\(\(current\) => current \?\? favoritesSet\);\s*void toggleFavorite\(model\.instanceId, model\.slug\);/u,
+      /event\.preventDefault\(\);\s*event\.stopPropagation\(\);\s*pinPlacement\(\);\s*void toggleFavorite\(model\.instanceId, model\.slug\);/u,
     );
     // Rows keep the provider's order, and a pin never moves a row while the menu is open.
     expect(content).not.toContain("groupFavorites: true");
@@ -306,7 +315,9 @@ describe("fork guard: fork-model-picker", () => {
     // traits; only Settings closes on a pick.
     expect(picker).toContain("if (!props.cascade) setIsMenuOpen(false);");
     expect(composerPicker).toContain("cascade={[effort, ...permissionSections, serviceTier]}");
-    expect(content).toContain("sections={[providerSection, modelSection, ...cascade.sections]}");
+    expect(cascadePicker).toContain(
+      "sections={[providerSection, modelSection, ...cascade.sections]}",
+    );
     expect(content).toContain("closeOnClick={false}");
     // Nothing pulls focus into the editor while the picker stays open across
     // a pick: ChatView's post-pick focusAtEnd stands down, and the editor's
