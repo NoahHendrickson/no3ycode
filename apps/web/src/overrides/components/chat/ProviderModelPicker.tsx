@@ -167,12 +167,12 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const [openSection, setOpenSection] = useState<MenuCascadeOpen>(null);
   if (!isMenuOpen && openSection !== null) setOpenSection(null);
   /** The setting a shortcut or the permission chip asked for, when this model has it to change. */
-  const takeOpenSection = (): MenuCascadeOpen => {
+  const takeOpenSection = (shortcutAt: number): MenuCascadeOpen => {
     const trigger = triggerRef.current;
-    if (takeOpenToModel(trigger)) return { id: "model", takesFocus: true };
+    if (takeOpenToModel(trigger)) return { id: "model", shortcutAt };
     const id = takeOpenTarget(trigger);
     return id && props.cascade?.some((section) => section.id === id && !section.disabled)
-      ? { id, takesFocus: true }
+      ? { id, shortcutAt }
       : null;
   };
   const size = props.size ?? "sm";
@@ -367,7 +367,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
                 : undefined
             }
             onClick={(event) => {
-              const target = takeOpenSection();
+              const target = takeOpenSection(event.timeStamp);
               // Its own shortcut closes the menu; another setting's moves within it.
               if (!target || target.id === openSection?.id) return;
               // Not the menu's own handler, which would also light the first row.

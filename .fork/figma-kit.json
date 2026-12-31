@@ -333,8 +333,7 @@
   },
   "apps/fork-storybook/stories/fork/ModelPicker.stories.tsx": {
     "hash": "e86ec5512813635f",
-    "node": null,
-    "reason": "The cascading model menu is not drawn yet: the kit still shows the older tabbed picker (72:1081), and its Cinnabar text needs the Kit bridge"
+    "node": "822:501"
   },
   "apps/fork-storybook/stories/fork/MusicStrip.stories.tsx": {
     "hash": "e00b18203fee0a1b",
