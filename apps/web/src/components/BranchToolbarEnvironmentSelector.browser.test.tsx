@@ -41,6 +41,13 @@ vi.mock(import("~/state/use-atom-command"), () => ({
   }) as never,
 }));
 
+// The trigger reads its machine's connection; no environment is connected here.
+vi.mock(import("~/state/presentation"), async () => {
+  const { Atom } = await import("effect/reactivity");
+  const presentation = Atom.make(null);
+  return { environmentPresentations: { presentationAtom: () => presentation } } as never;
+});
+
 import "~/index.css";
 import { render } from "../../test/render";
 import type { EnvironmentOption } from "./BranchToolbar.logic";

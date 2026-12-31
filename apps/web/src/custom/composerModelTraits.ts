@@ -1,3 +1,4 @@
+// oxlint-disable t3code/no-untranslated-copy -- fork copy stays English (fork-i18n-catalog)
 /**
  * Resolves the composer's model traits for the fork's combined model menu —
  * see `.fork/customizations.yaml#fork-model-picker`.
@@ -96,6 +97,61 @@ export function selectToggle(descriptor: SelectDescriptor) {
 }
 
 const STANDARD_OPTION_IDS = new Set(["default", "standard"]);
+
+const SERVICE_TIER_IDS = new Set(["fastMode", "serviceTier"]);
+const FAST_DESCRIPTION = "Faster replies, more usage";
+
+/** The model's speed as a choice of tiers, whichever way its provider states it: Claude's Fast
+    Mode switch or Codex's Service Tier select. */
+function resolveServiceTier(descriptor: ProviderOptionDescriptor) {
+  if (descriptor.type === "boolean") {
+    return {
+      descriptor,
+      options: [
+        { value: false, label: "Standard", description: "Normal speed" },
+        { value: true, label: "Fast", description: descriptor.description ?? FAST_DESCRIPTION },
+      ],
+      value: descriptor.currentValue === true,
+    };
+  }
+  return {
+    descriptor,
+    options: descriptor.options.map((option) => ({
+      value: option.id,
+      label: option.label,
+      description:
+        option.description ??
+        (STANDARD_OPTION_IDS.has(option.id)
+          ? "Normal speed"
+          : option.id === "fast"
+            ? FAST_DESCRIPTION
+            : undefined),
+    })),
+    value:
+      getProviderOptionCurrentValue(descriptor) ??
+      descriptor.options.find((option) => option.isDefault)?.id,
+  };
+}
+
+/** The model menu's own Service tier setting, apart from what its Effort setting holds. */
+export function splitServiceTier<
+  T extends {
+    readonly selects: ReadonlyArray<ProviderOptionDescriptor>;
+    readonly toggles: ReadonlyArray<TraitToggle>;
+  },
+>(traits: T) {
+  const descriptor = [...traits.selects, ...traits.toggles.map((toggle) => toggle.descriptor)].find(
+    (candidate) => SERVICE_TIER_IDS.has(candidate.id),
+  );
+  return {
+    serviceTier: descriptor ? resolveServiceTier(descriptor) : null,
+    effortTraits: {
+      ...traits,
+      selects: traits.selects.filter((select) => select !== descriptor),
+      toggles: traits.toggles.filter((toggle) => toggle.descriptor !== descriptor),
+    },
+  };
+}
 
 /**
  * The effort menu keeps one order whatever the provider lists: the rest in the provider's order,

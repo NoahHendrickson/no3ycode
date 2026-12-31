@@ -3,14 +3,13 @@
  * `.fork/customizations.yaml#fork-model-picker`.
  *
  * Upstream's file with three changes. The Popover shell becomes a Base UI
- * Menu holding provider icon tabs, search and the chosen provider's models
- * (ModelPickerContent's shadow renders them). Non-modal like the popover
+ * Menu whose content ModelPickerContent's shadow renders. Non-modal like the popover
  * it replaces; upstream's own wheel/touch lock still guards the page.
  * The trigger shows the same ModelPickerProviderGlyph used in the menu and
  * drops the provider name ("Opus 5.5", not "Claude Opus 5.5"). And an
- * optional `traits` slot (the composer's ComposerModelPicker fills it) adds
- * the reasoning label to the trigger and its panel under the model list,
- * keeping the menu open on a pick.
+ * optional `cascade` (the composer's ComposerModelPicker fills it) turns the
+ * menu into a list of settings with a submenu each, Provider and Model first,
+ * and keeps it open on a pick; `traitsLabel` adds the reasoning to the trigger.
  *
  * The `compact` prop (dropped upstream in #11002, since restored) caps the
  * trigger's width from the fork's footer (custom/composerModelSlotCompact.ts)
@@ -22,23 +21,20 @@ import type { ProviderInstanceId, ProviderDriverKind } from "@t3tools/contracts/
 import type { EnvironmentId } from "@t3tools/contracts/baseSchemas";
 import type { ResolvedKeybindingsConfig } from "@t3tools/contracts/keybindings";
 import { T, useGT, plural, part } from "gt-react";
-import {
-  type ComponentProps,
-  createContext,
-  memo,
-  type ReactNode,
-  useEffect,
-  useEffectEvent,
-  useRef,
-  useState,
-} from "react";
+import { createContext, memo, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Badge } from "../ui/badge";
-import { Menu, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";
+import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";
 import { isElementOfAnyWindow } from "~/lib/ownerWindow";
 import { cn } from "~/lib/utils";
 import { ModelPickerProviderGlyph } from "~/custom/icons/ModelPickerProviderGlyph";
 import { useIsInletActive } from "~/custom/forkActivePalette";
-import { pickerTriggerModelName } from "~/custom/modelPickerDisplayName";
+import { isPermissionsChipPress } from "~/custom/PermissionsModelMenuChip";
+import {
+  type MenuCascadeOpen,
+  type MenuCascadeSection,
+  useIsCascadeNarrow,
+} from "~/custom/modelMenuCascade";
+import { composerTriggerModelName, pickerTriggerModelName } from "~/custom/modelPickerDisplayName";
 import { useRefreshModelCatalog } from "~/custom/useRefreshModelCatalog";
 import { ModelPickerContent, resolveModelPickerSelectedModel } from "./ModelPickerContent";
 import { retainedModelWhileProviderLocked } from "./ProviderModelPicker.logic";
@@ -50,7 +46,7 @@ import {
   type ProviderInstanceEntry,
 } from "../../providerInstances";
 import { ComposerControl, type ComposerControlSize } from "./ComposerControl";
-import { useComposerMenuProps } from "./composerEventScope";
+import { takeOpenTarget, useComposerMenuProps } from "./composerEventScope";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
@@ -139,19 +135,13 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   onOpenProviderSetup?: (instanceId: ProviderInstanceId) => void;
   getModelDisabledReason?: (instanceId: ProviderInstanceId, model: string) => string | null;
   onInstanceModelChange: (instanceId: ProviderInstanceId, model: string) => void;
+  /** The selected model's reasoning, after its name on the trigger. */
+  traitsLabel?: string;
   /**
-   * The selected model's reasoning: its trigger label, plus either a read-only panel under the
-   * list (an unlisted saved model) or a layer, popup-level content such as the effort menu that a
-   * row control opens (rendered here so it sits outside every row).
+   * Lists settings in place of the models, each with its choices in a submenu: Provider, Model,
+   * then these. A pick keeps the menu open, since effort usually follows a new model.
    */
-  traits?: { label: string; panel?: ReactNode; layer?: ReactNode };
-  /** A row's control before its pin (see ModelPickerContent). */
-  renderRowControl?: ComponentProps<typeof ModelPickerContent>["renderRowControl"];
-  /**
-   * The composer's combined menu: a pick keeps it open (effort usually
-   * follows a new model) at one width, whether or not the model has traits.
-   */
-  combined?: boolean;
+  cascade?: ReadonlyArray<MenuCascadeSection>;
 }) {
   const composerFloatingLayerProps = useComposerMenuProps();
   const [uncontrolledIsMenuOpen, setUncontrolledIsMenuOpen] = useState(false);
@@ -163,6 +153,22 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   }, [isMenuOpen]);
   const gt = useGT();
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const isCascadeNarrow = useIsCascadeNarrow();
+  const [openSection, setOpenSection] = useState<MenuCascadeOpen>(null);
+  if (!isMenuOpen && openSection !== null) setOpenSection(null);
+  /** The setting a shortcut or the permission chip asked for, when this model has it to change. */
+  const takeOpenSection = (): MenuCascadeOpen => {
+    const trigger = triggerRef.current;
+    if (trigger?.dataset.openToModel) {
+      delete trigger.dataset.openToModel;
+      return { id: "model", takesFocus: true };
+    }
+    const id = takeOpenTarget(trigger);
+    return id && props.cascade?.some((section) => section.id === id && !section.disabled)
+      ? { id, takesFocus: true }
+      : null;
+  };
   const size = props.size ?? "sm";
 
   const activeEntry =
@@ -180,8 +186,13 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     (activeEntry?.driverKind === "opencode" || activeEntry?.driverKind === "antigravity"
       ? undefined
       : selectedInstanceOptions[0]);
+  // The composer's trigger shows no provider icon, so its label names the provider when it must.
+  const triggerModelName = (model: ModelEsque, entry: ProviderInstanceEntry | null | undefined) =>
+    props.isComposerOwned
+      ? composerTriggerModelName(model, entry, props.instanceEntries, props.modelOptionsByInstance)
+      : pickerTriggerModelName(model, entry);
   const triggerTitle = selectedModel
-    ? pickerTriggerModelName(selectedModel, activeEntry)
+    ? triggerModelName(selectedModel, activeEntry)
     : props.model === ANTIGRAVITY_DEFAULT_MODEL
       ? gt`Choose model`
       : props.model || gt`Choose model`;
@@ -209,7 +220,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   const handleInstanceModelChange = (instanceId: ProviderInstanceId, model: string) => {
     if (props.disabled) return;
     props.onInstanceModelChange(instanceId, model);
-    if (!props.combined) setIsMenuOpen(false);
+    if (!props.cascade) setIsMenuOpen(false);
   };
 
   const shortcutLabel = props.keybindings
@@ -225,7 +236,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
       options: props.modelOptionsByInstance.get(selection.instanceId) ?? [],
     });
     // Same name as the single trigger title; the tooltip keeps the full names.
-    const modelName = model ? pickerTriggerModelName(model, entry) : selection.model;
+    const modelName = model ? triggerModelName(model, entry) : selection.model;
     return {
       ...selection,
       entry,
@@ -275,25 +286,32 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     label: string | undefined;
   } | null>(null);
   if ((heldTraits?.key ?? null) !== holdKey) {
-    setHeldTraits(holdKey === null ? null : { key: holdKey, label: props.traits?.label });
+    setHeldTraits(holdKey === null ? null : { key: holdKey, label: props.traitsLabel });
   }
-  const traitsLabel = heldTraits ? heldTraits.label : props.traits?.label;
+  const traitsLabel = heldTraits ? heldTraits.label : props.traitsLabel;
 
   return (
     <Menu
       modal={false}
       open={isMenuOpen}
-      onOpenChange={(open) => {
+      onOpenChange={(open, details) => {
         if (props.disabled) {
           setIsMenuOpen(false);
           return;
         }
+        // A narrow screen's choices replace the list, so Escape steps back to it first.
+        if (!open && details.reason === "escape-key" && isCascadeNarrow && openSection) {
+          setOpenSection(null);
+          return;
+        }
+        if (!open && isPermissionsChipPress(details.event, triggerRef.current)) return;
         setIsMenuOpen(open);
       }}
     >
       <MenuTrigger
         render={
           <ComposerControl
+            ref={triggerRef}
             aria-label={
               props.triggerAriaLabel ?? props.triggerLabel ?? allModelNames ?? triggerLabel
             }
@@ -301,10 +319,32 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
             data-chat-provider-model-picker="true"
             // Inlet hangs the composer's menu from this button (theme.custom.inlet-menus.css).
             data-fork-tab-trigger={props.isComposerOwned ? "" : undefined}
-            // Effort lives in this menu, so Mod+Shift+E opens it like upstream's TraitsPicker.
+            // The settings whose shortcuts open this menu, each at its own submenu.
             data-composer-shortcut={
-              props.isComposerOwned && props.traits ? "composer.effort" : undefined
+              props.isComposerOwned
+                ? [
+                    "modelPicker.toggle",
+                    ...(props.cascade ?? []).flatMap(({ id }) =>
+                      id === "effort"
+                        ? "composer.effort"
+                        : id === "permissions"
+                          ? "composer.mode"
+                          : [],
+                    ),
+                  ].join(" ")
+                : undefined
             }
+            onClick={(event) => {
+              const target = takeOpenSection();
+              // Its own shortcut closes the menu; another setting's moves within it.
+              if (!target || target.id === openSection?.id) return;
+              // Not the menu's own handler, which would also light the first row.
+              (
+                event as typeof event & { preventBaseUIHandler?: () => void }
+              ).preventBaseUIHandler?.();
+              setOpenSection(target);
+              if (!isMenuOpen) setIsMenuOpen(true);
+            }}
             className={cn(
               "min-w-0 justify-between whitespace-nowrap",
               props.compact ? "max-w-42 shrink-0" : "max-w-48 shrink sm:max-w-56",
@@ -318,8 +358,19 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           className={cn("flex min-w-0 flex-1 items-center", size === "xs" ? "gap-1" : "gap-1.5")}
         >
           {/* An aggregate label claims no provider; several selected models
-              stack their glyphs. */}
-          {props.triggerLabel !== undefined ? null : selectedEntries ? (
+              stack their glyphs. The composer's trigger is words alone: two accounts on one
+              provider keep their initials. */}
+          {props.triggerLabel !== undefined ? null : props.isComposerOwned ? (
+            instanceBadgeText && !selectedEntries ? (
+              <span
+                aria-hidden="true"
+                className="shrink-0 text-muted-foreground"
+                data-fork-model-account=""
+              >
+                {instanceBadgeText}
+              </span>
+            ) : null
+          ) : selectedEntries ? (
             <span className="flex shrink-0 items-center -space-x-1" aria-hidden="true">
               {selectedEntries
                 .slice(0, 3)
@@ -409,12 +460,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         {...(props.isComposerOwned
           ? { side: "top" as const, collisionAvoidance: { side: "none" as const } }
           : {})}
-        className={props.combined ? "w-72" : "w-64"}
+        className={props.cascade ? "w-63 max-sm:w-75" : "w-64"}
         data-fork-tab-menu={props.isComposerOwned ? "composer" : undefined}
       >
-        {/* Before the list: its portal leaves focus guards here, and the list must stay the last child
-            for its `last:-mb-1`, or opening the layer grows the menu. */}
-        {props.traits?.layer}
         <ModelPickerContent
           searchInputRef={searchInputRef}
           environmentId={props.environmentId}
@@ -443,20 +491,20 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
               : (props.getModelDisabledReason?.(instanceId, model) ?? null)
           }
           onInstanceModelChange={handleInstanceModelChange}
-          {...(props.renderRowControl ? { renderRowControl: props.renderRowControl } : {})}
+          {...(props.cascade
+            ? {
+                cascade: {
+                  sections: props.cascade,
+                  open: openSection,
+                  onOpenChange: (next, event) => {
+                    if (event && isPermissionsChipPress(event, triggerRef.current)) return;
+                    setOpenSection(next);
+                  },
+                  composerOwned: props.isComposerOwned === true,
+                },
+              }
+            : {})}
         />
-        {props.traits?.panel ? (
-          <>
-            {/* Edge to edge: the popup's scroll wrapper pads its children by
-                4px, so the rule pulls back out by the same amount. It ends at
-                the wrapper's padding box, so nothing scrolls sideways. */}
-            <MenuSeparator className="-mx-1 my-0" />
-            {/* Stamped like the model list above, so the wheel lock lets the popup
-                scroll from here and modelPickerHoldsFocus counts the panel's
-                controls as inside the picker. */}
-            <div data-model-picker-content="true">{props.traits.panel}</div>
-          </>
-        ) : null}
         {props.selectedModels === undefined ? (
           <ChatGptSharingControl provider={activeEntry?.snapshot ?? null} />
         ) : null}

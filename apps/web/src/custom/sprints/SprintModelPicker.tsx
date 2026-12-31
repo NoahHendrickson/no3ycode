@@ -42,7 +42,7 @@ export function SprintModelPicker(props: {
         onChange({ instanceId, model });
     },
   };
-  if (instance === undefined) return <ProviderModelPicker {...pickerProps} combined />;
+  if (instance === undefined) return <ProviderModelPicker {...pickerProps} cascade={[]} />;
   return (
     <ComposerModelPicker
       {...pickerProps}

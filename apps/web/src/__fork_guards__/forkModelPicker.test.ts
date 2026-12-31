@@ -3,10 +3,10 @@
  * Fork guard — see `.fork/customizations.yaml#fork-model-picker`.
  *
  * Two shadows reshape the model picker: ProviderModelPicker swaps upstream's
- * Popover for a Menu, and ModelPickerContent renders a rail of provider icon
- * tabs beside the search field and the chosen provider's models. In the composer,
- * ComposerModelPicker puts effort on the selected row and the other traits in a
- * panel under the list, replacing the separate traits picker. A sync that deletes either shadow
+ * Popover for a Menu, and ModelPickerContent renders provider icon tabs over the
+ * search field and the chosen provider's models. In the composer it lists settings
+ * instead (Provider, Model, Effort, Permission, Service tier), each with a submenu,
+ * replacing the separate traits picker. A sync that deletes either shadow
  * falls back to upstream's rail-and-list popover with no error, and a sync
  * that changes the props or helpers upstream wires between them breaks only at
  * runtime (relative imports type-check against upstream — see
@@ -17,14 +17,12 @@ import * as NodeFS from "node:fs";
 import * as NodeURL from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 
-import { FORK_MARKER_ATTRIBUTE, FORK_MARKER_VALUE } from "../custom/forkMarker";
 import { cssRules } from "./cssRules";
 
 function readSibling(relativePath: string): string {
   return NodeFS.readFileSync(NodeURL.fileURLToPath(new URL(relativePath, import.meta.url)), "utf8");
 }
 
-const MARKER = `:root[${FORK_MARKER_ATTRIBUTE}="${FORK_MARKER_VALUE}"]`;
 const theme = readSibling("../theme.custom.css");
 const content = readSibling("../overrides/components/chat/ModelPickerContent.tsx");
 const picker = readSibling("../overrides/components/chat/ProviderModelPicker.tsx");
@@ -34,6 +32,7 @@ const visibility = readSibling("../modelPickerVisibility.ts");
 const composer = readSibling("../components/chat/ChatComposer.tsx");
 const composerPicker =
   readSibling("../custom/ComposerModelPicker.tsx") + readSibling("../custom/effortMenu.tsx");
+const cascade = readSibling("../custom/modelMenuCascade.tsx");
 const rowControl = readSibling("../custom/modelRowControl.tsx");
 
 describe("fork guard: fork-model-picker", () => {
@@ -100,9 +99,7 @@ describe("fork guard: fork-model-picker", () => {
   it("swaps only the Popover shell for a non-modal Menu", () => {
     expect(upstreamPicker).toContain('from "../ui/popover"');
     expect(picker).not.toContain('from "../ui/popover"');
-    expect(picker).toContain(
-      'import { Menu, MenuPopup, MenuSeparator, MenuTrigger } from "../ui/menu";',
-    );
+    expect(picker).toContain('import { Menu, MenuPopup, MenuTrigger } from "../ui/menu";');
     // Non-modal like the popover it replaces; upstream's wheel lock stays.
     expect(picker).toMatch(/<Menu\s+modal=\{false\}/u);
     expect(picker).toContain('closest("[data-model-picker-content]")');
@@ -112,11 +109,15 @@ describe("fork guard: fork-model-picker", () => {
     expect(picker).toMatch(/<MenuPopup\s+\{\.\.\.floatingLayerProps\}/u);
   });
 
-  it("shows the menu's provider icon in the trigger and keeps Gemini and GPT in model names", () => {
-    // Trigger: both the composer and Settings show ModelPickerProviderGlyph
-    // (the same Claude/Codex/provider marks as the menu), and no stylesheet
-    // rule hides the trigger icon.
-    expect(picker.match(/pickerTriggerModelName\(/gu)).toHaveLength(2);
+  it("shows the provider icon in Settings' trigger only and keeps Gemini and GPT in model names", () => {
+    // Settings' trigger shows ModelPickerProviderGlyph (the same Claude/Codex/provider marks as
+    // the menu); the composer's is words alone, so its label may have to name the provider.
+    expect(picker).toMatch(
+      /props\.isComposerOwned\s*\? composerTriggerModelName\([^)]*\)\s*: pickerTriggerModelName\(/u,
+    );
+    expect(picker).toMatch(
+      /props\.triggerLabel !== undefined \? null : props\.isComposerOwned \? \(/u,
+    );
     expect(picker).toMatch(/\{activeEntry \? \(\s*<ModelPickerProviderGlyph/u);
     expect(picker.match(/<ModelPickerProviderGlyph\b/gu)).toHaveLength(2);
     expect(picker).not.toContain("composerIconClassName");
@@ -161,8 +162,8 @@ describe("fork guard: fork-model-picker", () => {
     expect(content).toContain("<ModelPickerProviderGlyph");
     // Vertical stack: horizontal provider tabs at top, then search, then models.
     const tabsAt = content.indexOf("{renderProviderTabs()}");
-    const searchAt = content.indexOf("aria-label={gt`Search models`}");
-    const listAt = content.indexOf("{renderModelList()}");
+    const searchAt = content.indexOf("{searchField}", tabsAt);
+    const listAt = content.indexOf("{renderModelList()}", tabsAt);
     expect(tabsAt).toBeGreaterThan(-1);
     expect(searchAt).toBeGreaterThan(tabsAt);
     expect(listAt).toBeGreaterThan(searchAt);
@@ -211,8 +212,11 @@ describe("fork guard: fork-model-picker", () => {
     expect(content).toContain(
       "useLayoutEffect(() => registerModelPickerContent(view.document), [view]);",
     );
-    expect(content.match(/data-model-picker-content="true"/gu)?.length).toBe(1);
-    expect(content.match(/data-fork-model-picker="true"/gu)?.length).toBe(1);
+    // Once for the tabbed picker, once for the composer's cascade; its submenus stamp themselves.
+    expect(content.match(/data-model-picker-content="true"/gu)?.length).toBe(2);
+    expect(content.match(/data-fork-model-picker="true"/gu)?.length).toBe(2);
+    expect(cascade).toContain('data-model-picker-content="true"');
+    expect(cascade).toContain("composerFloatingLayerProps");
   });
 
   it("searches every provider's models as one flat list", () => {
@@ -278,8 +282,7 @@ describe("fork guard: fork-model-picker", () => {
     // Upstream's ⋯-menu traits wiring is dropped too, not left built and unread.
     expect(composer).not.toMatch(/renderProviderTraitsMenuContent\(/u);
     expect(composer).not.toMatch(/^\s*traitsMenuContent=/mu);
-    // The trigger reads "Opus 5.5 High"; the panel sits under the pages, and a
-    // pick keeps the menu open so effort can follow.
+    // The trigger reads "Opus 5.5 High", and a pick keeps the menu open so effort can follow.
     expect(picker).toContain("data-chat-provider-model-picker-traits");
     // The traits label truncates inside the trigger's max width and trims its
     // text-box to align on the same baseline as the model label.
@@ -289,9 +292,6 @@ describe("fork guard: fork-model-picker", () => {
     expect(
       picker.match(/size === "xs" && "@max-\[640px\]\/composer-surface:hidden"/gu),
     ).toHaveLength(1);
-    // The panel is stamped like the pages, so the wheel lock and
-    // modelPickerHoldsFocus both count its controls as inside the picker.
-    expect(picker).toContain('<div data-model-picker-content="true">{props.traits.panel}</div>');
     // Anchored to the trigger's right edge, which stays put as the label changes length.
     expect(picker).toContain('align={props.isComposerOwned ? "end" : "start"}');
     // The composer's menu stays above the trigger as its pages change height;
@@ -304,10 +304,9 @@ describe("fork guard: fork-model-picker", () => {
     );
     // Every pick in the composer keeps it open, even from a model without
     // traits; only Settings closes on a pick.
-    expect(picker).toContain("if (!props.combined) setIsMenuOpen(false);");
-    expect(composerPicker).toMatch(
-      /<ProviderModelPicker\s+\{\.\.\.pickerProps\}[\s\S]*?\n\s+combined\n/u,
-    );
+    expect(picker).toContain("if (!props.cascade) setIsMenuOpen(false);");
+    expect(composerPicker).toContain("cascade={[effort, ...permissionSections, serviceTier]}");
+    expect(content).toContain("sections={[providerSection, modelSection, ...cascade.sections]}");
     expect(content).toContain("closeOnClick={false}");
     // Nothing pulls focus into the editor while the picker stays open across
     // a pick: ChatView's post-pick focusAtEnd stands down, and the editor's
@@ -341,47 +340,15 @@ describe("fork guard: fork-model-picker", () => {
       /^\}, \[\s*cursor,[\s\S]*?editor,[\s\S]*?skillLabelFor,[\s\S]*?value,\s*\]\);/u,
     );
     expect(tiptap.slice(effectStart, effectEnd)).not.toMatch(/\.focus\(/u);
-    // Effort sits on the selected model's row as a plain button; a click opens the effort menu,
-    // a submenu rendered outside every row (the picker's layer) and anchored to that button, so
-    // the shared row carries one control slot and no event suppression.
-    expect(content).toMatch(
-      /<RowControlSlot\s+render=\{props\.renderRowControl\}[\s\S]*?onPick=\{\(\) => chooseModel\(model\)\}/u,
-    );
-    expect(content).not.toContain("isInRowControl");
-    expect(content).not.toMatch(/selectedRowControl|rowPreview/u);
-    expect(picker).toContain("{props.traits?.layer}");
-    expect(composerPicker).not.toContain("SubmenuTrigger");
-    expect(composerPicker).toMatch(
-      /<MenuPopup\s+anchor=\{anchor\}\s+side=\{props\.dropdown \? "bottom" : "top"\}\s+align=\{props\.dropdown \? "end" : "center"\}\s+sideOffset=\{4\}/u,
-    );
-    // Other rows preview the effort by the pick's own rule (thread options included).
-    expect(composerPicker).toContain("resolvePickOptions({");
-    expect(readSibling("../components/chat/useComposerSelection.ts")).toContain(
-      "const pickOptions = resolvePickOptions({",
-    );
+    // The permission chip opens this menu at Permission rather than a menu of its own.
+    expect(composer).toContain("opensModelMenu={!showProviderUnavailable}");
+    // A submenu never overlaps the menu it opens from: 4px clear, for a row 5px inside the edge.
+    expect(readSibling("../components/ui/menu.tsx")).toContain("sideOffset = 9,");
     // The menu's sections come from the resolver, not from the component.
     expect(readSibling("../custom/composerModelTraits.ts")).toMatch(/selects,\s*toggles,/u);
     expect(composerPicker).not.toContain("Slider");
     expect(composerPicker).not.toMatch(/<Tabs\b/u);
-    // Toggles are checkbox rows in the effort menu, not a panel under the list, so the model
-    // menu's height never depends on the model; only an unlisted model's saved options show there.
+    // Toggles are checkbox rows after the levels, so the menu's height never depends on the model.
     expect(composerPicker).toContain("<MenuPrimitive.CheckboxItem");
-    // Its popup is stamped like the model menu's (wheel lock, focus checks, composer layer).
-    expect(composerPicker).toContain('data-model-picker-content="true"');
-    expect(composerPicker).toContain("composerFloatingLayerProps");
-    expect(composerPicker).toMatch(
-      /traits\.modelIsUnavailable\s*\?\s*\{ panel: <UnavailableModelTraits/u,
-    );
-  });
-
-  it("rounds every picker popup level to 8px, scoped to the picker", () => {
-    // Submenu popups are slotted menu-sub-content, not menu-popup.
-    const popup = cssRules(theme).find((rule) =>
-      rule.selector.includes(
-        ':is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker])',
-      ),
-    );
-    expect(popup?.selector).toContain(MARKER);
-    expect(popup?.body).toMatch(/--fork-menu-radius:\s*0\.5rem;/u);
   });
 });

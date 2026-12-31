@@ -4934,13 +4934,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           });
         }
       },
-      toggleModelPicker: () => {
-        if (isComposerModelPickerOpen) {
-          setIsComposerModelPickerOpen(false);
-        } else {
-          openModelPickerStable();
-        }
-      },
+      /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker
+         The menu lists settings, so this shortcut opens it at Model as effort's does at Effort. */
+      toggleModelPicker: () => composerRef.current?.openControl("modelPicker.toggle"),
+      /* fork:end fork-model-picker */
       openControl: (command) => {
         if (composerBlurFrameRef.current !== null) {
           window.cancelAnimationFrame(composerBlurFrameRef.current);
@@ -4961,6 +4958,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         trigger.focus({ preventScroll: true });
         if (command === "composer.mode") markOpenToPermissions(trigger);
         if (command === "composer.effort") markOpenToEffort(trigger);
+        /* fork:begin fork-model-picker — see .fork/customizations.yaml#fork-model-picker */
+        if (command === "modelPicker.toggle") trigger.dataset.openToModel = "true";
+        /* fork:end fork-model-picker */
         trigger.click();
       },
       compactContext: compactThreadContextStable,
@@ -5245,9 +5245,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   // Model compact uses upstream widths. The model picker carries the traits
   // (fork-model-picker), so no width ever strands them in a second control.
   const composerModelControls = showProviderUnavailable ? null : (
-    <>
+    <RuntimeModeLimitsTargetContext value={runtimeModeLimitsFor}>
       <ComposerModelPicker
         traitsInput={providerTraitsPickerInput}
+        permission={{
+          runtimeMode: compatibleRuntimeMode,
+          options: compatibleRuntimeModeOptions,
+          onChange: handleRuntimeModeChange,
+        }}
         environmentId={environmentId}
         workspaceCwd={gitCwd}
         isComposerOwned
@@ -5329,7 +5334,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }}
         onOpenProviderSetup={onOpenProviderSetup}
       />
-    </>
+    </RuntimeModeLimitsTargetContext>
   );
 
   const composerModeControls = (
@@ -5351,7 +5356,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           {providerSetupInstanceId ? "Open provider settings" : "No provider available"}
         </ComposerControl>
       ) : null}
-      {isComposerFooterCompact ? (
+      {isComposerFooterCompact && showProviderUnavailable ? (
         <CompactComposerControlsMenu
           runtimeMode={compatibleRuntimeMode}
           runtimeModeOptions={compatibleRuntimeModeOptions}
@@ -5366,6 +5371,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           size="sm"
           hidden={hiddenThread}
           onRuntimeModeChange={handleRuntimeModeChange}
+          opensModelMenu={!showProviderUnavailable}
         />
       )}
     </RuntimeModeLimitsTargetContext>

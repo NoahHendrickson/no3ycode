@@ -137,7 +137,6 @@ export function ThreadModelMenu(props: {
       effort.model === key.model;
     return (
       <EffortValue
-        dropdown
         quiet={threadModelIndex(models, key) === -1}
         traits={found.traits}
         open={open}
@@ -190,7 +189,6 @@ export function ThreadModelMenu(props: {
         {/* Before the list, as ProviderModelPicker's layer: its focus guards would grow the menu. */}
         {effort && openTraits ? (
           <EffortMenu
-            dropdown
             input={openTraits.input}
             traits={openTraits.traits}
             anchor={effort.anchor}
@@ -198,7 +196,6 @@ export function ThreadModelMenu(props: {
             takesFocus={effort.byKeyboard}
             writesCurrent={threadModelIndex(models, effort) === -1}
             onClose={closeEffort}
-            composerOwned={false}
           />
         ) : null}
         <div className="flex min-h-8 items-center gap-3 px-3">

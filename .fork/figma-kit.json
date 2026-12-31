@@ -263,11 +263,11 @@
     "node": "321:869"
   },
   "apps/fork-storybook/stories/fork/ComposerUsage.stories.tsx": {
-    "hash": "5a9425b8de0e74c0",
+    "hash": "46a636df55ef9be3",
     "node": "242:178"
   },
   "apps/fork-storybook/stories/fork/ComposerWorkspace.stories.tsx": {
-    "hash": "95fbc2f78e7d7b7d",
+    "hash": "40b5fe82ebce8db4",
     "node": "56:429"
   },
   "apps/fork-storybook/stories/fork/DesignChangeChip.stories.tsx": {
@@ -332,9 +332,9 @@
     "reason": "New strip (2026-12-06), its line shared with the ready-to-merge card (2026-12-07); its kit frame needs the Kit bridge, since its text is Cinnabar"
   },
   "apps/fork-storybook/stories/fork/ModelPicker.stories.tsx": {
-    "hash": "89bdd41ed6bb4ebb",
+    "hash": "685794634ac818a1",
     "node": null,
-    "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
+    "reason": "The cascading model menu is not drawn yet: the kit still shows the older tabbed picker (72:1081), and its Cinnabar text needs the Kit bridge"
   },
   "apps/fork-storybook/stories/fork/MusicStrip.stories.tsx": {
     "hash": "e00b18203fee0a1b",
@@ -360,7 +360,7 @@
     "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/SidebarControls.stories.tsx": {
-    "hash": "f473734276a5eec3",
+    "hash": "f6feb7b7050d9892",
     "node": "410:261"
   },
   "apps/fork-storybook/stories/fork/SidebarJumpHint.stories.tsx": {
@@ -374,7 +374,7 @@
     "reason": "No kit node was ever recorded. Upstream sync #6 (2026-12-23) only changed imports: the story renders the same before and after."
   },
   "apps/fork-storybook/stories/fork/SidebarSectionHeader.stories.tsx": {
-    "hash": "4a50891eaaa831fc",
+    "hash": "4b85354bfd8e9399",
     "node": "599:13283"
   },
   "apps/fork-storybook/stories/fork/SidebarViewMenu.stories.tsx": {
@@ -449,7 +449,7 @@
     "node": "563:10388"
   },
   "apps/fork-storybook/stories/fork/ThreadModelMenu.stories.tsx": {
-    "hash": "b1fac8f0796d10b1",
+    "hash": "946ed8d27ddc6932",
     "node": null,
     "reason": "The model picker's rows with checkboxes; the kit has no project panel menus yet"
   },

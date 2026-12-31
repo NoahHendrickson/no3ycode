@@ -324,9 +324,7 @@ describe("fork guard: fork-composer-shell", () => {
   });
 
   it("names the thread's machine once more than one machine is linked", () => {
-    expect(chatView).toContain(
-      "environment={environments.length > 1 ? activeEnvironmentOption : null}",
-    );
+    expect(chatView).toContain("environments.length > 1 && activeEnvironmentOption");
     const name = "env-pc";
     const markup = renderToStaticMarkup(
       createElement(ThreadContextReadout, {
@@ -334,14 +332,20 @@ describe("fork guard: fork-composer-shell", () => {
         branch: "main",
         inWorktree: false,
         variant: "project-and-branch",
-        environment: { label: name, machine: "server" },
+        environment: {
+          label: name,
+          machine: "server",
+          connection: { phase: "connected", error: null, traceId: null },
+        },
       }),
     );
     expect(markup.indexOf('data-testid="thread-environment-readout"')).toBeGreaterThan(-1);
     expect(markup.indexOf('data-testid="thread-environment-readout"')).toBeLessThan(
       markup.indexOf('data-testid="thread-project-readout"'),
     );
-    expect(markup).toContain("env-pc");
+    // Its icon and connection dot show; the name is for screen readers and the tooltip.
+    expect(markup).toContain('<span class="sr-only">env-pc · Connected</span>');
+    expect(markup).toMatch(/data-fork-machine-dot="" class="[^"]*bg-success/u);
   });
 
   it("keeps composer styling scoped to the fork marker", () => {
@@ -756,6 +760,14 @@ describe("fork guard: fork-composer-shell", () => {
     );
     expect(stop?.body).toMatch(/background:\s*transparent/u);
     expect(stop?.body).toMatch(/box-shadow:\s*none/u);
+    // Send and the question arrow are ghosts too, on every theme.
+    const send = rules.find((rule) =>
+      rule.selector.endsWith(
+        ':is([data-fork-composer-action="send"], [data-fork-pending-user-input-action="advance"])',
+      ),
+    );
+    expect(send?.body).toMatch(/background:\s*transparent/u);
+    expect(send?.body).toMatch(/box-shadow:\s*none/u);
     // Upstream's attach-files button (#8236) mounts in the primary cluster;
     // the fork moves it to the control row. It is stamped by name like send
     // and stop. Never by position: ComposerPrimaryActions hoists a labelled

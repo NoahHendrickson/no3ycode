@@ -8,6 +8,7 @@ import { runtimeModeConfig } from "~/components/chat/runtimeModeConfig";
 import { ComposerRuntimeModeTrigger } from "~/custom/ComposerShell";
 import { ComposerWorkspaceFooter } from "~/custom/ComposerWorkspaceFooter";
 import { FullAccessShieldIcon } from "~/custom/icons/ShieldOffFilledIcon";
+import { MachineStatusIcon } from "~/custom/MachineStatusIcon";
 import { ThreadContextReadout } from "~/custom/ThreadContextReadout";
 
 import { Stack } from "../Specimen.tsx";
@@ -51,7 +52,8 @@ export const Playground: Story = {};
 
 /** On a branch, in a worktree, and outside git, where only the project shows. A thread opened in a
     sprint's or workflow's panel shows only its branch, on a branch and in a worktree.
-    Once more than one machine is linked, the machine the thread runs on leads the row. */
+    Once more than one machine is linked, the icon of the machine the thread runs on leads the row,
+    its connection a dot on the corner: connected, reconnecting, failed and offline. */
 export const Readouts: Story = {
   parameters: { controls: { disable: true } },
   render: () => (
@@ -59,9 +61,49 @@ export const Readouts: Story = {
       <Readout {...READOUT} />
       <Readout {...READOUT} inWorktree />
       <Readout {...READOUT} branch={null} />
-      <Readout {...READOUT} environment={{ label: "MacBook Pro", machine: "laptop" }} />
+      {(["connected", "reconnecting", "error", "offline"] as const).map((phase) => (
+        <Readout
+          key={phase}
+          {...READOUT}
+          environment={{
+            label: "MacBook Pro",
+            machine: "laptop",
+            connection: { phase, error: null, traceId: null },
+          }}
+        />
+      ))}
       <Readout {...READOUT} variant="branch" />
       <Readout {...READOUT} variant="branch" inWorktree />
+    </Stack>
+  ),
+};
+
+/** The machine mark on its own: every machine kind, then every connection state. */
+export const MachineMarks: Story = {
+  name: "Machine marks",
+  parameters: { surface: "stage", controls: { disable: true } },
+  render: () => (
+    <Stack gap={4}>
+      <div className="flex gap-4">
+        {(["laptop", "desktop", "mac-mini", "mac-studio", "server", "cloud", "linux"] as const).map(
+          (machine) => (
+            <MachineStatusIcon
+              key={machine}
+              machine={machine}
+              connection={{ phase: "connected", error: null, traceId: null }}
+            />
+          ),
+        )}
+      </div>
+      <div className="flex gap-4">
+        {(["connected", "connecting", "error", "offline"] as const).map((phase) => (
+          <MachineStatusIcon
+            key={phase}
+            machine="laptop"
+            connection={{ phase, error: null, traceId: null }}
+          />
+        ))}
+      </div>
     </Stack>
   ),
 };

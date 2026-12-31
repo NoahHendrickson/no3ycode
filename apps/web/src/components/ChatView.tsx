@@ -4815,8 +4815,17 @@ export default function ChatView(props: ChatViewProps) {
         branch={threadContextBranch}
         inWorktree={activeWorktreePath !== null}
         variant={threadContextVariant}
-        // Named once a second machine is linked, even when the strip's indicator would hide it.
-        environment={environments.length > 1 ? activeEnvironmentOption : null}
+        // Shown once a second machine is linked, even when the strip's indicator would hide it.
+        environment={
+          environments.length > 1 && activeEnvironmentOption
+            ? {
+                label: activeEnvironmentOption.label,
+                machine: activeEnvironmentOption.machine,
+                connection:
+                  environmentById.get(activeEnvironmentOption.environmentId)?.connection ?? null,
+              }
+            : null
+        }
       />
     ) : null;
   // What leads the context row: a draft's project chooser or a server thread's

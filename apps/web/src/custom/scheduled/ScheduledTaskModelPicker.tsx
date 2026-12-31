@@ -21,7 +21,7 @@ export function ScheduledTaskModelPicker({
   const instance = pickerProps.instanceEntries.find(
     (entry) => entry.instanceId === selection?.instanceId,
   );
-  if (!selection || !instance) return <ProviderModelPicker {...pickerProps} combined />;
+  if (!selection || !instance) return <ProviderModelPicker {...pickerProps} cascade={[]} />;
   return (
     <ComposerModelPicker
       {...pickerProps}

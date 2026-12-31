@@ -149,7 +149,7 @@ it.each([
     const expected = menuLook(dropdown);
     const dropdownSubmenu = document.querySelector('[data-slot="menu-sub-content"]')!;
     // Polled: Base UI places a submenu that opens with its menu only after the menu settles.
-    await expect.poll(() => submenuOffset(dropdown, dropdownSubmenu)).toEqual([0, -5]);
+    await expect.poll(() => submenuOffset(dropdown, dropdownSubmenu)).toEqual([9, -5]);
 
     // A keyboard-focused opener would light the first row.
     (document.activeElement as HTMLElement).blur();
@@ -166,7 +166,7 @@ it.each([
     contextMenu.querySelector<HTMLElement>('[data-slot="menu-sub-trigger"]')!.click();
     expect(menuLook(contextMenu)).toEqual(expected);
     const submenu = document.querySelector('[data-context-menu][data-slot="menu-sub-content"]')!;
-    expect(submenuOffset(contextMenu, submenu)).toEqual([0, -5]);
+    expect(submenuOffset(contextMenu, submenu)).toEqual([9, -5]);
   },
 );
 

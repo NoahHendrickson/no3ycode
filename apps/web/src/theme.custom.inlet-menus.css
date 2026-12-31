@@ -462,7 +462,7 @@
 /* The model picker's top horizontal provider strip sits inside the shell,
    above the inset model list card. */
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
-  [data-slot="menu-popup"]:has([data-fork-model-picker]) {
+  :is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker]) {
   /* It hangs from the composer, so it is drawn in the composer's materials:
      the prompt's fill for the list, a step off the vessel for the shell. */
   --popover: var(--fork-composer-bg);
@@ -475,7 +475,7 @@
   --fork-menu-radius: var(--fork-inlet-menu-radius);
   background: var(--fork-inlet-model-shell);
 
-  & [data-fork-model-picker="list"] {
+  & [data-fork-model-picker="true"] > [data-fork-model-picker="list"] {
     margin: var(--fork-inlet-inset);
     border-radius: calc(var(--fork-inlet-menu-radius) - var(--fork-inlet-inset));
     background: var(--popover);
@@ -795,7 +795,7 @@
 /* design-lint-disable-next-line C2 -- an unchecked box in a menu is an outline only (H6);
    Checkbox has no outline variant */
 :root[data-fork="noahhendrickson-t3code"][data-fork-theme="inlet"][data-fork-inlet-color]
-  [data-slot="menu-popup"]:has([data-fork-model-picker])
+  :is([data-slot="menu-popup"], [data-slot="menu-sub-content"]):has([data-fork-model-picker])
   [data-slot="checkbox"]:not([data-checked]) {
   border-color: color-mix(in srgb, currentColor 24%, transparent);
   background: transparent;

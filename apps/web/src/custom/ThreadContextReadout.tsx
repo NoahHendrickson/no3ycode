@@ -10,6 +10,7 @@
  * `data-fork-context-chip`, so the row's CSS paints them like the draft's
  * interactive chips.
  */
+import type { EnvironmentConnectionPresentation } from "@t3tools/client-runtime/connection";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import type { KeyboardEvent, MouseEvent } from "react";
 
@@ -18,7 +19,6 @@ import {
   type EnvironmentOption,
   type EnvMode,
 } from "~/components/BranchToolbar.logic";
-import { EnvironmentMachineIcon } from "~/components/EnvironmentMachineIcon";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { readLocalApi } from "~/localApi";
 
@@ -27,6 +27,7 @@ import { READ_ONLY_CONTEXT_CHIP_CLASS_NAME } from "./composerContextStrip";
 import { copyBranchLink, copyBranchReference } from "./copyBranchReference";
 import { FolderIcon, GitBranchIcon } from "./icons/lucide-hugeicons";
 import { WorktreeIcon } from "./icons/WorktreeIcon";
+import { MachineStatusIcon, useMachineStatusLabel } from "./MachineStatusIcon";
 
 /**
  * The branch the readout names: the value BranchToolbar's strip would show.
@@ -63,14 +64,38 @@ export function threadContextReadoutVariant(input: {
   return !input.sideChat && input.branch !== null ? "branch" : null;
 }
 
+interface ReadoutMachine extends Pick<EnvironmentOption, "label" | "machine"> {
+  readonly connection: EnvironmentConnectionPresentation | null;
+}
+
+function MachineReadout({ label, machine, connection }: ReadoutMachine) {
+  const status = useMachineStatusLabel(label, connection);
+  return (
+    <SharedTooltipTrigger
+      render={
+        <span
+          data-fork-context-chip="environment"
+          data-composer-context-control
+          data-testid="thread-environment-readout"
+          className={`${READ_ONLY_CONTEXT_CHIP_CLASS_NAME} shrink-0`}
+        />
+      }
+      label={status}
+    >
+      <MachineStatusIcon machine={machine} connection={connection} />
+      <span className="sr-only">{status}</span>
+    </SharedTooltipTrigger>
+  );
+}
+
 export function ThreadContextReadout(props: {
   readonly project: Pick<EnvironmentProject, "title" | "repositoryIdentity">;
   /** From resolveThreadContextBranch. */
   readonly branch: string | null;
   readonly inWorktree: boolean;
   readonly variant: ThreadContextReadoutVariant;
-  /** The machine the thread runs on, or null to leave it unnamed. */
-  readonly environment: Pick<EnvironmentOption, "label" | "machine"> | null;
+  /** The machine the thread runs on, or null to leave it out. */
+  readonly environment: ReadoutMachine | null;
 }) {
   const { branch, environment } = props;
   const BranchIcon = props.inWorktree ? WorktreeIcon : GitBranchIcon;
@@ -106,24 +131,7 @@ export function ThreadContextReadout(props: {
   };
   return (
     <>
-      {environment ? (
-        <SharedTooltipTrigger
-          render={
-            <span
-              data-fork-context-chip="environment"
-              data-composer-context-control
-              data-testid="thread-environment-readout"
-              className={`${READ_ONLY_CONTEXT_CHIP_CLASS_NAME} max-w-48 shrink-0`}
-            />
-          }
-          label={environment.label}
-        >
-          <EnvironmentMachineIcon kind={environment.machine} className="size-3 shrink-0" />
-          <span className="min-w-0 truncate @max-[560px]/composer-surface:sr-only">
-            {environment.label}
-          </span>
-        </SharedTooltipTrigger>
-      ) : null}
+      {environment ? <MachineReadout {...environment} /> : null}
       {props.variant === "branch" ? null : (
         <span
           data-fork-context-chip="project"
@@ -131,7 +139,7 @@ export function ThreadContextReadout(props: {
           data-testid="thread-project-readout"
           className={`${READ_ONLY_CONTEXT_CHIP_CLASS_NAME} max-w-72 shrink-0`}
         >
-          <FolderIcon className="size-3 shrink-0" />
+          <FolderIcon className="size-3.5 shrink-0" />
           <span className="min-w-0 truncate">{props.project.title}</span>
         </span>
       )}
@@ -150,7 +158,7 @@ export function ThreadContextReadout(props: {
           onKeyDown={onBranchKeyDown}
           onContextMenu={onBranchContextMenu}
         >
-          <BranchIcon className="size-3 shrink-0" />
+          <BranchIcon className="size-3.5 shrink-0" />
           <span className="min-w-0 truncate">{branch}</span>
         </span>
       ) : null}
